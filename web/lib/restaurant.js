@@ -1,6 +1,12 @@
 /** The shop's trading name — what a customer-facing receipt should be headed with. */
 export const SHOP_NAME = 'بيتزا عزيز';
 
+/**
+ * VIP membership fee, per month, in EGP. Collected by the restaurant (cash or
+ * Vodafone Cash) before an admin approves or renews; the app only shows it.
+ */
+export const VIP_MONTHLY_FEE = 30;
+
 export const OWNER_INFO = {
     name: 'عزيز (Aziz)',
     role: 'صاحب المطعم والشيف العمومي',

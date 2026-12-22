@@ -8,7 +8,8 @@ import Spinner from '@/components/Spinner';
 import { useAuth } from '@/context/AuthContext';
 import { useUI } from '@/context/UIContext';
 import api from '@/lib/api';
-import { cx } from '@/lib/utils';
+import { cx, egp } from '@/lib/utils';
+import { VIP_MONTHLY_FEE } from '@/lib/restaurant';
 
 /**
  * An entry either navigates (`href`) or explains itself (`note`).
@@ -36,6 +37,8 @@ const MENU_ITEMS = [
     { icon: 'bulb-outline', label: 'الاقتراحات والشكاوي', href: '/suggestions' },
     { icon: 'information-circle-outline', label: 'عن التطبيق', href: '/about' },
 ];
+
+const VIP_FEE = egp(VIP_MONTHLY_FEE);
 
 const VIP_BENEFITS = [
     { icon: 'gift-outline', text: 'خصومات حصرية تصل إلى ٢٥٪ على جميع الطلبات', color: '#FFD700' },
@@ -114,7 +117,7 @@ export default function ProfilePage() {
         try {
             await api.requestVip(token);
             setShowVipModal(false);
-            toast('تم إرسال طلب الانضمام للـ VIP بنجاح', 'success');
+            toast(`تم إرسال طلبك — ادفع ${VIP_FEE} لتفعيل العضوية`, 'success');
             await refreshProfile();
         } catch (error) {
             alert('خطأ', error.message);
@@ -182,7 +185,7 @@ export default function ProfilePage() {
                             ) : user?.vip_status === 'pending' ? (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-warning/20 px-3 py-1 text-xs font-bold text-warning">
                                     <Icon name="time-outline" size={12} />
-                                    الطلب قيد المراجعة
+                                    الطلب قيد المراجعة · ادفع {VIP_FEE} للتفعيل
                                 </span>
                             ) : (
                                 <button
@@ -191,7 +194,7 @@ export default function ProfilePage() {
                                     className="inline-flex items-center gap-1.5 rounded-full bg-surface-light px-3 py-1.5 text-xs font-bold text-text transition hover:bg-border"
                                 >
                                     <Icon name="star" size={13} className="text-star" />
-                                    انضم للـ VIP
+                                    انضم للـ VIP · {VIP_FEE}/شهر
                                 </button>
                             )}
                         </div>
@@ -368,6 +371,10 @@ export default function ProfilePage() {
                             <p className="text-4xl">👑</p>
                             <h2 className="mt-2 text-xl font-bold text-text">مميزات عضوية VIP</h2>
                             <p className="text-xs text-muted">انضم للنخبة واستمتع بمزايا حصرية</p>
+                            <p className="mt-4" data-testid="vip-fee">
+                                <span className="text-gradient-warm text-4xl font-black">{VIP_FEE}</span>
+                                <span className="ms-1 text-sm font-bold text-muted">/ شهرياً</span>
+                            </p>
                         </div>
 
                         <div className="flex flex-col gap-3 p-6">
@@ -387,6 +394,13 @@ export default function ProfilePage() {
                         </div>
 
                         <div className="px-6 pb-6">
+                            <p className="mb-4 flex items-start gap-2 rounded-xl bg-star/10 p-3 text-[11px] leading-5 text-text">
+                                <Icon name="cash-outline" size={16} className="mt-0.5 shrink-0 text-star" />
+                                <span>
+                                    الاشتراك {VIP_FEE} شهرياً، يُدفع للمطعم نقداً أو بفودافون كاش.
+                                    تُفعَّل عضويتك فور تأكيد الدفع، وتُجدَّد كل شهر بنفس القيمة.
+                                </span>
+                            </p>
                             <button
                                 type="button"
                                 onClick={handleRequestVip}
@@ -398,7 +412,7 @@ export default function ProfilePage() {
                                 ) : (
                                     <>
                                         <Icon name="star" size={18} className="text-star" />
-                                        تأكيد طلب الانضمام
+                                        اطلب العضوية · {VIP_FEE}/شهر
                                     </>
                                 )}
                             </button>

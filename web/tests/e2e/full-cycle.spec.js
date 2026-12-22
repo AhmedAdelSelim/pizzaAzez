@@ -403,12 +403,16 @@ test('admin suspends and reinstates a customer from the users screen', async ({ 
 test('VIP: customer applies, admin accepts, VIP posts a story, admin grants credits and removes it', async ({ page }) => {
     await signInAs(page, customer, '/profile');
     await page.getByRole('button', { name: /انضم للـ VIP/ }).click();
-    await page.getByRole('button', { name: /تأكيد طلب الانضمام/ }).click();
+    await expect(page.getByTestId('vip-fee')).toContainText('30 ج.م');
+    await page.getByRole('button', { name: /اطلب العضوية/ }).click();
     await expect(page.getByText('الطلب قيد المراجعة')).toBeVisible();
 
     await signInAs(page, admin, '/admin/vip-requests');
     const request = card(page, 'article', customer.phone);
+    await expect(request.getByText(/مستحق: 30 ج.م/)).toBeVisible();
     await request.getByRole('button', { name: 'قبول' }).click();
+    // Approval first asks whether the 30 EGP fee was collected.
+    await page.getByRole('button', { name: 'استلمت، فعّل العضوية' }).click();
     await expect(request).toHaveCount(0);
 
     // The customer, signed in afresh, is a VIP and can post a text story.

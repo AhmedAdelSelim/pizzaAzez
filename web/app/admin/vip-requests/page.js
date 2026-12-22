@@ -10,11 +10,15 @@ import { useSSE } from '@/context/SSEContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
+import { VIP_MONTHLY_FEE } from '@/lib/restaurant';
+import { egp } from '@/lib/utils';
+
+const VIP_FEE = egp(VIP_MONTHLY_FEE);
 
 export default function AdminVipRequestsPage() {
     const { token } = useAuth();
     const sse = useSSE();
-    const { alert, toast } = useUI();
+    const { alert, confirm, toast } = useUI();
 
     const fetchRequests = useCallback(
         async () => (await api.getAdminVipRequests(token)) || [],
@@ -48,6 +52,14 @@ export default function AdminVipRequestsPage() {
     }, [sse, loadRequests, toast]);
 
     const handleAction = async (userId, status) => {
+        if (status === 'vip') {
+            const ok = await confirm(
+                'قبول عضوية VIP',
+                `هل استلمت رسوم الاشتراك (${VIP_FEE}) من العميل؟ العضوية تُفعَّل لمدة شهر.`,
+                { confirmText: 'استلمت، فعّل العضوية' }
+            );
+            if (!ok) return;
+        }
         try {
             await api.handleVipRequest(userId, status, token);
             toast(status === 'vip' ? 'تم قبول العضوية' : 'تم رفض الطلب', 'success');
@@ -98,6 +110,10 @@ export default function AdminVipRequestsPage() {
                                 {request.address && (
                                     <p className="truncate text-[11px] text-muted">{request.address}</p>
                                 )}
+                                <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-star/15 px-2 py-0.5 text-[11px] font-bold text-star">
+                                    <Icon name="cash-outline" size={12} />
+                                    مستحق: {VIP_FEE} / شهر
+                                </p>
                             </div>
 
                             <div className="flex shrink-0 gap-2">

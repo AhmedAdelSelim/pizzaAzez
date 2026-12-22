@@ -11,7 +11,8 @@ import { useSSE } from '@/context/SSEContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
-import { cx, storyCount } from '@/lib/utils';
+import { cx, egp, storyCount } from '@/lib/utils';
+import { VIP_MONTHLY_FEE } from '@/lib/restaurant';
 
 export default function AdminUsersPage() {
     const { token } = useAuth();
@@ -71,7 +72,7 @@ export default function AdminUsersPage() {
             isVip ? 'إلغاء VIP' : 'تفعيل VIP',
             isVip
                 ? 'هل تريد إلغاء عضوية VIP لهذا المستخدم؟'
-                : 'هل تريد تفعيل عضوية VIP لهذا المستخدم؟',
+                : `تأكد من استلام رسوم الاشتراك (${egp(VIP_MONTHLY_FEE)}) قبل التفعيل. العضوية تُفعَّل لمدة شهر.`,
             { confirmText: 'تأكيد', destructive: isVip }
         );
         if (!ok) return;

@@ -5,6 +5,8 @@ import { useAuth } from '@/context/AuthContext';
 import { useSSE } from '@/context/SSEContext';
 import { useUI } from '@/context/UIContext';
 import { storage } from '@/lib/storage';
+import { VIP_MONTHLY_FEE } from '@/lib/restaurant';
+import { egp } from '@/lib/utils';
 
 /**
  * Keeps a customer's VIP membership live, and tells them when it changes.
@@ -60,7 +62,7 @@ export default function VipStatusNotifier() {
         if (status === 'vip' && seen.status !== 'vip') {
             alert(
                 '🎉 مبروك! أصبحت عضو VIP 👑',
-                `تمت الموافقة على طلبك. يمكنك الآن نشر القصص والاستمتاع بمزايا الأعضاء.${until ? `\nالعضوية سارية حتى ${until}` : ''}`
+                `تمت الموافقة على طلبك. يمكنك الآن نشر القصص والاستمتاع بمزايا الأعضاء.${until ? `\nالعضوية سارية حتى ${until}، وتُجدَّد بـ ${egp(VIP_MONTHLY_FEE)} شهرياً.` : ''}`
             );
         } else if (status === 'vip' && seen.expiresAt !== expiresAt) {
             toast(`👑 تم تجديد عضويتك VIP${until ? ` حتى ${until}` : ''}`, 'success');
