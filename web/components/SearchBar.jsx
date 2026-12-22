@@ -5,7 +5,7 @@ import Icon from './Icon';
 import { cx } from '@/lib/utils';
 
 export default function SearchBar({
-    placeholder = 'ابحث عن أكلة...',
+    placeholder = 'دوّر على أكلة...',
     value,
     onChange,
     onSubmit,

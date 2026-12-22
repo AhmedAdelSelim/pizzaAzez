@@ -8,6 +8,7 @@ import Button from '@/components/Button';
 import Icon from '@/components/Icon';
 import Logo from '@/components/Logo';
 import { useAuth } from '@/context/AuthContext';
+import { englishDigits } from '@/lib/utils';
 
 export default function LoginPage() {
     const { login, error, isLoading } = useAuth();
@@ -21,8 +22,8 @@ export default function LoginPage() {
     const handleLogin = async (e) => {
         e.preventDefault();
         setLocalError('');
-        if (!phone.trim()) return setLocalError('يرجى إدخال رقم الهاتف');
-        if (!password.trim()) return setLocalError('يرجى إدخال كلمة المرور');
+        if (!phone.trim()) return setLocalError('اكتب رقم التليفون');
+        if (!password.trim()) return setLocalError('اكتب كلمة السر');
         try {
             await login(phone.trim(), password);
         } catch (err) {
@@ -44,17 +45,17 @@ export default function LoginPage() {
                 style={{ '--d': '80ms' }}
             >
                 <h1 className="rise-in text-2xl font-bold text-text" style={{ '--d': '200ms' }}>
-                    أهلاً بعودتك
+                    نوّرت تاني
                 </h1>
                 <p className="rise-in mb-6 text-sm text-muted" style={{ '--d': '260ms' }}>
-                    سجّل دخولك لمتابعة الطلب
+                    سجّل دخولك عشان تكمّل الطلب
                 </p>
 
                 {expired && !localError && !error && (
                     <div className="mb-4 flex items-center gap-2 rounded-lg bg-warning/10 p-3">
                         <Icon name="time-outline" size={18} className="text-warning" />
                         <span className="flex-1 text-xs font-medium text-warning">
-                            انتهت جلستك، يرجى تسجيل الدخول مرة أخرى
+                            جلستك خلصت، سجّل دخولك تاني
                         </span>
                     </div>
                 )}
@@ -84,9 +85,9 @@ export default function LoginPage() {
                             inputMode="tel"
                             autoComplete="tel"
                             className="min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-muted"
-                            placeholder="رقم الهاتف"
+                            placeholder="رقم التليفون"
                             value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
+                            onChange={(e) => setPhone(englishDigits(e.target.value))}
                         />
                     </label>
 
@@ -99,14 +100,14 @@ export default function LoginPage() {
                             type={showPassword ? 'text' : 'password'}
                             autoComplete="current-password"
                             className="min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-muted"
-                            placeholder="كلمة المرور"
+                            placeholder="كلمة السر"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                         />
                         <button
                             type="button"
                             onClick={() => setShowPassword((v) => !v)}
-                            aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                            aria-label={showPassword ? 'اخفي كلمة السر' : 'اظهر كلمة السر'}
                         >
                             <Icon
                                 name={showPassword ? 'eye-outline' : 'eye-off-outline'}
@@ -130,9 +131,9 @@ export default function LoginPage() {
                 </div>
 
                 <p className="rise-in text-center text-sm text-muted" style={{ '--d': '500ms' }}>
-                    ليس لديك حساب؟{' '}
+                    معندكش حساب؟{' '}
                     <Link href="/register" className="font-bold text-primary">
-                        إنشاء حساب
+                        اعمل حساب
                     </Link>
                 </p>
             </form>

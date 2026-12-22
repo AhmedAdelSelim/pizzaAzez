@@ -19,7 +19,7 @@ const SECTIONS = [
             { title: 'إدارة الطلبات', subtitle: 'متابعة وتحديث حالة طلبات العملاء', icon: 'list', href: '/admin/orders', badge: 'pendingOrders' },
             { title: 'شكاوي واقتراحات', subtitle: 'متابعة آراء واقتراحات العملاء', icon: 'chatbubbles-outline', href: '/admin/suggestions' },
             { title: 'طلبات الـ VIP', subtitle: 'مراجعة وقبول طلبات العضوية المميزة', icon: 'star-outline', href: '/admin/vip-requests', badge: 'pendingVipRequests' },
-            { title: 'العملاء الأكثر نشاطاً', subtitle: 'عرض وترتيب العملاء حسب عدد الطلبات', icon: 'people-outline', href: '/admin/active-users' },
+            { title: 'أنشط العملاء', subtitle: 'عرض وترتيب العملاء حسب عدد الطلبات', icon: 'people-outline', href: '/admin/active-users' },
             { title: 'إدارة العملاء', subtitle: 'إيقاف وتفعيل حسابات المستخدمين', icon: 'people-circle-outline', href: '/admin/users' },
             { title: 'إحصائيات الأيام', subtitle: 'متابعة أداء الطلبات اليومي', icon: 'bar-chart-outline', href: '/admin/stats' },
         ],
@@ -80,7 +80,7 @@ export default function AdminDashboardPage() {
 
     const handleBroadcast = async () => {
         if (!broadcastTitle.trim() || !broadcastBody.trim()) {
-            alert('تنبيه', 'يرجى إدخال العنوان والمحتوى');
+            alert('تنبيه', 'اكتب العنوان والمحتوى');
             return;
         }
         setBroadcastLoading(true);
@@ -93,7 +93,7 @@ export default function AdminDashboardPage() {
             setShowBroadcast(false);
             setBroadcastTitle('');
             setBroadcastBody('');
-            toast(`تم إرسال الإشعار لـ ${result.sent} مستخدم`, 'success');
+            toast(`الإشعار اتبعت لـ ${result.sent} مستخدم`, 'success');
         } catch (error) {
             alert('خطأ', error.message);
         } finally {
@@ -102,7 +102,7 @@ export default function AdminDashboardPage() {
     };
 
     const handleLogout = async () => {
-        const ok = await confirm('تسجيل الخروج', 'هل أنت متأكد أنك تريد تسجيل الخروج؟', {
+        const ok = await confirm('تسجيل الخروج', 'متأكد إنك عايز تخرج؟', {
             confirmText: 'خروج',
             destructive: true,
         });
@@ -145,9 +145,9 @@ export default function AdminDashboardPage() {
                         data-testid="load-error"
                         className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error"
                     >
-                        <span>تعذر تحميل الإحصائيات</span>
+                        <span>مقدرناش نحمّل الإحصائيات</span>
                         <button type="button" onClick={loadStats} className="font-bold underline">
-                            إعادة المحاولة
+                            جرّب تاني
                         </button>
                     </div>
                 )}
@@ -167,7 +167,7 @@ export default function AdminDashboardPage() {
                         loading={loading}
                     />
                     <StatCard
-                        title="طلبات قيد التنفيذ"
+                        title="طلبات شغالين عليها"
                         value={stats && (stats.pendingOrders || 0)}
                         icon="time-outline"
                         color="#FF9800"
@@ -224,7 +224,7 @@ export default function AdminDashboardPage() {
                         <span className="min-w-0 flex-1">
                             <span className="block text-sm font-bold text-text">إشعار جماعي</span>
                             <span className="block text-[11px] text-muted">
-                                إرسال إشعار لجميع المستخدمين
+                                ابعت إشعار لكل المستخدمين
                             </span>
                         </span>
                         <Icon name="chevron-back" size={24} className="text-muted" />
@@ -240,7 +240,7 @@ export default function AdminDashboardPage() {
                 </Link>
             </div>
 
-            <Modal open={showBroadcast} onClose={() => setShowBroadcast(false)} title="إرسال إشعار جماعي">
+            <Modal open={showBroadcast} onClose={() => setShowBroadcast(false)} title="ابعت إشعار للكل">
                 <input
                     className="az-input mb-3"
                     placeholder="عنوان الإشعار"
@@ -254,7 +254,7 @@ export default function AdminDashboardPage() {
                     onChange={(e) => setBroadcastBody(e.target.value)}
                 />
                 <Button
-                    title={broadcastLoading ? 'جاري الإرسال...' : 'إرسال للجميع'}
+                    title={broadcastLoading ? 'بنبعت...' : 'ابعت للكل'}
                     onClick={handleBroadcast}
                     loading={broadcastLoading}
                     icon={<Icon name="send-outline" size={18} />}

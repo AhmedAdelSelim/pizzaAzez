@@ -46,7 +46,7 @@ export default function AdminCouponsPage() {
 
     const handleAddCoupon = async () => {
         if (!code.trim() || !discountValue) {
-            alert('تنبيه', 'يرجى إكمال جميع الحقول');
+            alert('تنبيه', 'كمّل كل الخانات');
             return;
         }
 
@@ -64,7 +64,7 @@ export default function AdminCouponsPage() {
             setModalOpen(false);
             resetForm();
             loadCoupons();
-            toast('تم إضافة الكوبون بنجاح', 'success');
+            toast('الكوبون اتضاف', 'success');
         } catch (error) {
             alert('خطأ', error.message);
         } finally {
@@ -73,7 +73,7 @@ export default function AdminCouponsPage() {
     };
 
     const handleDeleteCoupon = async (coupon) => {
-        const ok = await confirm('حذف الكوبون', `هل أنت متأكد من حذف كود الخصم "${coupon.code}"؟`, {
+        const ok = await confirm('حذف الكوبون', `متأكد إنك عايز تمسح كود الخصم "${coupon.code}"؟`, {
             confirmText: 'حذف',
             destructive: true,
         });
@@ -82,7 +82,7 @@ export default function AdminCouponsPage() {
         try {
             await api.deleteCoupon(coupon.id, token);
             loadCoupons();
-            toast('تم حذف الكوبون بنجاح', 'success');
+            toast('الكوبون اتمسح', 'success');
         } catch (error) {
             alert('خطأ', error.message);
         }
@@ -112,7 +112,7 @@ export default function AdminCouponsPage() {
             ) : coupons.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="ticket-outline" size={64} />
-                    <p className="text-sm">لا توجد كوبونات مضافة</p>
+                    <p className="text-sm">مفيش كوبونات</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5">
@@ -215,7 +215,7 @@ export default function AdminCouponsPage() {
                         size={24}
                         className={isActive ? 'text-primary' : 'text-muted'}
                     />
-                    تفعيل الكوبون فوراً
+                    فعّل الكوبون على طول
                 </button>
 
                 <div className="flex gap-3">
@@ -228,7 +228,7 @@ export default function AdminCouponsPage() {
                         }}
                     />
                     <Button
-                        title={submitting ? 'جاري الحفظ...' : 'حفظ'}
+                        title={submitting ? 'بنحفظ...' : 'حفظ'}
                         onClick={handleAddCoupon}
                         loading={submitting}
                     />

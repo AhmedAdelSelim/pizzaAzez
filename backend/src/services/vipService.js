@@ -72,11 +72,11 @@ class VipService {
     async extendSubscription(userId, months = 1) {
         const count = parseInt(months, 10);
         if (!Number.isFinite(count) || count <= 0) {
-            throw new Error('عدد الأشهر غير صالح');
+            throw new Error('عدد الشهور مش صحيح');
         }
 
         const user = await userRepository.findOne({ id: userId });
-        if (!user) throw new Error('المستخدم غير موجود');
+        if (!user) throw new Error('المستخدم ده مش موجود');
 
         const now = new Date();
         const existing = user.vip_expires_at ? new Date(user.vip_expires_at) : null;

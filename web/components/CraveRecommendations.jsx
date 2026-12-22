@@ -8,7 +8,7 @@ const RECOMMENDATIONS = [
     {
         from: 5,
         title: 'صباح الخير! ☀️',
-        subtitle: 'ابدأ يومك فطائر مشلتت ساخنة وعروض مميزة',
+        subtitle: 'ابدأ يومك بفطير مشلتت سخن وعروض حلوة',
         image: '/images/lunch_deals.png',
         color: '#FF9800',
         suggestion: 'فطير مشلتت بالسمن البلدي',
@@ -16,7 +16,7 @@ const RECOMMENDATIONS = [
     {
         from: 12,
         title: 'ساعة الغداء! 🍕',
-        subtitle: 'وفر أكتر مع عروض الوجبات الفردية والكومبو',
+        subtitle: 'وفّر أكتر مع عروض الوجبات الفردية والكومبو',
         image: '/images/lunch_deals.png',
         color: '#E85D2C',
         suggestion: 'عرض الكومبو الفردي',
@@ -71,7 +71,7 @@ export default function CraveRecommendations({ href = '/menu' }) {
                     className="self-start rounded-xl px-2.5 py-1 text-[10px] font-bold text-white"
                     style={{ background: recommendation.color }}
                 >
-                    عروض مخصصة لك
+                    عروض مخصوص ليك
                 </span>
                 <div>
                     <h3 className="text-xl font-extrabold text-white drop-shadow-md">

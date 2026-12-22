@@ -40,7 +40,7 @@ export default function StoryBar() {
 
     return (
         <section className="my-4">
-            <h2 className="mb-3 px-6 text-lg font-bold text-text">آخر التحديثات</h2>
+            <h2 className="mb-3 px-6 text-lg font-bold text-text">آخر الأخبار</h2>
             <div className="no-scrollbar edge-fade-x flex gap-4 overflow-x-auto px-6 pb-1">
                 {canAddStory && (
                     <button

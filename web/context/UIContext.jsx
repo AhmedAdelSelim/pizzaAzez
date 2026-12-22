@@ -131,7 +131,7 @@ export function UIProvider({ children }) {
                                             : 'bg-primary hover:bg-primary-dark'
                                     )}
                                 >
-                                    {dialog.kind === 'confirm' ? dialog.confirmText : 'حسناً'}
+                                    {dialog.kind === 'confirm' ? dialog.confirmText : 'تمام'}
                                 </button>
                             </div>
                         )}

@@ -20,23 +20,23 @@ class AdminService {
      * and sent with every notification.
      */
     async updateOrderStatus(orderId, status, reason) {
-        if (!isValidStatus(status)) throw new Error('حالة الطلب غير صالحة');
+        if (!isValidStatus(status)) throw new Error('حالة الطلب مش صحيحة');
 
         const cancelling = status === ORDER_STATUS.CANCELLED;
         const rejectionReason = cancelling ? String(reason ?? '').trim() : null;
-        if (cancelling && !rejectionReason) throw new Error('يجب كتابة سبب الرفض');
+        if (cancelling && !rejectionReason) throw new Error('لازم تكتب سبب الرفض');
         if (rejectionReason && rejectionReason.length > MAX_REASON_LENGTH) {
-            throw new Error(`سبب الرفض طويل جداً (الحد ${MAX_REASON_LENGTH} حرف)`);
+            throw new Error(`سبب الرفض طويل أوي (أقصى حاجة ${MAX_REASON_LENGTH} حرف)`);
         }
 
         const existing = await orderRepository.findOne({ id: orderId });
-        if (!existing) throw new Error('الطلب غير موجود');
+        if (!existing) throw new Error('الطلب ده مش موجود');
         if (existing.status === status) return existing;
 
         // A finished order is finished — reopening a delivered or cancelled
         // order would resurrect it on the customer's screen.
         if ([ORDER_STATUS.DELIVERED, ORDER_STATUS.CANCELLED].includes(existing.status)) {
-            throw new Error('لا يمكن تعديل حالة طلب منتهٍ');
+            throw new Error('مينفعش تغيّر حالة طلب خلص');
         }
 
         const result = await orderRepository.update(
@@ -67,13 +67,13 @@ class AdminService {
         const user = await userRepository.findOne({ id: order.user_id });
         if (!user?.push_token) return;
         const statusMessages = {
-            preparing: { title: 'جاري التحضير 👨‍🍳', body: `طلبك #${order.id.slice(-6)} جاري تحضيره الآن!` },
-            baking:    { title: 'في الفرن 🔥',        body: `طلبك #${order.id.slice(-6)} يُخبز الآن!` },
+            preparing: { title: 'بيتحضّر 👨‍🍳', body: `طلبك #${order.id.slice(-6)} بيتحضّر دلوقتي!` },
+            baking:    { title: 'في الفرن 🔥',        body: `طلبك #${order.id.slice(-6)} في الفرن دلوقتي!` },
             shipping:  { title: 'في الطريق 🛵',        body: `طلبك #${order.id.slice(-6)} خرج للتوصيل!` },
-            delivered: { title: 'تم التوصيل ✅',       body: `تم تسليم طلبك #${order.id.slice(-6)}. شهية طيبة!` },
+            delivered: { title: 'اتوصّل ✅',       body: `طلبك #${order.id.slice(-6)} وصل. بالهنا والشفا!` },
             cancelled: {
-                title: rejected ? 'تم رفض طلبك ❌' : 'تم إلغاء طلبك ❌',
-                body: `طلبك #${order.id.slice(-6)}: ${order.rejection_reason || 'تم الإلغاء'}`,
+                title: rejected ? 'طلبك اترفض ❌' : 'طلبك اتلغى ❌',
+                body: `طلبك #${order.id.slice(-6)}: ${order.rejection_reason || 'اتلغى'}`,
             },
         };
         const msg = statusMessages[status];
@@ -238,7 +238,7 @@ class AdminService {
                 const user = allUsers.find(u => u.id === id || u.phone === id);
                 return {
                     id,
-                    name: user?.name || stats.name || 'مستخدم غير معروف',
+                    name: user?.name || stats.name || 'مستخدم مش معروف',
                     phone: user?.phone || stats.phone || '-',
                     orderCount: stats.count
                 };

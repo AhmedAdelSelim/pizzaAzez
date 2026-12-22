@@ -49,8 +49,8 @@ export default function OrderConfirmationPage() {
             <DeliveryScene />
 
             <div className="animate-rise">
-                <h1 className="text-center text-2xl font-extrabold text-text">تم تأكيد طلبك!</h1>
-                <p className="mb-6 mt-1 text-center text-sm text-muted">طلبك في الطريق إليك 🚀</p>
+                <h1 className="text-center text-2xl font-extrabold text-text">طلبك اتأكد!</h1>
+                <p className="mb-6 mt-1 text-center text-sm text-muted">طلبك في السكة ليك 🚀</p>
 
                 <div className="rounded-2xl border border-border bg-surface p-5">
                     <DetailRow label="رقم الطلب" value={<Ltr>{String(order.id || '').substring(0, 8)}</Ltr>} />
@@ -87,7 +87,7 @@ export default function OrderConfirmationPage() {
                         <span className="text-3xl">⭐</span>
                         <div className="flex-1">
                             <p className="text-sm font-bold text-star">ربحت {pointsEarned} نقطة!</p>
-                            <p className="text-[11px] text-white/70">استخدمها في طلبك القادم</p>
+                            <p className="text-[11px] text-white/70">استخدمها في طلبك الجاي</p>
                         </div>
                         <span className="rounded-full bg-star/20 px-3 py-1 text-sm font-extrabold text-star">
                             +{pointsEarned}
@@ -97,12 +97,12 @@ export default function OrderConfirmationPage() {
 
                 <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted">
                     <Icon name="information-circle-outline" size={18} />
-                    سنتصل بك عند وصول طلبك
+                    هنكلّمك لما طلبك يوصل
                 </p>
 
                 <div className="mt-8 flex flex-col gap-3">
-                    <Button title="تتبّع الطلب" variant="outline" size="large" onClick={() => router.push('/orders')} />
-                    <Button title="العودة للرئيسية" size="large" onClick={() => router.replace('/')} />
+                    <Button title="تابع الطلب" variant="outline" size="large" onClick={() => router.push('/orders')} />
+                    <Button title="ارجع للرئيسية" size="large" onClick={() => router.replace('/')} />
                 </div>
             </div>
         </main>

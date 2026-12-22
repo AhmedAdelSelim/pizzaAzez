@@ -91,8 +91,8 @@ export default function FoodDetailPage() {
         return (
             <main className="grid flex-1 place-items-center p-6 text-center">
                 <div>
-                    <p className="mb-4 text-lg font-bold text-text">العنصر غير موجود</p>
-                    <Button title="رجوع للقائمة" onClick={() => router.push('/menu')} fullWidth={false} />
+                    <p className="mb-4 text-lg font-bold text-text">الصنف ده مش موجود</p>
+                    <Button title="ارجع للمنيو" onClick={() => router.push('/menu')} fullWidth={false} />
                 </div>
             </main>
         );
@@ -165,7 +165,7 @@ export default function FoodDetailPage() {
 
     const handleSubmitReview = async () => {
         if (!token) {
-            alert('تنبيه', 'يجب تسجيل الدخول أولاً');
+            alert('تنبيه', 'لازم تسجّل دخول الأول');
             return;
         }
         setSubmittingReview(true);
@@ -175,7 +175,7 @@ export default function FoodDetailPage() {
             setReviewComment('');
             setReviewRating(5);
             setShowReviewForm(false);
-            toast('تم إرسال تقييمك بنجاح', 'success');
+            toast('تقييمك وصل، شكراً!', 'success');
         } catch (error) {
             alert('خطأ', error.message);
         } finally {
@@ -236,7 +236,7 @@ export default function FoodDetailPage() {
                         key={currentPrice || 'none'}
                         className="az-gradient-border shrink-0 rounded-2xl px-4 py-2 text-lg font-extrabold shadow-lg-soft animate-stamp"
                     >
-                        <span className="text-gradient-warm">{currentPrice ? egp(currentPrice) : 'اختر'}</span>
+                        <span className="text-gradient-warm">{currentPrice ? egp(currentPrice) : 'اختار'}</span>
                     </div>
                 </div>
 
@@ -246,7 +246,7 @@ export default function FoodDetailPage() {
 
                 {needsSize && (
                     <section className="mb-6">
-                        <h2 className="mb-3 text-base font-bold text-text">اختر الحجم</h2>
+                        <h2 className="mb-3 text-base font-bold text-text">اختار الحجم</h2>
                         {/* Four sizes in a 3-column grid leaves XL stranded on its
                             own row, so fall back to 2 columns when 3 won't divide. */}
                         <div
@@ -331,7 +331,7 @@ export default function FoodDetailPage() {
 
                 <section className="mb-6">
                     <div className="mb-3 flex items-center justify-between">
-                        <h2 className="text-base font-bold text-text">أكمل وجبتك 🎯</h2>
+                        <h2 className="text-base font-bold text-text">كمّل وجبتك 🎯</h2>
                         {comboTotal > 0 && (
                             <span className="text-sm font-bold text-accent">+{comboTotal} ج.م</span>
                         )}
@@ -384,7 +384,7 @@ export default function FoodDetailPage() {
                     <div className="flex w-fit items-center gap-5 rounded-xl bg-surface px-4 py-2.5">
                         <button
                             type="button"
-                            aria-label="إنقاص الكمية"
+                            aria-label="قلّل الكمية"
                             onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                             className="grid size-9 place-items-center rounded-full bg-surface-light text-text transition hover:bg-border"
                         >
@@ -395,7 +395,7 @@ export default function FoodDetailPage() {
                         </span>
                         <button
                             type="button"
-                            aria-label="زيادة الكمية"
+                            aria-label="زوّد الكمية"
                             onClick={() => setQuantity((q) => q + 1)}
                             className="grid size-9 place-items-center rounded-full bg-primary text-white transition hover:bg-primary-dark"
                         >
@@ -413,7 +413,7 @@ export default function FoodDetailPage() {
                             className="flex items-center gap-1.5 rounded-lg border border-primary/40 px-3 py-1.5 text-xs font-semibold text-primary transition hover:bg-primary/10"
                         >
                             <Icon name="star-outline" size={14} />
-                            أضف تقييم
+                            ضيف تقييم
                         </button>
                     </div>
 
@@ -442,7 +442,7 @@ export default function FoodDetailPage() {
                                 onChange={(e) => setReviewComment(e.target.value)}
                             />
                             <Button
-                                title={submittingReview ? 'جاري الإرسال...' : 'إرسال التقييم'}
+                                title={submittingReview ? 'بنبعت...' : 'ابعت التقييم'}
                                 onClick={handleSubmitReview}
                                 loading={submittingReview}
                             />
@@ -455,7 +455,7 @@ export default function FoodDetailPage() {
                         ))
                     ) : (
                         <p className="py-4 text-center text-sm text-muted">
-                            لا يوجد تقييمات بعد. كن أول من يقيّم!
+                            مفيش تقييمات لسه. خليك أول واحد يقيّم!
                         </p>
                     )}
                 </section>
@@ -475,13 +475,13 @@ export default function FoodDetailPage() {
                             </>
                         ) : (
                             <p className="max-w-20 text-[11px] leading-tight font-semibold text-muted">
-                                اختر الحجم أولاً
+                                اختار الحجم الأول
                             </p>
                         )}
                     </div>
                     <div className="flex-1">
                         <Button
-                            title={isAdded ? 'تمت الإضافة ✅' : 'أضف للسلة'}
+                            title={isAdded ? 'اتضاف ✅' : 'ضيف للسلة'}
                             onClick={handleAddToCart}
                             variant={isAdded ? 'secondary' : 'primary'}
                             size="large"

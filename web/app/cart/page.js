@@ -48,9 +48,9 @@ export default function CartPage() {
             const coupon = await api.validateCoupon(couponCode.trim(), token);
             applyCoupon(coupon);
             setCouponCode('');
-            toast('🎉 تم تفعيل كوبون الخصم', 'success');
+            toast('🎉 كوبون الخصم اتفعّل', 'success');
         } catch (error) {
-            alert('خطأ', error.message || 'كود الخصم غير صحيح');
+            alert('خطأ', error.message || 'كود الخصم غلط');
         } finally {
             setValidating(false);
         }
@@ -64,11 +64,11 @@ export default function CartPage() {
                 </header>
                 <EmptyState
                     icon="cart-outline"
-                    title="سلتك فارغة"
-                    message="أضف بعض الأطباق اللذيذة من قائمتنا للبدء!"
+                    title="سلتك فاضية"
+                    message="ضيف شوية أكل حلو من المنيو وابدأ!"
                     action={
                         <Button
-                            title="تصفح القائمة"
+                            title="اتفرج على المنيو"
                             variant="outline"
                             size="large"
                             onClick={() => router.push('/menu')}
@@ -97,7 +97,7 @@ export default function CartPage() {
                         onUpdateQuantity={updateQuantity}
                         onRemove={(id, at) => {
                             removeItem(id, at);
-                            toast(`تمت إزالة ${item.name} من السلة`, 'info');
+                            toast(`شيلنا ${item.name} من السلة`, 'info');
                         }}
                     />
                 ))}
@@ -127,7 +127,7 @@ export default function CartPage() {
                         <div className="flex items-center gap-2">
                             <Icon name="checkmark-circle" size={20} className="text-accent" />
                             <p className="text-xs font-semibold text-accent">
-                                مبروك! حصلت على توصيل مجاني 🎉
+                                مبروك! خدت توصيل مجاني 🎉
                             </p>
                         </div>
                     )}
@@ -139,7 +139,7 @@ export default function CartPage() {
                         <Icon name="pricetag-outline" size={20} className="text-primary" />
                         <input
                             className="min-w-0 flex-1 bg-transparent text-sm uppercase text-text outline-none placeholder:normal-case placeholder:text-muted"
-                            placeholder="أدخل كود الخصم"
+                            placeholder="اكتب كود الخصم"
                             value={couponCode}
                             onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
                         />
@@ -156,9 +156,9 @@ export default function CartPage() {
                         <div className="mt-2 flex items-center justify-between rounded-xl border border-[#4CAF50]/30 bg-[#4CAF50]/10 px-4 py-2.5">
                             <span className="flex items-center gap-2 text-xs font-semibold text-[#4CAF50]">
                                 <Icon name="checkmark-circle" size={18} />
-                                تم تطبيق: <Ltr>{appliedCoupon.code}</Ltr>
+                                اتطبّق: <Ltr>{appliedCoupon.code}</Ltr>
                             </span>
-                            <button type="button" onClick={removeCoupon} aria-label="إزالة الكوبون">
+                            <button type="button" onClick={removeCoupon} aria-label="شيل الكوبون">
                                 <Icon name="close" size={16} className="text-muted" />
                             </button>
                         </div>
@@ -188,14 +188,14 @@ export default function CartPage() {
                             {egp(total)}
                         </span>
                     </div>
-                    <p className="mt-2 text-[10px] text-muted">* يضاف التوصيل في الخطوة التالية</p>
+                    <p className="mt-2 text-[10px] text-muted">* التوصيل هيتحسب في الخطوة الجاية</p>
                 </div>
             </div>
 
             <div className="fixed inset-x-0 bottom-tabbar z-40 border-t border-border bg-surface/95 backdrop-blur">
                 <div className="app-width px-6 py-4">
                     <Button
-                        title={`إتمام الطلب  •  ${egp(total)}`}
+                        title={`كمّل الطلب  •  ${egp(total)}`}
                         size="large"
                         onClick={() => router.push('/checkout')}
                     />

@@ -97,7 +97,7 @@ export function AuthProvider({ children }) {
         try {
             const result = await api.login(phone, password);
             if (!result?.user || !result?.token) {
-                throw new Error('بيانات الدخول غير مكتملة من الخادم');
+                throw new Error('بيانات الدخول ناقصة من السيرفر');
             }
             storage.setJSON(AUTH_STORAGE_KEY, result);
             dispatch({ type: 'LOGIN_SUCCESS', payload: result });
@@ -113,7 +113,7 @@ export function AuthProvider({ children }) {
         try {
             const result = await api.register(userData);
             if (!result?.user || !result?.token) {
-                throw new Error('فشل إنشاء الحساب، يرجى المحاولة مرة أخرى');
+                throw new Error('معرفناش نعمل الحساب، جرّب تاني');
             }
             storage.setJSON(AUTH_STORAGE_KEY, result);
             dispatch({ type: 'LOGIN_SUCCESS', payload: result });

@@ -25,26 +25,26 @@ import { storage } from '@/lib/storage';
 
 const STEPS = {
     preparing: {
-        title: 'تم قبول طلبك 👨‍🍳',
-        message: 'المطبخ بدأ تحضير طلبك الآن',
+        title: 'طلبك اتقبل 👨‍🍳',
+        message: 'المطبخ بدأ يحضّر طلبك دلوقتي',
         image: '/images/preparing.png',
         color: '#FF9800',
     },
     baking: {
         title: 'طلبك في الفرن 🔥',
-        message: 'دقائق ويكون جاهز وساخن',
+        message: 'دقايق ويبقى جاهز وسخن',
         image: '/images/baking.png',
         color: '#E85D2C',
     },
     shipping: {
-        title: 'طلبك في الطريق إليك 🛵',
+        title: 'طلبك في السكة ليك 🛵',
         message: 'الطيار خرج بطلبك، جهّز نفسك!',
         image: '/images/shipping.png',
         color: '#2196F3',
     },
     delivered: {
         title: 'وصل طلبك! 😋',
-        message: 'بالهنا والشفا، نتمنى يعجبك',
+        message: 'بالهنا والشفا، يارب يعجبك',
         icon: 'checkmark-circle',
         color: '#4CAF50',
     },
@@ -109,8 +109,8 @@ export default function OrderStatusNotifier() {
                 chime();
                 const rejected = previousStatus === 'pending';
                 await alert(
-                    rejected ? 'تم رفض طلبك ❌' : 'تم إلغاء طلبك ❌',
-                    `طلب رقم #${number}\nالسبب: ${reason || 'لم يُذكر سبب'}`
+                    rejected ? 'طلبك اترفض ❌' : 'طلبك اتلغى ❌',
+                    `طلب رقم #${number}\nالسبب: ${reason || 'مفيش سبب'}`
                 );
                 // Nothing left to follow on this order: back to the menu.
                 router.replace('/');
@@ -231,7 +231,7 @@ export default function OrderStatusNotifier() {
                 <button
                     type="button"
                     onClick={close}
-                    aria-label="إغلاق"
+                    aria-label="قفل"
                     className="absolute end-2 top-2 grid size-7 place-items-center rounded-full text-muted hover:text-text"
                 >
                     <Icon name="close" size={16} />

@@ -43,7 +43,7 @@ export default function CartItem({ item, index, onUpdateQuantity, onRemove }) {
             <div className="flex shrink-0 items-center gap-2.5">
                 <button
                     type="button"
-                    aria-label={item.quantity <= 1 ? 'حذف العنصر' : 'إنقاص الكمية'}
+                    aria-label={item.quantity <= 1 ? 'شيل الصنف' : 'قلّل الكمية'}
                     onClick={() =>
                         item.quantity <= 1
                             ? onRemove?.(item.id, index)
@@ -65,7 +65,7 @@ export default function CartItem({ item, index, onUpdateQuantity, onRemove }) {
 
                 <button
                     type="button"
-                    aria-label="زيادة الكمية"
+                    aria-label="زوّد الكمية"
                     onClick={() => onUpdateQuantity?.(index, item.quantity + 1)}
                     className="grid size-8 place-items-center rounded-full border border-primary bg-primary text-white transition hover:bg-primary-dark"
                 >

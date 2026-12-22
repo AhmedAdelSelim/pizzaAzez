@@ -47,7 +47,7 @@ export default function AboutPage() {
                         </a>
                         <a
                             href={`tel:${OWNER_INFO.phone}`}
-                            aria-label="اتصل بنا"
+                            aria-label="كلّمنا"
                             className="grid size-11 place-items-center rounded-full bg-background-light transition hover:bg-border"
                         >
                             <Icon name="call" size={24} className="text-primary" />

@@ -5,7 +5,7 @@
  * keys must stay in sync or the tracker silently falls back to step one.
  */
 const ORDER_STATUS = {
-    RECEIVED: 'pending',    // تم الاستلام — where every new order starts
+    RECEIVED: 'pending',    // استلمنا الطلب — where every new order starts
     PREPARING: 'preparing', // التحضير
     BAKING: 'baking',       // في الفرن
     SHIPPING: 'shipping',   // التوصيل

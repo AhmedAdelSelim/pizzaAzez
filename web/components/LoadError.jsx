@@ -10,13 +10,13 @@ import Icon from './Icon';
  * page's "nothing here yet" state on purpose: a failed request must never read
  * as "you have no orders" or "this item does not exist".
  */
-const DEFAULT_MESSAGE = 'تحقق من اتصالك بالإنترنت ثم حاول مرة أخرى.';
+const DEFAULT_MESSAGE = 'اتأكد من النت وجرّب تاني.';
 
 // The API's own messages are written for customers, in Arabic. Anything else
 // (a crashed server's stack text, a proxy's error page) is not shown.
 const friendly = (message) => (message && /[\u0600-\u06FF]/.test(message) ? message : DEFAULT_MESSAGE);
 
-export default function LoadError({ message, onRetry, title = 'تعذر تحميل البيانات' }) {
+export default function LoadError({ message, onRetry, title = 'مقدرناش نحمّل البيانات' }) {
     const [retrying, setRetrying] = useState(false);
 
     const retry = async () => {
@@ -37,7 +37,7 @@ export default function LoadError({ message, onRetry, title = 'تعذر تحمي
                 action={
                     onRetry && (
                         <Button icon={<Icon name="refresh-outline" size={18} className="ml-2" />} loading={retrying} onClick={retry}>
-                            إعادة المحاولة
+                            جرّب تاني
                         </Button>
                     )
                 }

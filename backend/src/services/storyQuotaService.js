@@ -79,11 +79,11 @@ class StoryQuotaService {
     async grantCredits(userId, credits) {
         const amount = parseInt(credits, 10);
         if (!Number.isFinite(amount) || amount <= 0) {
-            throw new Error('عدد القصص الإضافية غير صالح');
+            throw new Error('عدد القصص الزيادة مش صحيح');
         }
 
         const user = await userRepository.findOne({ id: userId });
-        if (!user) throw new Error('المستخدم غير موجود');
+        if (!user) throw new Error('المستخدم ده مش موجود');
 
         // getQuota already collapses a stale month to zero, so adding on top of
         // quota.bonus (not the raw column) avoids reviving last month's leftovers.

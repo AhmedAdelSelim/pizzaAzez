@@ -207,7 +207,7 @@ function AdminOrderAlarm() {
     if (!ringing) return armedMarker || null;
 
     const count = unseen.length;
-    const headline = count === 1 ? 'طلب جديد وصل!' : `${count} طلبات جديدة وصلت!`;
+    const headline = count === 1 ? 'طلب جديد وصل!' : `وصلك ${count} طلبات جديدة!`;
     const soundButton = sound === 'blocked' && (
         <button
             type="button"
@@ -215,7 +215,7 @@ function AdminOrderAlarm() {
             className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/25"
         >
             <Icon name="volume-high" size={16} />
-            تشغيل الصوت
+            شغّل الصوت
         </button>
     );
     const shared = {
@@ -281,7 +281,7 @@ function AdminOrderAlarm() {
                         🍕 {headline}
                     </h2>
                     <p className="relative mt-1.5 text-sm text-muted">
-                        افتح صفحة الطلبات لقبوله وإيقاف التنبيه
+                        افتح صفحة الطلبات عشان تقبله ويقف التنبيه
                     </p>
 
                     <div className="relative mt-6 flex flex-col gap-2.5">
@@ -298,7 +298,7 @@ function AdminOrderAlarm() {
                             onClick={() => setMinimized(true)}
                             className="rounded-xl px-3 py-2 text-xs font-semibold text-muted transition hover:text-text"
                         >
-                            إخفاء (يستمر التنبيه حتى فتح الطلبات)
+                            إخفاء (التنبيه هيفضل شغال لحد ما تفتح الطلبات)
                         </button>
                     </div>
                 </div>

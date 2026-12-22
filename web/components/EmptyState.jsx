@@ -2,8 +2,8 @@ import Icon from './Icon';
 
 export default function EmptyState({
     icon = 'cart-outline',
-    title = 'لا يوجد شيء هنا',
-    message = 'ستظهر العناصر هنا.',
+    title = 'مفيش حاجة هنا',
+    message = 'الحاجات هتظهر هنا.',
     action,
 }) {
     return (

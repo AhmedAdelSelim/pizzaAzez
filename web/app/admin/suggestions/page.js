@@ -59,7 +59,7 @@ export default function AdminSuggestionsPage() {
             ) : suggestions.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="chatbubbles-outline" size={64} />
-                    <p className="text-sm">لا توجد اقتراحات حالياً</p>
+                    <p className="text-sm">مفيش اقتراحات دلوقتي</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5">
@@ -71,7 +71,7 @@ export default function AdminSuggestionsPage() {
                             <div className="mb-3 flex items-start justify-between gap-3">
                                 <div className="min-w-0">
                                     <p className="truncate text-sm font-bold text-text">
-                                        {suggestion.user?.name || 'مستخدم غير معروف'}
+                                        {suggestion.user?.name || 'مستخدم مش معروف'}
                                     </p>
                                     <p className="text-xs text-muted" dir="ltr">
                                         {suggestion.user?.phone || '-'}

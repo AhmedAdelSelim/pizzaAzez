@@ -14,9 +14,9 @@ export default function Error({ error, unstable_retry }) {
         <div className="grid min-h-dvh place-items-center bg-background p-6">
             <div className="w-full max-w-md rounded-3xl bg-surface p-8 text-center shadow-lg-soft">
                 <Icon name="alert-circle" size={80} className="mx-auto mb-5 text-error" />
-                <h1 className="mb-3 text-xl font-bold text-text">عذراً، حدث خطأ ما</h1>
+                <h1 className="mb-3 text-xl font-bold text-text">معلش، حصلت مشكلة</h1>
                 <p className="mb-7 text-sm leading-6 text-text-secondary">
-                    لقد واجه التطبيق مشكلة غير متوقعة. يرجى المحاولة مرة أخرى أو العودة لاحقاً.
+                    التطبيق حصلت فيه مشكلة مش متوقعة. جرّب تاني أو ارجع بعدين.
                 </p>
 
                 <div className="flex flex-col gap-3">
@@ -25,13 +25,13 @@ export default function Error({ error, unstable_retry }) {
                         onClick={() => unstable_retry?.()}
                         className="rounded-xl bg-primary py-3.5 text-base font-bold text-white transition hover:bg-primary-dark"
                     >
-                        محاولة مرة أخرى
+                        جرّب تاني
                     </button>
                     <Link
                         href="/"
                         className="rounded-xl border border-border py-3.5 text-base font-medium text-text transition hover:bg-surface-light"
                     >
-                        العودة للرئيسية
+                        ارجع للرئيسية
                     </Link>
                 </div>
 

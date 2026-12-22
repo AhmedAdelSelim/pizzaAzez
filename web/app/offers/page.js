@@ -24,8 +24,8 @@ export default function OffersPage() {
             ) : offers.length === 0 ? (
                 <EmptyState
                     icon="gift-outline"
-                    title="لا يوجد عروض حالياً"
-                    message="تابعنا باستمرار لتكتشف عروضنا الجديدة!"
+                    title="مفيش عروض دلوقتي"
+                    message="خليك متابعنا عشان تلحق عروضنا الجديدة!"
                 />
             ) : (
                 <div className="grid grid-cols-2 gap-4 p-6 sm:grid-cols-3 lg:grid-cols-4">

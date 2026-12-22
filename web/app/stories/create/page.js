@@ -30,7 +30,7 @@ export default function CreateStoryPage() {
 
     useEffect(() => {
         if (user && !canAddStory) {
-            alert('غير متاح', 'نشر القصص متاح لأعضاء VIP والمشرفين فقط');
+            alert('مش متاح', 'نشر القصص متاح لأعضاء VIP والمشرفين بس');
             router.replace('/');
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -51,11 +51,11 @@ export default function CreateStoryPage() {
         return (
             <QuotaBlocked
                 onBack={() => router.back()}
-                title={subscriptionEnded ? 'انتهى اشتراك VIP' : 'انتهى رصيد هذا الشهر'}
+                title={subscriptionEnded ? 'اشتراك الـ VIP خلص' : 'رصيد الشهر ده خلص'}
                 message={
                     subscriptionEnded
-                        ? 'انتهى اشتراكك الشهري في VIP. يرجى التواصل مع الإدارة للتجديد ومتابعة نشر القصص.'
-                        : `لقد استخدمت ${quota.limit} قصص هذا الشهر. للحصول على قصص إضافية يرجى الاتصال بالإدارة.`
+                        ? 'اشتراكك الشهري في VIP خلص. كلّم الإدارة عشان تجدّده وتكمّل نشر القصص.'
+                        : `إنت استخدمت ${quota.limit} قصص الشهر ده. لو عايز قصص زيادة كلّم الإدارة.`
                 }
             />
         );
@@ -93,7 +93,7 @@ export default function CreateStoryPage() {
                 <button
                     type="button"
                     onClick={() => router.back()}
-                    aria-label="إغلاق"
+                    aria-label="قفل"
                     className="grid size-10 place-items-center rounded-full bg-surface text-text transition hover:bg-surface-light"
                 >
                     <Icon name="close" size={22} />
@@ -106,8 +106,8 @@ export default function CreateStoryPage() {
                 <Icon name="star" size={14} className="text-star" />
                 <span className="text-xs font-semibold text-star">
                     {limited
-                        ? `متبقٍ لك ${quota.remaining} من ${quota.limit} قصص هذا الشهر`
-                        : 'متاح لأعضاء VIP والمشرفين فقط'}
+                        ? `فاضلك ${quota.remaining} من ${quota.limit} قصص الشهر ده`
+                        : 'متاح لأعضاء VIP والمشرفين بس'}
                 </span>
             </div>
 
@@ -130,7 +130,7 @@ export default function CreateStoryPage() {
                     gradient="linear-gradient(160deg, #7B2FBE, #4A1080)"
                     icon="text-outline"
                     label="نص"
-                    sub="شارك رأيك أو إعلاناً"
+                    sub="شارك رأيك أو إعلان"
                 />
             </div>
         </main>
@@ -147,7 +147,7 @@ function QuotaBlocked({ onBack, title, message }) {
                 <button
                     type="button"
                     onClick={onBack}
-                    aria-label="إغلاق"
+                    aria-label="قفل"
                     className="grid size-10 place-items-center rounded-full bg-surface text-text transition hover:bg-surface-light"
                 >
                     <Icon name="close" size={22} />
@@ -168,7 +168,7 @@ function QuotaBlocked({ onBack, title, message }) {
                     className="mt-2 flex items-center gap-2 rounded-2xl bg-primary px-8 py-3.5 text-base font-bold text-white transition hover:bg-primary-dark"
                 >
                     <Icon name="call-outline" size={18} />
-                    اتصل بالإدارة
+                    كلّم الإدارة
                 </a>
                 <span className="text-xs text-muted">{adminPhone}</span>
             </div>
@@ -207,14 +207,14 @@ function PhotoStory({ onBack, token, user, onDone, alert, toast }) {
 
     const handlePublish = async () => {
         if (!file) {
-            alert('خطأ', 'يرجى اختيار صورة');
+            alert('خطأ', 'اختار صورة');
             return;
         }
         setLoading(true);
         try {
             const publicUrl = await uploadStoryImage(user.id, file);
             await api.createStory({ image: publicUrl, title: '' }, token);
-            toast('تم نشر قصتك!', 'success');
+            toast('قصتك اتنشرت!', 'success');
             onDone();
         } catch (e) {
             alert('خطأ', e.message);
@@ -260,7 +260,7 @@ function PhotoStory({ onBack, token, user, onDone, alert, toast }) {
                     className="flex flex-1 flex-col items-center justify-center gap-3.5 rounded-3xl border-2 border-dashed border-primary/40 bg-primary/5 p-10 transition hover:bg-primary/10"
                 >
                     <Icon name="image-outline" size={48} className="text-primary" />
-                    <span className="text-lg font-bold text-text">اختر صورة من جهازك</span>
+                    <span className="text-lg font-bold text-text">اختار صورة من جهازك</span>
                     <span className="text-sm text-muted">يُفضَّل نسبة 9:16 للعرض الأمثل</span>
                 </button>
             </main>
@@ -297,7 +297,7 @@ function PhotoStory({ onBack, token, user, onDone, alert, toast }) {
                 <button
                     type="button"
                     onClick={() => fileInput.current?.click()}
-                    aria-label="اختر صورة أخرى"
+                    aria-label="اختار صورة تانية"
                     className="grid size-9.5 place-items-center rounded-full bg-black/35 text-white"
                 >
                     <Icon name="image-outline" size={20} />
@@ -333,7 +333,7 @@ function TextStory({ onBack, token, user, onDone, alert, toast }) {
 
     const handlePublish = async () => {
         if (!text.trim()) {
-            alert('خطأ', 'يرجى كتابة نص للقصة');
+            alert('خطأ', 'اكتب نص للقصة');
             return;
         }
         setLoading(true);
@@ -342,7 +342,7 @@ function TextStory({ onBack, token, user, onDone, alert, toast }) {
                 { image: '', title: text.trim(), bg_colors: bg.colors.join(',') },
                 token
             );
-            toast('تم نشر قصتك!', 'success');
+            toast('قصتك اتنشرت!', 'success');
             onDone();
         } catch (e) {
             alert('خطأ', e.message);
@@ -380,7 +380,7 @@ function TextStory({ onBack, token, user, onDone, alert, toast }) {
                     maxLength={200}
                     value={text}
                     onChange={(e) => setText(e.target.value)}
-                    placeholder="اكتب ما تريد مشاركته…"
+                    placeholder="اكتب اللي عايز تشاركه…"
                     className="w-full resize-none bg-transparent text-center text-2xl font-bold leading-relaxed text-white outline-none drop-shadow placeholder:text-white/40"
                     rows={5}
                 />

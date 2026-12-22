@@ -57,10 +57,8 @@ test.describe('username at registration', () => {
     for (const [label, username] of [
         ['too short', 'ab'],
         ['too long', 'a'.repeat(21)],
-        ['starting with a digit', '1ahmed'],
-        ['containing a space', 'ahmed ali'],
-        ['containing Arabic', 'أحمد'],
         ['containing a symbol', 'ahmed!'],
+        ['containing a tag', 'a<b>c'],
         ['blank', '   '],
     ]) {
         test(`rejects a username ${label}`, async () => {
@@ -73,7 +71,25 @@ test.describe('username at registration', () => {
         test(`refuses the reserved name "${reserved}"`, async () => {
             const { status, json } = await register(validBody({ username: reserved }));
             expect(status).toBe(400);
-            expect(json.message).toContain('غير متاح');
+            expect(json.message).toContain('مش متاح');
+        });
+    }
+
+    // Usernames may be in any language, with spaces, digits, _ and .
+    for (const [label, base] of [
+        ['in Arabic', 'زيزو'],
+        ['with a space', 'ahmed ali'],
+        ['starting with a digit', '1ahmed'],
+    ]) {
+        test(`accepts a username ${label}`, async () => {
+            const username = `${base}${String(Date.now()).slice(-5)}`;
+            const { status, json } = await register(validBody({ username }));
+            try {
+                expect(status).toBe(200);
+                expect(json.user.username).toBe(username);
+            } finally {
+                await deleteTestUser(json?.user?.id);
+            }
         });
     }
 
@@ -95,7 +111,7 @@ test.describe('username uniqueness', () => {
         try {
             const { status, json } = await register(validBody({ username: first.username }));
             expect(status).toBe(400);
-            expect(json.message).toContain('مستخدم بالفعل');
+            expect(json.message).toContain('محجوز');
         } finally {
             await deleteTestUser(first.user.id);
         }
@@ -151,6 +167,33 @@ test.describe('username is not a credential', () => {
             expect(json.username).toBe(created.username);
         } finally {
             await deleteTestUser(created.user.id);
+        }
+    });
+});
+
+test.describe('phone at registration', () => {
+    for (const [label, phone] of [
+        ['in Arabic digits', '٠١٠١٢٣٤٥٦٧٨'],
+        ['with letters', '0101abc4567'],
+        ['with a dash', '0101-234-567'],
+    ]) {
+        test(`rejects a phone ${label}`, async () => {
+            const { status, json } = await register(validBody({ phone }));
+            expect(status).toBe(400);
+            expect(json.message).toContain('أرقام إنجليزي');
+        });
+    }
+
+    test('refuses a phone another account already uses', async () => {
+        const first = validBody();
+        const { status, json } = await register(first);
+        try {
+            expect(status).toBe(200);
+            const again = await register(validBody({ phone: first.phone }));
+            expect(again.status).toBe(400);
+            expect(again.json.message).toContain('متسجّل');
+        } finally {
+            await deleteTestUser(json?.user?.id);
         }
     });
 });

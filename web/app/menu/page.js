@@ -64,8 +64,8 @@ function MenuContent() {
             ) : filteredItems.length === 0 ? (
                 <EmptyState
                     icon="search-outline"
-                    title="لا توجد نتائج"
-                    message="حاول تعديل البحث أو اختيار قسم آخر."
+                    title="مفيش نتايج"
+                    message="جرّب تغيّر البحث أو تختار قسم تاني."
                 />
             ) : (
                 <div className="grid grid-cols-2 gap-4 px-6 pb-10 sm:grid-cols-3 lg:grid-cols-4">

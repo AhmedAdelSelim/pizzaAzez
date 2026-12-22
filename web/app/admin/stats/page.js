@@ -50,7 +50,7 @@ export default function AdminOrderStatsPage() {
             ) : stats.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="bar-chart-outline" size={64} />
-                    <p className="text-sm">لا توجد بيانات متاحة</p>
+                    <p className="text-sm">مفيش بيانات</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5">
@@ -63,7 +63,7 @@ export default function AdminOrderStatsPage() {
 
                             <div className="grid grid-cols-4 divide-x divide-x-reverse divide-border">
                                 <Stat value={day.total} label="إجمالي الطلبات" />
-                                <Stat value={day.completed} label="تم التوصيل" color="text-accent" />
+                                <Stat value={day.completed} label="اتوصّل" color="text-accent" />
                                 <Stat value={egp(day.revenue || 0)} label="المبيعات" color="text-primary" />
                                 <Stat value={day.cancelled} label="ملغي" color="text-error" />
                             </div>

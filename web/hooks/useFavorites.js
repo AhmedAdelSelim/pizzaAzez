@@ -29,7 +29,7 @@ export function useFavorites() {
             favoritesStore.write(
                 removing ? current.filter((f) => f.id !== item.id) : [...current, item]
             );
-            toast(removing ? `أُزيل ${item.name} من مفضلتك` : `❤️ أُضيف ${item.name} لمفضلتك`, removing ? 'info' : 'success');
+            toast(removing ? `شيلنا ${item.name} من مفضلتك` : `❤️ ${item.name} اتضاف لمفضلتك`, removing ? 'info' : 'success');
         },
         [toast]
     );

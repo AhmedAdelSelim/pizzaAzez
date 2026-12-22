@@ -25,23 +25,23 @@ const BANNERS = [
         id: '1',
         title: 'بيتزا طازجة',
         subtitle: 'يومياً من الفرن 🍕',
-        buttonText: 'اطلب الآن',
+        buttonText: 'اطلب دلوقتي',
         emoji: '🍕',
         gradient: 'linear-gradient(135deg, #E85D2C, #C44A1E)',
     },
     {
         id: '2',
         title: 'عروض حصرية',
-        subtitle: 'خصومات تصل ٣٠٪ 🔥',
-        buttonText: 'شاهد العروض',
+        subtitle: 'خصومات لحد ٣٠٪ 🔥',
+        buttonText: 'شوف العروض',
         emoji: '🔥',
         gradient: 'linear-gradient(135deg, #7B2FBE, #5A1F9B)',
     },
     {
         id: '3',
         title: 'توصيل سريع',
-        subtitle: '٣٠-٤٥ دقيقة فقط 🛵',
-        buttonText: 'اعرف أكثر',
+        subtitle: '٣٠-٤٥ دقيقة بس 🛵',
+        buttonText: 'اعرف أكتر',
         emoji: '🛵',
         gradient: 'linear-gradient(135deg, #1565C0, #0D47A1)',
     },
@@ -55,7 +55,7 @@ function useCountdown(expiresAt) {
         const update = () => {
             const diff = new Date(expiresAt) - new Date();
             if (diff <= 0) {
-                setTimeLeft('انتهى العرض');
+                setTimeLeft('العرض خلص');
                 return;
             }
             const h = Math.floor(diff / 3600000);
@@ -115,7 +115,7 @@ export default function HomePage() {
                     <h1 className="truncate text-[1.7rem] leading-tight font-extrabold">
                         <span className="text-gradient-warm">{user?.name?.split(' ')[0] || 'ضيفنا'}</span>
                     </h1>
-                    <p className="mt-1 text-sm text-text-secondary/80">شو تشتهي اليوم؟</p>
+                    <p className="mt-1 text-sm text-text-secondary/80">نفسك في إيه النهارده؟</p>
                 </div>
                 {/* A slice that floats beside the greeting: decoration only. */}
                 <span aria-hidden className="relative grid size-16 shrink-0 place-items-center">
@@ -149,7 +149,7 @@ export default function HomePage() {
                     <input
                         type="search"
                         className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
-                        placeholder="ابحث عن أكلة..."
+                        placeholder="دوّر على أكلة..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -165,7 +165,7 @@ export default function HomePage() {
 
             <CraveRecommendations />
 
-            {flashDeal && flashCountdown && flashCountdown !== 'انتهى العرض' && (
+            {flashDeal && flashCountdown && flashCountdown !== 'العرض خلص' && (
                 <Link
                     href="/menu"
                     className="relative mx-6 mb-4 flex items-center gap-3 overflow-hidden rounded-2xl px-6 py-3.5 shadow-[0_10px_30px_rgba(123,31,162,0.35)]"
@@ -184,7 +184,7 @@ export default function HomePage() {
                         )}
                     </div>
                     <div className="text-center">
-                        <p className="mb-0.5 text-[10px] text-white/60">ينتهي خلال</p>
+                        <p className="mb-0.5 text-[10px] text-white/60">هيخلص خلال</p>
                         <p className="text-xl font-extrabold tracking-[2px] text-star tabular-nums">
                             <Ltr>{flashCountdown}</Ltr>
                         </p>
@@ -286,7 +286,7 @@ export default function HomePage() {
                 <section className="mb-6">
                     <h2 className="mb-4 flex items-center gap-2 px-6 text-lg font-bold text-text">
                         <span aria-hidden className="h-5 w-1 rounded-full bg-gradient-to-b from-secondary to-primary" />
-                        شاهدتها مؤخراً 👁
+                        شفتها قريب 👁
                     </h2>
                     <div className="no-scrollbar edge-fade-x flex gap-2.5 overflow-x-auto px-6 pb-1">
                         {recentlyViewed.map((item) => (
@@ -312,7 +312,7 @@ export default function HomePage() {
                 <div className="mb-4 flex items-center justify-between px-6">
                     <h2 className="flex items-center gap-2 text-lg font-bold text-text">
                         <span aria-hidden className="h-5 w-1 rounded-full bg-gradient-to-b from-secondary to-primary" />
-                        الأكثر طلباً 🌟
+                        الأكتر طلباً 🌟
                     </h2>
                     <Link
                         href="/menu"

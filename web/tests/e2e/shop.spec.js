@@ -13,8 +13,8 @@ let customer;
 test.beforeEach(async ({ page }) => {
     customer = await createTestUser({ name: 'shop' });
     await goto(page, '/login');
-    await page.getByPlaceholder('رقم الهاتف').fill(customer.phone);
-    await page.getByPlaceholder('كلمة المرور').fill(customer.password);
+    await page.getByPlaceholder('رقم التليفون').fill(customer.phone);
+    await page.getByPlaceholder('كلمة السر').fill(customer.password);
     await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await expect(page).toHaveURL('/', { timeout: 20_000 });
 });
@@ -43,15 +43,15 @@ test('browses the menu and opens an item', async ({ page }) => {
     await expect(page.getByText('مارمريتا').first()).toBeVisible();
     await page.locator('a[href^="/item/"], article').first().click();
     await expect(page).toHaveURL(/\/item\//);
-    await expect(page.getByRole('heading', { name: 'اختر الحجم' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'اختار الحجم' })).toBeVisible();
 });
 
 test('add to cart is blocked until a size is chosen', async ({ page }) => {
     await goto(page, '/item/pz1');
-    const add = page.getByRole('button', { name: /أضف للسلة/ });
+    const add = page.getByRole('button', { name: /ضيف للسلة/ });
     await expect(add).toBeDisabled();
     // The bar explains why instead of printing a bare placeholder.
-    await expect(page.getByText('اختر الحجم أولاً')).toBeVisible();
+    await expect(page.getByText('اختار الحجم الأول')).toBeVisible();
 
     await page.getByText('L', { exact: true }).first().click();
     await expect(add).toBeEnabled();
@@ -60,12 +60,12 @@ test('add to cart is blocked until a size is chosen', async ({ page }) => {
 test('completes a checkout end to end', async ({ page }) => {
     await goto(page, '/item/pz1');
     await page.getByText('L', { exact: true }).first().click();
-    await page.getByRole('button', { name: /أضف للسلة/ }).click();
+    await page.getByRole('button', { name: /ضيف للسلة/ }).click();
 
     await goto(page, '/cart');
     await expect(page.getByText('مارمريتا').first()).toBeVisible();
 
-    await page.getByRole('button', { name: /إتمام الطلب/ }).click();
+    await page.getByRole('button', { name: /كمّل الطلب/ }).click();
     await expect(page).toHaveURL(/\/checkout/);
 
     // Cash on delivery is the only method offered.
@@ -77,26 +77,26 @@ test('completes a checkout end to end', async ({ page }) => {
     await page.getByRole('button', { name: /تأكيد الطلب/ }).click();
 
     await expect(page).toHaveURL(/\/order-confirmation/, { timeout: 20_000 });
-    await expect(page.getByText('تم تأكيد طلبك!')).toBeVisible();
+    await expect(page.getByText('طلبك اتأكد!')).toBeVisible();
     await expect(page.getByText('عند الاستلام')).toBeVisible();
 });
 
-test('a placed order shows as تم الاستلام in history', async ({ page }) => {
+test('a placed order shows as استلمنا الطلب in history', async ({ page }) => {
     await goto(page, '/item/pz1');
     await page.getByText('L', { exact: true }).first().click();
-    await page.getByRole('button', { name: /أضف للسلة/ }).click();
+    await page.getByRole('button', { name: /ضيف للسلة/ }).click();
     await goto(page, '/checkout');
     await page.getByRole('button', { name: /الجمال/ }).first().click();
     await page.getByRole('button', { name: /تأكيد الطلب/ }).click();
     await expect(page).toHaveURL(/\/order-confirmation/, { timeout: 20_000 });
 
     await goto(page, '/orders');
-    await expect(page.getByText('تم الاستلام').first()).toBeVisible();
+    await expect(page.getByText('استلمنا الطلب').first()).toBeVisible();
 
     // Customers cannot cancel, at any status — so a brand-new order offers a
     // reorder button and nothing else. The row is asserted present first, so
     // this cannot pass merely because the order list failed to render.
-    await expect(page.getByRole('button', { name: /إعادة طلب/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /اطلب تاني/ }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'إلغاء' })).toHaveCount(0);
 });
 

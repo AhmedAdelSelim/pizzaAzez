@@ -61,15 +61,15 @@ export default function VipStatusNotifier() {
         const until = expiresAt ? formatDate(expiresAt) : '';
         if (status === 'vip' && seen.status !== 'vip') {
             alert(
-                '🎉 مبروك! أصبحت عضو VIP 👑',
-                `تمت الموافقة على طلبك. يمكنك الآن نشر القصص والاستمتاع بمزايا الأعضاء.${until ? `\nالعضوية سارية حتى ${until}، وتُجدَّد بـ ${egp(VIP_MONTHLY_FEE)} شهرياً.` : ''}`
+                '🎉 مبروك! بقيت عضو VIP 👑',
+                `طلبك اتوافق عليه. تقدر دلوقتي تنشر قصص وتستمتع بمزايا الأعضاء.${until ? `\nالعضوية شغالة لحد ${until}، وبتتجدد بـ ${egp(VIP_MONTHLY_FEE)} شهرياً.` : ''}`
             );
         } else if (status === 'vip' && seen.expiresAt !== expiresAt) {
-            toast(`👑 تم تجديد عضويتك VIP${until ? ` حتى ${until}` : ''}`, 'success');
+            toast(`👑 عضويتك VIP اتجددت${until ? ` لحد ${until}` : ''}`, 'success');
         } else if (status === 'none' && seen.status === 'pending') {
-            alert('طلب الـ VIP', 'نعتذر، لم تتم الموافقة على طلبك هذه المرة. يمكنك إعادة الطلب لاحقاً.');
+            alert('طلب الـ VIP', 'معلش، طلبك متوافقش عليه المرة دي. تقدر تطلب تاني بعدين.');
         } else if (status === 'none' && seen.status === 'vip') {
-            alert('انتهت عضوية الـ VIP', 'يمكنك طلب الانضمام مرة أخرى من صفحة حسابي.');
+            alert('عضوية الـ VIP خلصت', 'تقدر تطلب الانضمام تاني من صفحة حسابي.');
         }
     }, [userId, status, expiresAt, alert, toast]);
 

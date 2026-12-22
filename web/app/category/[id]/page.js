@@ -37,7 +37,7 @@ export default function CategoryPage() {
                 <EmptyState
                     icon="restaurant-outline"
                     title="قريباً"
-                    message="يتم تحضير أصناف هذا القسم."
+                    message="أصناف القسم ده لسه بتتحضّر."
                 />
             ) : (
                 <div className="grid grid-cols-2 gap-4 p-6 sm:grid-cols-3 lg:grid-cols-4">

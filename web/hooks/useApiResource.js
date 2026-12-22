@@ -40,7 +40,7 @@ export function useApiResource(fetcher, { enabled = true, initialData = null, on
                 setError(null);
             })
             .catch((err) => {
-                if (!loadedRef.current) setError(err?.message || 'حدث خطأ غير متوقع');
+                if (!loadedRef.current) setError(err?.message || 'حصلت مشكلة مش متوقعة');
                 onErrorRef.current?.(err);
             })
             .finally(() => {

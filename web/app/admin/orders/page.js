@@ -18,20 +18,20 @@ import { printOrderReceipt } from '@/lib/printReceipt';
 import { egp, newestFirst, searchFilter } from '@/lib/utils';
 
 const STATUS_OPTIONS = [
-    { label: 'تم الاستلام', value: 'pending', color: '#8B8FA3' },
-    { label: 'جاري التحضير', value: 'preparing', color: '#F4A442' },
+    { label: 'استلمنا الطلب', value: 'pending', color: '#8B8FA3' },
+    { label: 'بيتحضّر', value: 'preparing', color: '#F4A442' },
     { label: 'في الفرن', value: 'baking', color: '#E85D2C' },
-    { label: 'جاري التوصيل', value: 'shipping', color: '#E85D2C' },
-    { label: 'تم التوصيل', value: 'delivered', color: '#00C9A7' },
+    { label: 'في السكة', value: 'shipping', color: '#E85D2C' },
+    { label: 'اتوصّل', value: 'delivered', color: '#00C9A7' },
     { label: 'ملغي', value: 'cancelled', color: '#FF6B6B' },
 ];
 
 /** One tap fills the reason box; the admin can still edit it. */
 const QUICK_REASONS = [
-    'الصنف المطلوب غير متوفر حالياً',
-    'العنوان خارج نطاق التوصيل',
-    'المطعم مغلق الآن',
-    'تعذر التواصل مع العميل',
+    'الصنف ده مش متوفر دلوقتي',
+    'العنوان ده برّه منطقة التوصيل',
+    'المطعم مقفول دلوقتي',
+    'مقدرناش نوصل للعميل',
 ];
 
 const FINISHED = ['delivered', 'cancelled'];
@@ -98,11 +98,11 @@ export default function AdminOrdersPage() {
             try {
                 printOrderReceipt(order).catch((error) => {
                     console.error('Receipt print failed:', error);
-                    toast('تعذرت الطباعة — استخدم زر الطباعة للمحاولة مرة أخرى', 'error');
+                    toast('الطباعة منفعتش — دوس على زر الطباعة وجرّب تاني', 'error');
                 });
             } catch (error) {
                 console.error('Receipt print failed:', error);
-                toast('تعذرت الطباعة — استخدم زر الطباعة للمحاولة مرة أخرى', 'error');
+                toast('الطباعة منفعتش — دوس على زر الطباعة وجرّب تاني', 'error');
             }
         },
         [toast]
@@ -116,9 +116,9 @@ export default function AdminOrdersPage() {
             toast(
                 status === 'cancelled'
                     ? order.status === 'pending'
-                        ? 'تم رفض الطلب وإبلاغ العميل'
-                        : 'تم إلغاء الطلب وإبلاغ العميل'
-                    : 'تم تحديث حالة الطلب',
+                        ? 'الطلب اترفض والعميل اتبلّغ'
+                        : 'الطلب اتلغى والعميل اتبلّغ'
+                    : 'حالة الطلب اتحدّثت',
                 'success'
             );
             loadOrders();
@@ -143,7 +143,7 @@ export default function AdminOrdersPage() {
 
     const submitRejection = async () => {
         if (!reason.trim()) {
-            alert('تنبيه', 'اكتب سبب الرفض ليصل للعميل');
+            alert('تنبيه', 'اكتب سبب الرفض عشان يوصل للعميل');
             return;
         }
         setSubmitting(true);
@@ -156,7 +156,7 @@ export default function AdminOrdersPage() {
     const handleUpdateStatus = async (order) => {
         const status = await choose(
             'تحديث حالة الطلب',
-            `اختر الحالة الجديدة للطلب #${String(order.id).substring(0, 8)}`,
+            `اختار الحالة الجديدة للطلب #${String(order.id).substring(0, 8)}`,
             STATUS_OPTIONS.filter((s) => s.value !== 'pending' && s.value !== order.status)
         );
         if (!status) return;
@@ -183,7 +183,7 @@ export default function AdminOrdersPage() {
 
             <div className="p-5 pb-3">
                 <SearchBar
-                    placeholder="ابحث بالاسم أو رقم الهاتف أو رقم الطلب..."
+                    placeholder="دوّر بالاسم أو رقم التليفون أو رقم الطلب..."
                     value={searchQuery}
                     onChange={setSearchQuery}
                 />
@@ -196,7 +196,7 @@ export default function AdminOrdersPage() {
             ) : filteredOrders.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="receipt-outline" size={64} />
-                    <p className="text-sm">لا توجد طلبات</p>
+                    <p className="text-sm">مفيش طلبات</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5 pt-2">
@@ -320,7 +320,7 @@ export default function AdminOrdersPage() {
                 title={rejecting?.status === 'pending' ? 'رفض الطلب' : 'إلغاء الطلب'}
             >
                 <p className="mb-3 text-sm text-muted">
-                    سيصل هذا السبب للعميل مع إشعار{' '}
+                    السبب ده هيوصل للعميل مع إشعار{' '}
                     {rejecting?.status === 'pending' ? 'الرفض' : 'الإلغاء'}.
                 </p>
                 <div className="mb-3 flex flex-wrap gap-2">

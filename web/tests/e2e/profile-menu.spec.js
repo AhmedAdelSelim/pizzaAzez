@@ -15,8 +15,8 @@ let customer;
 test.beforeEach(async ({ page }) => {
     customer = await createTestUser({ name: 'profilemenu' });
     await goto(page, '/login');
-    await page.getByPlaceholder('رقم الهاتف').fill(customer.phone);
-    await page.getByPlaceholder('كلمة المرور').fill(customer.password);
+    await page.getByPlaceholder('رقم التليفون').fill(customer.phone);
+    await page.getByPlaceholder('كلمة السر').fill(customer.password);
     await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await expect(page).toHaveURL('/', { timeout: 20_000 });
     await goto(page, '/profile');
@@ -49,7 +49,7 @@ for (const [label, url, heading] of NAVIGATES) {
         await expect(page).toHaveURL(url);
         // A route that exists but throws still changes the URL, so confirm the
         // page actually rendered rather than falling into the error boundary.
-        await expect(page.getByText('حدث خطأ')).toHaveCount(0);
+        await expect(page.getByText('حصلت مشكلة')).toHaveCount(0);
         if (heading) await expect(page.getByText(heading).first()).toBeVisible();
     });
 }
@@ -62,7 +62,7 @@ test('"عناوين التوصيل" lands on an address field that is actually t
 
 test('"طريقة الدفع" explains cash-only instead of bouncing to the cart', async ({ page }) => {
     await page.getByRole('button', { name: 'طريقة الدفع', exact: true }).click();
-    await expect(page.getByText('الدفع عند الاستلام نقداً هو الطريقة الوحيدة المتاحة حالياً.')).toBeVisible();
+    await expect(page.getByText('الدفع كاش عند الاستلام هو الطريقة الوحيدة المتاحة دلوقتي.')).toBeVisible();
     await expect(page).toHaveURL(/\/profile$/);
 });
 

@@ -14,7 +14,7 @@ export function setUnauthorizedHandler(handler) {
     onUnauthorized = handler;
 }
 
-async function request(path, { method = 'GET', body, token, fallback = 'حدث خطأ غير متوقع' } = {}) {
+async function request(path, { method = 'GET', body, token, fallback = 'حصلت مشكلة مش متوقعة' } = {}) {
     const headers = {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -27,7 +27,7 @@ async function request(path, { method = 'GET', body, token, fallback = 'حدث �
             body: body !== undefined ? JSON.stringify(body) : undefined,
         });
     } catch {
-        throw new Error('تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت');
+        throw new Error('مقدرناش نوصل للسيرفر، اتأكد من النت');
     }
 
     let data = null;
@@ -43,7 +43,7 @@ async function request(path, { method = 'GET', body, token, fallback = 'حدث �
         // where nothing loads. Guarding on `token` keeps a failed login (also
         // 401, but unauthenticated) from being mistaken for an expired session.
         if (response.status === 401 && token) {
-            const error = new Error('انتهت جلستك، يرجى تسجيل الدخول مرة أخرى');
+            const error = new Error('جلستك خلصت، سجّل دخولك تاني');
             error.code = SESSION_EXPIRED;
             onUnauthorized?.();
             throw error;
@@ -62,7 +62,7 @@ const api = {
         return request('/auth/login', {
             method: 'POST',
             body: { phone, password },
-            fallback: 'خطأ في تسجيل الدخول',
+            fallback: 'مشكلة في تسجيل الدخول',
         });
     },
 
@@ -70,26 +70,26 @@ const api = {
         return request('/auth/register', {
             method: 'POST',
             body: { name, username, phone, password, address, email, birthday },
-            fallback: 'خطأ في إنشاء الحساب',
+            fallback: 'مشكلة في عمل الحساب',
         });
     },
 
     // ── Menu ──────────────────────────────────────────────────────────────
     getCategories() {
-        return request('/categories', { fallback: 'فشل تحميل الأقسام' });
+        return request('/categories', { fallback: 'معرفناش نحمّل الأقسام' });
     },
 
     getMenuItems(categoryId = null) {
         const query = categoryId ? `?categoryId=${categoryId}` : '';
-        return request(`/menu${query}`, { fallback: 'فشل تحميل القائمة' });
+        return request(`/menu${query}`, { fallback: 'معرفناش نحمّل القائمة' });
     },
 
     getMenuItem(itemId) {
-        return request(`/menu/${itemId}`, { fallback: 'العنصر غير موجود' });
+        return request(`/menu/${itemId}`, { fallback: 'الصنف ده مش موجود' });
     },
 
     async searchMenuItems(query) {
-        const data = await request('/menu', { fallback: 'فشل البحث' });
+        const data = await request('/menu', { fallback: 'البحث منفعش' });
         return data.filter(
             item =>
                 (item.name || '').includes(query) ||
@@ -98,7 +98,7 @@ const api = {
     },
 
     getItemReviews(itemId) {
-        return request(`/menu/${itemId}/reviews`, { fallback: 'فشل تحميل التقييمات' });
+        return request(`/menu/${itemId}/reviews`, { fallback: 'معرفناش نحمّل التقييمات' });
     },
 
     addItemReview(itemId, rating, comment, token) {
@@ -106,7 +106,7 @@ const api = {
             method: 'POST',
             body: { rating, comment },
             token,
-            fallback: 'فشل إرسال التقييم',
+            fallback: 'معرفناش نبعت التقييم',
         });
     },
 
@@ -116,25 +116,25 @@ const api = {
             method: 'POST',
             body: orderData,
             token,
-            fallback: 'فشل إرسال الطلب',
+            fallback: 'معرفناش نبعت الطلب',
         });
     },
 
     getOrders(token) {
-        return request('/orders', { token, fallback: 'فشل تحميل الطلبات' });
+        return request('/orders', { token, fallback: 'معرفناش نحمّل الطلبات' });
     },
 
     cancelOrder(orderId, token) {
         return request(`/orders/${orderId}/cancel`, {
             method: 'PUT',
             token,
-            fallback: 'فشل إلغاء الطلب',
+            fallback: 'معرفناش نلغي الطلب',
         });
     },
 
     // ── Profile ───────────────────────────────────────────────────────────
     getProfile(token) {
-        return request('/profile', { token, fallback: 'فشل تحميل الملف الشخصي' });
+        return request('/profile', { token, fallback: 'معرفناش نحمّل الملف الشخصي' });
     },
 
     updateProfile(updatedData, token) {
@@ -142,17 +142,17 @@ const api = {
             method: 'PUT',
             body: updatedData,
             token,
-            fallback: 'فشل تحديث الملف الشخصي',
+            fallback: 'معرفناش نحدّث الملف الشخصي',
         });
     },
 
     // ── Misc public content ───────────────────────────────────────────────
     getDeliveryZones() {
-        return request('/delivery-zones', { fallback: 'فشل تحميل مناطق التوصيل' });
+        return request('/delivery-zones', { fallback: 'معرفناش نحمّل مناطق التوصيل' });
     },
 
     getStories() {
-        return request('/stories', { fallback: 'فشل تحميل القصص' });
+        return request('/stories', { fallback: 'معرفناش نحمّل القصص' });
     },
 
     createStory({ image, title, bg_colors }, token) {
@@ -160,16 +160,16 @@ const api = {
             method: 'POST',
             body: { image, title, bg_colors },
             token,
-            fallback: 'فشل نشر القصة',
+            fallback: 'معرفناش ننشر القصة',
         });
     },
 
     getStoryQuota(token) {
-        return request('/stories/quota', { token, fallback: 'فشل تحميل رصيد القصص' });
+        return request('/stories/quota', { token, fallback: 'معرفناش نحمّل رصيد القصص' });
     },
 
     getFlashDeals() {
-        return request('/flash-deals', { fallback: 'فشل تحميل العروض' });
+        return request('/flash-deals', { fallback: 'معرفناش نحمّل العروض' });
     },
 
     validateCoupon(code, token) {
@@ -177,7 +177,7 @@ const api = {
             method: 'POST',
             body: { code },
             token,
-            fallback: 'كود الخصم غير صحيح',
+            fallback: 'كود الخصم غلط',
         });
     },
 
@@ -186,7 +186,7 @@ const api = {
             method: 'POST',
             body: { content },
             token,
-            fallback: 'فشل إرسال الاقتراح',
+            fallback: 'معرفناش نبعت الاقتراح',
         });
     },
 
@@ -194,13 +194,13 @@ const api = {
         return request('/vip/request', {
             method: 'POST',
             token,
-            fallback: 'فشل إرسال طلب VIP',
+            fallback: 'معرفناش نبعت طلب VIP',
         });
     },
 
     // ── Loyalty ───────────────────────────────────────────────────────────
     getLoyaltyPoints(token) {
-        return request('/loyalty', { token, fallback: 'فشل تحميل النقاط' });
+        return request('/loyalty', { token, fallback: 'معرفناش نحمّل النقاط' });
     },
 
     redeemLoyaltyPoints(points, token) {
@@ -208,7 +208,7 @@ const api = {
             method: 'POST',
             body: { points },
             token,
-            fallback: 'فشل استرداد النقاط',
+            fallback: 'معرفناش نستبدل النقاط',
         });
     },
 
@@ -217,27 +217,27 @@ const api = {
             method: 'POST',
             body: { code },
             token,
-            fallback: 'كود الإحالة غير صحيح',
+            fallback: 'كود الإحالة غلط',
         });
     },
 
     getReferralStats(token) {
         return request('/loyalty/referral-stats', {
             token,
-            fallback: 'فشل تحميل إحصائيات الإحالة',
+            fallback: 'معرفناش نحمّل إحصائيات الإحالة',
         });
     },
 
     checkBirthdayDiscount(token) {
         return request('/loyalty/birthday', {
             token,
-            fallback: 'فشل التحقق من خصم عيد الميلاد',
+            fallback: 'معرفناش نتأكد من خصم عيد الميلاد',
         });
     },
 
     // ── Admin: orders & stats ─────────────────────────────────────────────
     getAdminOrders(token) {
-        return request('/admin/orders', { token, fallback: 'فشل تحميل طلبات الإدارة' });
+        return request('/admin/orders', { token, fallback: 'معرفناش نحمّل طلبات الإدارة' });
     },
 
     /** `reason` is required by the server when `status` is 'cancelled'. */
@@ -246,21 +246,21 @@ const api = {
             method: 'PUT',
             body: reason ? { status, reason } : { status },
             token,
-            fallback: 'فشل تحديث حالة الطلب',
+            fallback: 'معرفناش نحدّث حالة الطلب',
         });
     },
 
     getAdminStats(token) {
-        return request('/admin/stats', { token, fallback: 'فشل تحميل الإحصائيات' });
+        return request('/admin/stats', { token, fallback: 'معرفناش نحمّل الإحصائيات' });
     },
 
     getAdminDailyStats(token) {
-        return request('/admin/stats/daily', { token, fallback: 'فشل تحميل إحصائيات الأيام' });
+        return request('/admin/stats/daily', { token, fallback: 'معرفناش نحمّل إحصائيات الأيام' });
     },
 
     // ── Admin: users ──────────────────────────────────────────────────────
     getAdminUsers(token) {
-        return request('/admin/users', { token, fallback: 'فشل تحميل المستخدمين' });
+        return request('/admin/users', { token, fallback: 'معرفناش نحمّل المستخدمين' });
     },
 
     updateUserStatus(userId, isActive, token) {
@@ -268,7 +268,7 @@ const api = {
             method: 'PUT',
             body: { isActive },
             token,
-            fallback: 'فشل تحديث حالة المستخدم',
+            fallback: 'معرفناش نحدّث حالة المستخدم',
         });
     },
 
@@ -277,12 +277,12 @@ const api = {
             method: 'POST',
             body: { credits },
             token,
-            fallback: 'فشل منح القصص الإضافية',
+            fallback: 'معرفناش نضيف القصص الزيادة',
         });
     },
 
     getAdminVipRequests(token) {
-        return request('/admin/vip-requests', { token, fallback: 'فشل تحميل طلبات VIP' });
+        return request('/admin/vip-requests', { token, fallback: 'معرفناش نحمّل طلبات VIP' });
     },
 
     handleVipRequest(userId, status, token) {
@@ -290,7 +290,7 @@ const api = {
             method: 'POST',
             body: { userId, status },
             token,
-            fallback: 'فشل معالجة الطلب',
+            fallback: 'معرفناش نكمّل الطلب',
         });
     },
 
@@ -300,7 +300,7 @@ const api = {
             method: 'POST',
             body: itemData,
             token,
-            fallback: 'فشل إضافة العنصر',
+            fallback: 'معرفناش نضيف الصنف',
         });
     },
 
@@ -309,7 +309,7 @@ const api = {
             method: 'PUT',
             body: itemData,
             token,
-            fallback: 'فشل تحديث العنصر',
+            fallback: 'معرفناش نعدّل الصنف',
         });
     },
 
@@ -317,7 +317,7 @@ const api = {
         return request(`/admin/menu/${itemId}`, {
             method: 'DELETE',
             token,
-            fallback: 'فشل حذف العنصر',
+            fallback: 'معرفناش نمسح الصنف',
         });
     },
 
@@ -326,13 +326,13 @@ const api = {
             method: 'PUT',
             body: { is_available },
             token,
-            fallback: 'فشل تحديث حالة الصنف',
+            fallback: 'معرفناش نحدّث حالة الصنف',
         });
     },
 
     // ── Admin: categories ─────────────────────────────────────────────────
     getAdminCategories(token) {
-        return request('/admin/categories', { token, fallback: 'فشل تحميل الأقسام للإدارة' });
+        return request('/admin/categories', { token, fallback: 'معرفناش نحمّل الأقسام للإدارة' });
     },
 
     addCategory(data, token) {
@@ -340,7 +340,7 @@ const api = {
             method: 'POST',
             body: data,
             token,
-            fallback: 'فشل إضافة القسم',
+            fallback: 'معرفناش نضيف القسم',
         });
     },
 
@@ -348,13 +348,13 @@ const api = {
         return request(`/admin/categories/${id}`, {
             method: 'DELETE',
             token,
-            fallback: 'فشل حذف القسم',
+            fallback: 'معرفناش نمسح القسم',
         });
     },
 
     // ── Admin: coupons ────────────────────────────────────────────────────
     getAdminCoupons(token) {
-        return request('/admin/coupons', { token, fallback: 'فشل تحميل الكوبونات للإدارة' });
+        return request('/admin/coupons', { token, fallback: 'معرفناش نحمّل الكوبونات للإدارة' });
     },
 
     addCoupon(data, token) {
@@ -362,7 +362,7 @@ const api = {
             method: 'POST',
             body: data,
             token,
-            fallback: 'فشل إضافة الكوبون',
+            fallback: 'معرفناش نضيف الكوبون',
         });
     },
 
@@ -370,7 +370,7 @@ const api = {
         return request(`/admin/coupons/${id}`, {
             method: 'DELETE',
             token,
-            fallback: 'فشل حذف الكوبون',
+            fallback: 'معرفناش نمسح الكوبون',
         });
     },
 
@@ -378,7 +378,7 @@ const api = {
     getAdminDeliveryZones(token) {
         return request('/admin/delivery-zones', {
             token,
-            fallback: 'فشل تحميل مناطق التوصيل للإدارة',
+            fallback: 'معرفناش نحمّل مناطق التوصيل للإدارة',
         });
     },
 
@@ -387,7 +387,7 @@ const api = {
             method: 'POST',
             body: data,
             token,
-            fallback: 'فشل إضافة منطقة التوصيل',
+            fallback: 'معرفناش نضيف منطقة التوصيل',
         });
     },
 
@@ -396,7 +396,7 @@ const api = {
             method: 'PUT',
             body: data,
             token,
-            fallback: 'فشل تحديث منطقة التوصيل',
+            fallback: 'معرفناش نحدّث منطقة التوصيل',
         });
     },
 
@@ -404,13 +404,13 @@ const api = {
         return request(`/admin/delivery-zones/${id}`, {
             method: 'DELETE',
             token,
-            fallback: 'فشل حذف منطقة التوصيل',
+            fallback: 'معرفناش نمسح منطقة التوصيل',
         });
     },
 
     // ── Admin: stories ────────────────────────────────────────────────────
     getAdminStories(token) {
-        return request('/admin/stories', { token, fallback: 'فشل تحميل القصص للإدارة' });
+        return request('/admin/stories', { token, fallback: 'معرفناش نحمّل القصص للإدارة' });
     },
 
     addStoryAdmin(storyData, token) {
@@ -418,7 +418,7 @@ const api = {
             method: 'POST',
             body: storyData,
             token,
-            fallback: 'فشل إضافة القصة',
+            fallback: 'معرفناش نضيف القصة',
         });
     },
 
@@ -426,17 +426,17 @@ const api = {
         return request(`/admin/stories/${storyId}`, {
             method: 'DELETE',
             token,
-            fallback: 'فشل حذف القصة',
+            fallback: 'معرفناش نمسح القصة',
         });
     },
 
     // ── Admin: suggestions, flash deals, broadcast ────────────────────────
     getAdminSuggestions(token) {
-        return request('/admin/suggestions', { token, fallback: 'فشل تحميل الاقتراحات' });
+        return request('/admin/suggestions', { token, fallback: 'معرفناش نحمّل الاقتراحات' });
     },
 
     getAdminFlashDeals(token) {
-        return request('/admin/flash-deals', { token, fallback: 'فشل تحميل العروض' });
+        return request('/admin/flash-deals', { token, fallback: 'معرفناش نحمّل العروض' });
     },
 
     createFlashDeal(dealData, token) {
@@ -444,7 +444,7 @@ const api = {
             method: 'POST',
             body: dealData,
             token,
-            fallback: 'فشل إنشاء العرض',
+            fallback: 'معرفناش نعمل العرض',
         });
     },
 
@@ -452,7 +452,7 @@ const api = {
         return request(`/admin/flash-deals/${id}`, {
             method: 'DELETE',
             token,
-            fallback: 'فشل حذف العرض',
+            fallback: 'معرفناش نمسح العرض',
         });
     },
 
@@ -461,7 +461,7 @@ const api = {
             method: 'POST',
             body: { title, body },
             token,
-            fallback: 'فشل إرسال الإشعار',
+            fallback: 'معرفناش نبعت الإشعار',
         });
     },
 };

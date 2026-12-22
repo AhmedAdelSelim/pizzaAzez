@@ -66,7 +66,7 @@ test('a slow menu shows a spinner, never "no offers" or "0 items"', async ({ pag
 
     await goto(page, '/offers');
     await expect(page.getByTestId('page-loading')).toBeVisible();
-    await expect(page.getByText('لا يوجد عروض حالياً')).toHaveCount(0);
+    await expect(page.getByText('مفيش عروض دلوقتي')).toHaveCount(0);
 
     await goto(page, '/menu');
     await expect(page.getByTestId('page-loading')).toBeVisible();
@@ -83,15 +83,15 @@ test('a failed load offers a retry that recovers, and never says "no orders"', a
 
     await goto(page, '/orders');
     await expect(page.getByTestId('load-error')).toBeVisible();
-    await expect(page.getByText('تعذر تحميل البيانات')).toBeVisible();
-    await expect(page.getByText('لا يوجد طلبات سابقة')).toHaveCount(0);
+    await expect(page.getByText('مقدرناش نحمّل البيانات')).toBeVisible();
+    await expect(page.getByText('مفيش طلبات قبل كده')).toHaveCount(0);
     // The server's own English text is not shown to the customer.
     await expect(page.getByText('Internal')).toHaveCount(0);
 
     restore();
-    await page.getByRole('button', { name: 'إعادة المحاولة' }).click();
+    await page.getByRole('button', { name: 'جرّب تاني' }).click();
     await expect(page.getByTestId('load-error')).toHaveCount(0);
-    await expect(page.getByText('لا يوجد طلبات سابقة')).toBeVisible();
+    await expect(page.getByText('مفيش طلبات قبل كده')).toBeVisible();
 });
 
 test('an item that failed to load is not called "not found"', async ({ page }) => {
@@ -99,20 +99,20 @@ test('an item that failed to load is not called "not found"', async ({ page }) =
 
     await goto(page, '/item/pz1');
     await expect(page.getByTestId('load-error')).toBeVisible();
-    await expect(page.getByText('العنصر غير موجود')).toHaveCount(0);
+    await expect(page.getByText('الصنف ده مش موجود')).toHaveCount(0);
 
     restore();
-    await page.getByRole('button', { name: 'إعادة المحاولة' }).click();
+    await page.getByRole('button', { name: 'جرّب تاني' }).click();
     await expect(page.getByText('مارمريتا').first()).toBeVisible();
 
     // A real 404 still says so.
     await goto(page, '/item/__no_such_item__');
-    await expect(page.getByText('العنصر غير موجود')).toBeVisible();
+    await expect(page.getByText('الصنف ده مش موجود')).toBeVisible();
 });
 
 test('a story that no longer exists does not spin forever', async ({ page }) => {
     await goto(page, '/stories/__no_such_story__');
-    await expect(page.getByText('القصة غير متاحة')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('القصة مش متاحة')).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'رجوع' })).toBeVisible();
 });
 

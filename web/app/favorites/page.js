@@ -29,10 +29,10 @@ export default function FavoritesPage() {
             {favorites.length === 0 ? (
                 <EmptyState
                     icon="heart-outline"
-                    title="لا يوجد مفضلات بعد"
-                    message="اضغط على قلب أي صنف لإضافته للمفضلة"
+                    title="مفيش مفضلات لسه"
+                    message="دوس على قلب أي صنف عشان تضيفه للمفضلة"
                     action={
-                        <Button title="تصفح القائمة" size="large" onClick={() => router.push('/menu')} />
+                        <Button title="اتفرج على المنيو" size="large" onClick={() => router.push('/menu')} />
                     }
                 />
             ) : (

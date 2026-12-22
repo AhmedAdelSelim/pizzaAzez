@@ -2,7 +2,7 @@ import Icon from './Icon';
 import { cx } from '@/lib/utils';
 
 const STATUSES = [
-    { key: 'pending', label: 'تم الاستلام', icon: 'receipt-outline', color: '#9E9E9E' },
+    { key: 'pending', label: 'استلمنا الطلب', icon: 'receipt-outline', color: '#9E9E9E' },
     { key: 'preparing', label: 'التحضير', image: '/images/preparing.png', color: '#FF9800' },
     { key: 'baking', label: 'في الفرن', image: '/images/baking.png', color: '#E85D2C' },
     { key: 'shipping', label: 'التوصيل', image: '/images/shipping.png', color: '#2196F3' },
@@ -92,8 +92,8 @@ export default function OrderJourneyTracker({ currentStatus = 'pending' }) {
                 <Icon name="radio-button-on" size={18} color={active.color} />
                 <span className="text-xs font-semibold" style={{ color: active.color }}>
                     {currentStatus === 'cancelled'
-                        ? 'تم إلغاء الطلب'
-                        : `طلبك الآن في مرحلة: ${active.label}`}
+                        ? 'الطلب اتلغى'
+                        : `طلبك دلوقتي في مرحلة: ${active.label}`}
                 </span>
             </div>
         </div>

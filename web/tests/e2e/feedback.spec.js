@@ -29,7 +29,7 @@ test.afterAll(async () => {
 
 test('a button visibly reacts the moment it is pressed', async ({ page }) => {
     await goto(page, '/menu');
-    const heart = page.getByRole('button', { name: 'إضافة للمفضلة' }).first();
+    const heart = page.getByRole('button', { name: 'ضيف للمفضلة' }).first();
     await expect(heart).toBeVisible();
 
     const look = () => heart.evaluate((el) => {
@@ -51,10 +51,10 @@ test('a button visibly reacts the moment it is pressed', async ({ page }) => {
 
 test('favouriting says so, both ways', async ({ page }) => {
     await goto(page, '/menu');
-    const add = page.getByRole('button', { name: 'إضافة للمفضلة' }).first();
+    const add = page.getByRole('button', { name: 'ضيف للمفضلة' }).first();
     await add.click();
-    await expect(page.getByText(/أُضيف .* لمفضلتك/)).toBeVisible();
+    await expect(page.getByText(/اتضاف لمفضلتك/)).toBeVisible();
 
-    await page.getByRole('button', { name: 'إزالة من المفضلة' }).first().click();
-    await expect(page.getByText(/أُزيل .* من مفضلتك/)).toBeVisible();
+    await page.getByRole('button', { name: 'شيل من المفضلة' }).first().click();
+    await expect(page.getByText(/شيلنا .* من مفضلتك/)).toBeVisible();
 });

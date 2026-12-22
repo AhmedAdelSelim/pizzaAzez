@@ -8,7 +8,7 @@ import Icon from '@/components/Icon';
 import Logo from '@/components/Logo';
 import { useAuth } from '@/context/AuthContext';
 import { useClientSnapshot } from '@/lib/localStore';
-import { MIN_BIRTHDAY, todayISO } from '@/lib/utils';
+import { MIN_BIRTHDAY, USERNAME_PATTERN, englishDigits, todayISO } from '@/lib/utils';
 
 export default function RegisterPage() {
     const { register, error, isLoading } = useAuth();
@@ -27,21 +27,31 @@ export default function RegisterPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [localError, setLocalError] = useState('');
 
-    const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }));
+    // The phone keeps English digits only, converting Arabic ones as they're typed.
+    const set = (key) => (e) => {
+        const value = key === 'phone' ? englishDigits(e.target.value) : e.target.value;
+        setForm((prev) => ({ ...prev, [key]: value }));
+    };
 
     const fields = [
         { key: 'name', icon: 'person-outline', placeholder: 'الاسم الكامل', type: 'text', autoComplete: 'name' },
-        // Latin-only handle, so it reads left-to-right inside the RTL form.
+        // Any language: Arabic or English letters, digits, spaces, _ and .
         {
             key: 'username',
             icon: 'text-outline',
-            placeholder: 'اسم المستخدم',
+            placeholder: 'اسم المستخدم (عربي أو إنجليزي)',
             type: 'text',
             autoComplete: 'username',
-            dir: 'ltr',
         },
-        { key: 'phone', icon: 'call-outline', placeholder: 'رقم الهاتف (الأساسي)', type: 'tel', autoComplete: 'tel' },
-        { key: 'email', icon: 'mail-outline', placeholder: 'البريد الإلكتروني (اختياري)', type: 'email', autoComplete: 'email' },
+        {
+            key: 'phone',
+            icon: 'call-outline',
+            placeholder: 'رقم التليفون (أرقام إنجليزي)',
+            type: 'tel',
+            autoComplete: 'tel',
+            inputMode: 'numeric',
+        },
+        { key: 'email', icon: 'mail-outline', placeholder: 'الإيميل (اختياري)', type: 'email', autoComplete: 'email' },
         { key: 'address', icon: 'location-outline', placeholder: 'عنوان التوصيل', type: 'text', autoComplete: 'street-address' },
         // A date input ignores `placeholder`, so it carries a visible label instead.
         { key: 'birthday', icon: 'gift-outline', label: 'تاريخ الميلاد (اختياري)', type: 'date' },
@@ -50,17 +60,20 @@ export default function RegisterPage() {
     const handleRegister = async (e) => {
         e.preventDefault();
         setLocalError('');
-        if (!form.name.trim()) return setLocalError('يرجى إدخال الاسم');
-        if (!form.username.trim()) return setLocalError('يرجى إدخال اسم المستخدم');
+        if (!form.name.trim()) return setLocalError('اكتب الاسم');
+        if (!form.username.trim()) return setLocalError('اكتب اسم المستخدم');
         // Mirrors the server rule so the user is told before a round trip.
-        if (!/^[a-zA-Z][a-zA-Z0-9_.]{2,19}$/.test(form.username.trim())) {
+        if (!USERNAME_PATTERN.test(form.username.trim().replace(/\s+/g, ' '))) {
             return setLocalError(
-                'اسم المستخدم يجب أن يبدأ بحرف إنجليزي، ٣-٢٠ خانة، حروف وأرقام و _ . فقط'
+                'اسم المستخدم من ٣ لـ٢٠ خانة: حروف (عربي أو إنجليزي) وأرقام و _ . بس'
             );
         }
-        if (!form.phone.trim()) return setLocalError('يرجى إدخال رقم الهاتف');
-        if (!form.password.trim()) return setLocalError('يرجى إدخال كلمة المرور');
-        if (form.password.length < 6) return setLocalError('كلمة المرور يجب أن تكون ٦ أحرف على الأقل');
+        if (!form.phone.trim()) return setLocalError('اكتب رقم التليفون');
+        if (!/^[0-9]{8,15}$/.test(form.phone)) {
+            return setLocalError('رقم التليفون لازم يكون أرقام إنجليزي بس (0-9)');
+        }
+        if (!form.password.trim()) return setLocalError('اكتب كلمة السر');
+        if (form.password.length < 6) return setLocalError('كلمة السر لازم تكون ٦ حروف على الأقل');
 
         try {
             await register({
@@ -87,7 +100,7 @@ export default function RegisterPage() {
                     انضم لبيتزا عزيز
                 </h1>
                 <p className="rise-in text-xs text-text-secondary" style={{ '--d': '210ms' }}>
-                    أنشئ حسابك وابدأ بالطلب
+                    اعمل حسابك وابدأ اطلب
                 </p>
             </div>
 
@@ -126,6 +139,7 @@ export default function RegisterPage() {
                             <input
                                 type={field.type}
                                 autoComplete={field.autoComplete}
+                                inputMode={field.inputMode}
                                 dir={field.dir || (field.type === 'date' ? 'ltr' : undefined)}
                                 max={field.type === 'date' ? today || undefined : undefined}
                                 min={field.type === 'date' ? MIN_BIRTHDAY : undefined}
@@ -146,14 +160,14 @@ export default function RegisterPage() {
                             type={showPassword ? 'text' : 'password'}
                             autoComplete="new-password"
                             className="min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-muted"
-                            placeholder="كلمة المرور (٦ أحرف على الأقل)"
+                            placeholder="كلمة السر (٦ حروف على الأقل)"
                             value={form.password}
                             onChange={set('password')}
                         />
                         <button
                             type="button"
                             onClick={() => setShowPassword((v) => !v)}
-                            aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                            aria-label={showPassword ? 'اخفي كلمة السر' : 'اظهر كلمة السر'}
                         >
                             <Icon
                                 name={showPassword ? 'eye-outline' : 'eye-off-outline'}
@@ -168,7 +182,7 @@ export default function RegisterPage() {
                     className="rise-in relative mb-5 overflow-hidden rounded-xl"
                     style={{ '--d': `${300 + fields.length * 55}ms` }}
                 >
-                    <Button type="submit" title="إنشاء حساب" loading={isLoading} size="large" />
+                    <Button type="submit" title="اعمل حساب" loading={isLoading} size="large" />
                     {!isLoading && (
                         <span
                             aria-hidden="true"
@@ -181,7 +195,7 @@ export default function RegisterPage() {
                     className="rise-in text-center text-sm text-muted"
                     style={{ '--d': `${350 + fields.length * 55}ms` }}
                 >
-                    لديك حساب بالفعل؟{' '}
+                    عندك حساب؟{' '}
                     <Link href="/login" className="font-bold text-primary">
                         تسجيل الدخول
                     </Link>

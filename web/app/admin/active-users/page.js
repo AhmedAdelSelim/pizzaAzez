@@ -32,7 +32,7 @@ export default function AdminActiveUsersPage() {
     return (
         <main className="flex flex-1 flex-col">
             <PageHeader
-                title="العملاء الأكثر نشاطاً"
+                title="أنشط العملاء"
                 backHref="/admin"
                 action={
                     <button
@@ -53,7 +53,7 @@ export default function AdminActiveUsersPage() {
             ) : activeUsers.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="people-outline" size={64} />
-                    <p className="text-sm">لا توجد بيانات حالياً</p>
+                    <p className="text-sm">مفيش بيانات دلوقتي</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5">

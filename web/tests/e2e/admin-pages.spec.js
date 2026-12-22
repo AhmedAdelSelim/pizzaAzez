@@ -14,7 +14,7 @@ const SCREENS = [
     ['/admin/coupons', 'إدارة الكوبونات'],
     ['/admin/delivery-zones', 'مناطق التوصيل'],
     ['/admin/users', 'إدارة العملاء'],
-    ['/admin/active-users', 'العملاء الأكثر نشاطاً'],
+    ['/admin/active-users', 'أنشط العملاء'],
     ['/admin/stats', 'إحصائيات الأيام'],
     ['/admin/stories', 'إدارة القصص'],
     ['/admin/stories/new', 'إضافة قصة جديدة'],
@@ -41,7 +41,7 @@ for (const [path, text] of SCREENS) {
         await page.goto(path, { waitUntil: 'domcontentloaded' });
         await expect(page.getByText(text).first()).toBeVisible();
         await expect(page.locator('.animate-spin')).toHaveCount(0);
-        await expect(page.getByText('حدث خطأ')).toHaveCount(0);
+        await expect(page.getByText('حصلت مشكلة')).toHaveCount(0);
         expect(failures).toEqual([]);
     });
 }

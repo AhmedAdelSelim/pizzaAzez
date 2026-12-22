@@ -43,9 +43,9 @@ export default function SuggestionsPage() {
             <main className="grid flex-1 place-items-center px-10 text-center">
                 <div className="animate-rise">
                     <Icon name="checkmark-circle" size={100} className="mx-auto mb-5 text-primary" />
-                    <h1 className="mb-3 text-2xl font-bold text-text">شكراً لك!</h1>
+                    <h1 className="mb-3 text-2xl font-bold text-text">شكراً ليك!</h1>
                     <p className="text-sm leading-6 text-muted">
-                        تم استلام اقتراحك بنجاح. نحن نهتم دائماً برأيك لتطوير خدماتنا.
+                        اقتراحك وصلنا. رأيك دايماً بيفرق معانا وبيخلينا نتحسن.
                     </p>
                 </div>
             </main>
@@ -60,7 +60,7 @@ export default function SuggestionsPage() {
                 <div className="flex items-start gap-3 rounded-2xl border border-border bg-surface p-4">
                     <Icon name="bulb-outline" size={24} className="mt-0.5 text-primary" />
                     <p className="text-sm leading-6 text-text">
-                        رأيك يهمنا! شاركنا أفكارك لتطوير تطبيق بيتزا عزيز أو اترك لنا ملاحظاتك حول
+                        رأيك يهمنا! قولنا أفكارك عشان نطوّر تطبيق بيتزا عزيز أو سيبلنا ملاحظاتك عن
                         تجربتك.
                     </p>
                 </div>
@@ -80,7 +80,7 @@ export default function SuggestionsPage() {
 
                 <Button
                     type="submit"
-                    title="إرسال الاقتراح"
+                    title="ابعت الاقتراح"
                     loading={loading}
                     disabled={!suggestion.trim()}
                     size="large"

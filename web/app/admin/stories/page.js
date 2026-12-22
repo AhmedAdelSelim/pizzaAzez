@@ -42,7 +42,7 @@ export default function AdminStoriesPage() {
     }, [sse, setStories]);
 
     const handleDelete = async (story) => {
-        const ok = await confirm('تأكيد الحذف', 'هل أنت متأكد من حذف هذه القصة؟', {
+        const ok = await confirm('تأكيد الحذف', 'متأكد إنك عايز تمسح القصة دي؟', {
             confirmText: 'حذف',
             destructive: true,
         });
@@ -51,7 +51,7 @@ export default function AdminStoriesPage() {
         try {
             await api.deleteStoryAdmin(story.id, token);
             setStories((prev) => prev.filter((s) => s.id !== story.id));
-            toast('تم حذف القصة', 'success');
+            toast('القصة اتمسحت', 'success');
         } catch (error) {
             alert('خطأ', error.message);
         }
@@ -80,7 +80,7 @@ export default function AdminStoriesPage() {
             ) : stories.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="images-outline" size={64} />
-                    <p className="text-sm">لا توجد قصص حتى الآن</p>
+                    <p className="text-sm">مفيش قصص لسه</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5">
@@ -100,10 +100,10 @@ export default function AdminStoriesPage() {
 
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-sm font-bold text-text">
-                                    {story.title || 'بدون عنوان'}
+                                    {story.title || 'من غير عنوان'}
                                 </p>
                                 <p className="text-[11px] text-muted">
-                                    {story.active === false ? 'غير نشط' : 'نشط'}
+                                    {story.active === false ? 'مش نشط' : 'نشط'}
                                     {story.owner ? ` • ${story.owner}` : ''}
                                 </p>
                             </div>

@@ -79,21 +79,21 @@ test('admin walks an order through every status from the orders screen', async (
     const shortId = String(order.id).substring(0, 8);
 
     await signInAs(page, admin, '/admin/orders');
-    await page.getByPlaceholder(/ابحث بالاسم/).fill(order.id);
+    await page.getByPlaceholder(/دوّر بالاسم/).fill(order.id);
     const row = card(page, 'article', shortId);
-    await expect(row.getByText('تم الاستلام')).toBeVisible();
+    await expect(row.getByText('استلمنا الطلب')).toBeVisible();
 
     // A new order is accepted with its own button…
     await row.getByRole('button', { name: 'قبول' }).click();
-    await expect(row.getByText('جاري التحضير', { exact: true })).toBeVisible();
+    await expect(row.getByText('بيتحضّر', { exact: true })).toBeVisible();
     await expect(row.getByRole('button', { name: 'رفض' })).toHaveCount(0);
     expect((await as(admin, 'GET', '/admin/orders')).json.find((o) => o.id === order.id).status).toBe('preparing');
 
     // …then moved on from the status menu.
     for (const [label, value] of [
         ['في الفرن', 'baking'],
-        ['جاري التوصيل', 'shipping'],
-        ['تم التوصيل', 'delivered'],
+        ['في السكة', 'shipping'],
+        ['اتوصّل', 'delivered'],
     ]) {
         await row.getByRole('button', { name: 'تحديث الحالة' }).click();
         await dialog(page).getByRole('button', { name: label }).click();
@@ -104,7 +104,7 @@ test('admin walks an order through every status from the orders screen', async (
 
     // The customer's own history agrees.
     await signInAs(page, customer, '/orders');
-    await expect(page.getByText('تم التوصيل').first()).toBeVisible();
+    await expect(page.getByText('اتوصّل').first()).toBeVisible();
 });
 
 /** A second browser for the other side of a conversation, same device profile. */
@@ -115,7 +115,7 @@ async function secondPage(browser) {
 
 test('admin rejects a new order with a reason, and the customer is told live', async ({ page, browser }) => {
     const order = await placeOrder(customer.token);
-    const reason = 'العنوان خارج نطاق التوصيل';
+    const reason = 'العنوان ده برّه منطقة التوصيل';
 
     // The customer is browsing the menu, not looking at their orders.
     const shopper = await secondPage(browser);
@@ -123,14 +123,14 @@ test('admin rejects a new order with a reason, and the customer is told live', a
         await signInAs(shopper.page, customer, '/menu');
 
         await signInAs(page, admin, '/admin/orders');
-        await page.getByPlaceholder(/ابحث بالاسم/).fill(order.id);
+        await page.getByPlaceholder(/دوّر بالاسم/).fill(order.id);
         const row = card(page, 'article', String(order.id).substring(0, 8));
 
         // No reason, no rejection.
         await row.getByRole('button', { name: 'رفض' }).click();
         await dialog(page).getByRole('button', { name: 'تأكيد الرفض' }).click();
-        await expect(page.getByText('اكتب سبب الرفض ليصل للعميل')).toBeVisible();
-        await page.getByRole('button', { name: 'حسناً' }).click();
+        await expect(page.getByText('اكتب سبب الرفض عشان يوصل للعميل')).toBeVisible();
+        await page.getByRole('button', { name: 'تمام' }).click();
         expect((await as(admin, 'GET', '/admin/orders')).json.find((o) => o.id === order.id).status).toBe('pending');
 
         // A quick reason fills the box.
@@ -144,9 +144,9 @@ test('admin rejects a new order with a reason, and the customer is told live', a
         expect(stored).toMatchObject({ status: 'cancelled', rejection_reason: reason });
 
         // The customer gets a dialog with the reason, wherever they are…
-        await expect(shopper.page.getByText('تم رفض طلبك ❌')).toBeVisible();
+        await expect(shopper.page.getByText('طلبك اترفض ❌')).toBeVisible();
         await expect(shopper.page.getByText(`السبب: ${reason}`)).toBeVisible();
-        await shopper.page.getByRole('button', { name: 'حسناً' }).click();
+        await shopper.page.getByRole('button', { name: 'تمام' }).click();
 
         // …and their history keeps it.
         await goto(shopper.page, '/orders');
@@ -162,9 +162,9 @@ test('accepting a new order tells the customer', async ({ page, browser }) => {
     try {
         await signInAs(shopper.page, customer, '/');
         await signInAs(page, admin, '/admin/orders');
-        await page.getByPlaceholder(/ابحث بالاسم/).fill(order.id);
+        await page.getByPlaceholder(/دوّر بالاسم/).fill(order.id);
         await card(page, 'article', String(order.id).substring(0, 8)).getByRole('button', { name: 'قبول' }).click();
-        await expect(shopper.page.getByText(/تم قبول طلبك/)).toBeVisible();
+        await expect(shopper.page.getByText(/طلبك اتقبل/)).toBeVisible();
     } finally {
         await shopper.close();
     }
@@ -175,7 +175,7 @@ test('cancelling an order already in the kitchen also needs a reason', async ({ 
     await as(admin, 'PUT', `/admin/orders/${order.id}/status`, { status: 'baking' });
 
     await signInAs(page, admin, '/admin/orders');
-    await page.getByPlaceholder(/ابحث بالاسم/).fill(order.id);
+    await page.getByPlaceholder(/دوّر بالاسم/).fill(order.id);
     const row = card(page, 'article', String(order.id).substring(0, 8));
     await row.getByRole('button', { name: 'تحديث الحالة' }).click();
     await dialog(page).getByRole('button', { name: 'ملغي' }).click();
@@ -274,7 +274,7 @@ test('admin builds a category and item, customers see it, then admin removes bot
 
     // Edit the price.
     await signInAs(page, admin, '/admin/menu');
-    await page.getByPlaceholder('ابحث في المنيو...').fill(itemName);
+    await page.getByPlaceholder('دوّر في المنيو...').fill(itemName);
     const row = card(page, 'article', itemName);
     await row.getByRole('link', { name: 'تعديل' }).click();
     await expect(page.getByPlaceholder('مثال: بيتزا مارجريتا')).toHaveValue(itemName);
@@ -284,11 +284,11 @@ test('admin builds a category and item, customers see it, then admin removes bot
     expect((await api(`/menu/${item.id}`)).json.price).toBe(60);
 
     // Hide it: gone from the customer menu, back when shown again.
-    await page.getByPlaceholder('ابحث في المنيو...').fill(itemName);
+    await page.getByPlaceholder('دوّر في المنيو...').fill(itemName);
     await row.getByRole('button', { name: 'متاح', exact: true }).click();
-    await expect(row.getByRole('button', { name: 'غير متاح' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'مش متاح' })).toBeVisible();
     expect(await listed()).toEqual([]);
-    await row.getByRole('button', { name: 'غير متاح' }).click();
+    await row.getByRole('button', { name: 'مش متاح' }).click();
     await expect(row.getByRole('button', { name: 'متاح', exact: true })).toBeVisible();
     expect((await listed()).length).toBe(1);
 
@@ -319,14 +319,14 @@ test('a coupon made in admin discounts a real checkout, and stops once deleted',
     // Customer: cart → apply the code → checkout.
     await signInAs(page, customer, '/item/pz1');
     await page.getByText('L', { exact: true }).first().click();
-    await page.getByRole('button', { name: /أضف للسلة/ }).click();
+    await page.getByRole('button', { name: /ضيف للسلة/ }).click();
     await goto(page, '/cart');
-    await page.getByPlaceholder('أدخل كود الخصم').fill(code.toLowerCase());
+    await page.getByPlaceholder('اكتب كود الخصم').fill(code.toLowerCase());
     await page.getByRole('button', { name: 'تطبيق' }).click();
-    await expect(page.getByText('تم تطبيق:')).toBeVisible();
+    await expect(page.getByText('اتطبّق:')).toBeVisible();
     await expect(page.getByText(`الخصم (${code})`)).toBeVisible();
 
-    await page.getByRole('button', { name: /إتمام الطلب/ }).click();
+    await page.getByRole('button', { name: /كمّل الطلب/ }).click();
     await expect(page.getByText(`خصم الكوبون (${code})`)).toBeVisible();
     await page.getByRole('button', { name: /الجمال/ }).first().click();
     await page.getByRole('button', { name: /تأكيد الطلب/ }).click();
@@ -368,7 +368,7 @@ test('a delivery zone made in admin is offered at checkout, repriced, then remov
     // The customer's checkout offers it.
     await signInAs(page, customer, '/item/pz1');
     await page.getByText('L', { exact: true }).first().click();
-    await page.getByRole('button', { name: /أضف للسلة/ }).click();
+    await page.getByRole('button', { name: /ضيف للسلة/ }).click();
     await goto(page, '/checkout');
     await expect(page.getByRole('button', { name: new RegExp(zoneName) })).toBeVisible();
 
@@ -384,7 +384,7 @@ test('admin suspends and reinstates a customer from the users screen', async ({ 
         api('/auth/login', { method: 'POST', body: { phone: customer.phone, password: customer.password } });
 
     await signInAs(page, admin, '/admin/users');
-    await page.getByPlaceholder('ابحث بالاسم أو رقم الهاتف...').fill(customer.phone);
+    await page.getByPlaceholder('دوّر بالاسم أو رقم التليفون...').fill(customer.phone);
     const row = card(page, 'article', customer.phone);
 
     await row.getByRole('button', { name: 'تعطيل' }).click();
@@ -423,7 +423,7 @@ test('VIP: customer applies, admin accepts, VIP posts a story, admin grants cred
     await expect(page.getByText('👑 عضو VIP')).toBeVisible();
     await goto(page, '/stories/create');
     await page.getByRole('button', { name: /^نص/ }).click();
-    await page.getByPlaceholder('اكتب ما تريد مشاركته…').fill(storyText);
+    await page.getByPlaceholder('اكتب اللي عايز تشاركه…').fill(storyText);
     await page.getByRole('button', { name: /نشر النص/ }).click();
     // The composer navigates back as soon as it posts, so its toast can be gone
     // before it is seen; the story itself is the proof.
@@ -433,7 +433,7 @@ test('VIP: customer applies, admin accepts, VIP posts a story, admin grants cred
 
     // Admin grants extra stories from the users screen.
     await signInAs(page, admin, '/admin/users');
-    await page.getByPlaceholder('ابحث بالاسم أو رقم الهاتف...').fill(customer.phone);
+    await page.getByPlaceholder('دوّر بالاسم أو رقم التليفون...').fill(customer.phone);
     const userRow = card(page, 'article', customer.phone);
     await userRow.getByRole('button', { name: 'قصص إضافية' }).click();
     await dialog(page).getByRole('button').first().click();
@@ -451,7 +451,7 @@ test('VIP: customer applies, admin accepts, VIP posts a story, admin grants cred
 test('admin revokes VIP from the users screen', async ({ page }) => {
     await makeVip(customer.user.id, admin.token);
     await signInAs(page, admin, '/admin/users');
-    await page.getByPlaceholder('ابحث بالاسم أو رقم الهاتف...').fill(customer.phone);
+    await page.getByPlaceholder('دوّر بالاسم أو رقم التليفون...').fill(customer.phone);
     const row = card(page, 'article', customer.phone);
     await row.getByRole('button', { name: 'إلغاء VIP' }).click();
     await dialog(page).getByRole('button', { name: 'تأكيد' }).click();
@@ -463,8 +463,8 @@ test('a suggestion sent by a customer reaches the admin', async ({ page }) => {
     const text = `${NAME_PREFIX}suggestion ${stamp()}`;
     await signInAs(page, customer, '/suggestions');
     await page.getByPlaceholder(/مثلاً: إضافة قسم جديد/).fill(text);
-    await page.getByRole('button', { name: 'إرسال الاقتراح' }).click();
-    await expect(page.getByText('شكراً لك!')).toBeVisible();
+    await page.getByRole('button', { name: 'ابعت الاقتراح' }).click();
+    await expect(page.getByText('شكراً ليك!')).toBeVisible();
 
     await signInAs(page, admin, '/admin/suggestions');
     await expect(page.getByText(text)).toBeVisible();
@@ -479,11 +479,11 @@ test('a customer reviews an item and the review shows on it', async ({ page }) =
     const comment = `ممتاز ${stamp()}`;
 
     await signInAs(page, customer, `/item/${item.json.id}`);
-    await page.getByRole('button', { name: /أضف تقييم/ }).click();
+    await page.getByRole('button', { name: /ضيف تقييم/ }).click();
     await page.getByRole('button', { name: '4 نجوم' }).click();
     await page.getByPlaceholder('اكتب رأيك هنا...').fill(comment);
-    await page.getByRole('button', { name: /إرسال التقييم/ }).click();
-    await expect(page.getByText('تم إرسال تقييمك بنجاح')).toBeVisible();
+    await page.getByRole('button', { name: /ابعت التقييم/ }).click();
+    await expect(page.getByText('تقييمك وصل، شكراً!')).toBeVisible();
     await expect(page.getByText(comment)).toBeVisible();
 
     const reviews = (await api(`/menu/${item.json.id}/reviews`)).json;
@@ -495,14 +495,14 @@ test('a customer reviews an item and the review shows on it', async ({ page }) =
 
 test('a customer favourites an item and removes it again', async ({ page }) => {
     await signInAs(page, customer, '/menu');
-    await page.getByRole('button', { name: 'إضافة للمفضلة' }).first().click();
-    await expect(page.getByRole('button', { name: 'إزالة من المفضلة' }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'ضيف للمفضلة' }).first().click();
+    await expect(page.getByRole('button', { name: 'شيل من المفضلة' }).first()).toBeVisible();
 
     await goto(page, '/favorites');
-    const remove = page.getByRole('button', { name: 'إزالة من المفضلة' });
+    const remove = page.getByRole('button', { name: 'شيل من المفضلة' });
     await expect(remove).toHaveCount(1);
     await remove.click();
-    await expect(page.getByRole('button', { name: 'إزالة من المفضلة' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'شيل من المفضلة' })).toHaveCount(0);
 });
 
 test('a customer signs out from the profile', async ({ page }) => {

@@ -52,14 +52,14 @@ export default function AdminUsersPage() {
 
         const ok = await confirm(
             `تأكيد ال${actionText}`,
-            `هل أنت متأكد من ${actionText} هذا الحساب؟`,
+            `متأكد من ${actionText} الحساب ده؟`,
             { confirmText: 'تأكيد', destructive: isActive }
         );
         if (!ok) return;
 
         try {
             await api.updateUserStatus(user.id, !isActive, token);
-            toast(`تم ${actionText} الحساب بنجاح`, 'success');
+            toast(isActive ? 'الحساب اتعطّل' : 'الحساب اتفعّل', 'success');
             loadUsers();
         } catch (error) {
             alert('خطأ', error.message);
@@ -71,8 +71,8 @@ export default function AdminUsersPage() {
         const ok = await confirm(
             isVip ? 'إلغاء VIP' : 'تفعيل VIP',
             isVip
-                ? 'هل تريد إلغاء عضوية VIP لهذا المستخدم؟'
-                : `تأكد من استلام رسوم الاشتراك (${egp(VIP_MONTHLY_FEE)}) قبل التفعيل. العضوية تُفعَّل لمدة شهر.`,
+                ? 'عايز تلغي عضوية VIP للمستخدم ده؟'
+                : `اتأكد إنك استلمت رسوم الاشتراك (${egp(VIP_MONTHLY_FEE)}) قبل التفعيل. العضوية هتتفعّل لمدة شهر.`,
             { confirmText: 'تأكيد', destructive: isVip }
         );
         if (!ok) return;
@@ -90,7 +90,7 @@ export default function AdminUsersPage() {
         const quota = user.story_quota;
         const amount = await choose(
             'قصص إضافية',
-            `${user.name || user.phone} — استخدم ${quota?.used ?? 0} من ${quota?.limit ?? 10} قصص هذا الشهر.`,
+            `${user.name || user.phone} — استخدم ${quota?.used ?? 0} من ${quota?.limit ?? 10} قصص الشهر ده.`,
             [
                 { label: `+${storyCount(5)}`, value: 5 },
                 { label: `+${storyCount(10)}`, value: 10 },
@@ -101,7 +101,7 @@ export default function AdminUsersPage() {
 
         try {
             await api.grantStoryCredits(user.id, amount, token);
-            toast(`تم منح ${storyCount(amount)} إضافية`, 'success');
+            toast(`اتضاف ${storyCount(amount)} زيادة`, 'success');
             loadUsers();
         } catch (error) {
             alert('خطأ', error.message);
@@ -114,7 +114,7 @@ export default function AdminUsersPage() {
 
             <div className="p-5 pb-3">
                 <SearchBar
-                    placeholder="ابحث بالاسم أو رقم الهاتف..."
+                    placeholder="دوّر بالاسم أو رقم التليفون..."
                     value={searchQuery}
                     onChange={setSearchQuery}
                 />
@@ -127,7 +127,7 @@ export default function AdminUsersPage() {
             ) : filteredUsers.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="people-outline" size={64} />
-                    <p className="text-sm">لم يتم العثور على مستخدمين</p>
+                    <p className="text-sm">ملقيناش مستخدمين</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5 pt-2">
@@ -144,7 +144,7 @@ export default function AdminUsersPage() {
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-center gap-2">
                                         <p className="text-sm font-bold text-text">
-                                            {user.name || 'بدون اسم'}
+                                            {user.name || 'من غير اسم'}
                                         </p>
                                         {isVip && (
                                             <span

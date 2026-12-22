@@ -21,7 +21,7 @@ export function useAddToCart() {
                 return;
             }
             addItem({ ...item, quantity: 1, selectedSize: null });
-            toast(`تمت إضافة ${item.name} للسلة`, 'success');
+            toast(`${item.name} اتضاف للسلة`, 'success');
         },
         [router, addItem, toast]
     );

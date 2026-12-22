@@ -52,8 +52,8 @@ class FlashDealService {
         const pushService = require('./pushService');
         await pushService.sendNotification(
             tokens,
-            `⚡ عرض لفترة محدودة!`,
-            `${deal.title} — خصم ${deal.discount_percent}٪ ينتهي قريباً!`,
+            `⚡ عرض لفترة قصيرة!`,
+            `${deal.title} — خصم ${deal.discount_percent}٪ وهيخلص قريب!`,
             { type: 'flash_deal', dealId: deal.id }
         );
     }

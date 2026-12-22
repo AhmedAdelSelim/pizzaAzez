@@ -55,6 +55,21 @@ export function egp(value) {
     return `${Math.round(Number(value) || 0)} ج.م`;
 }
 
+/**
+ * A phone number as typed, reduced to English digits: Arabic-Indic and
+ * Persian digits are converted, anything else dropped. Phones are stored this
+ * way so one number can't be registered twice in two scripts.
+ */
+export function englishDigits(value) {
+    return String(value ?? '')
+        .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+        .replace(/[^0-9]/g, '');
+}
+
+/** Same rules as the API: letters of any language, digits, spaces, _ and . */
+export const USERNAME_PATTERN = /^[\p{L}\p{M}\p{N}_. ]{3,20}$/u;
+
 /** Earliest date a birthday picker will accept. */
 export const MIN_BIRTHDAY = '1900-01-01';
 

@@ -45,7 +45,7 @@ export default function FoodCard({ item, onAddToCart }) {
 
                 <button
                     type="button"
-                    aria-label={favorite ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                    aria-label={favorite ? 'شيل من المفضلة' : 'ضيف للمفضلة'}
                     onClick={(e) => {
                         e.stopPropagation();
                         e.currentTarget.classList.remove('animate-pop');
@@ -64,7 +64,7 @@ export default function FoodCard({ item, onAddToCart }) {
 
                 {unavailable && (
                     <div className="absolute inset-0 grid place-items-center bg-black/60 text-sm font-bold text-white">
-                        غير متاح حالياً
+                        مش متاح دلوقتي
                     </div>
                 )}
             </div>
@@ -85,7 +85,7 @@ export default function FoodCard({ item, onAddToCart }) {
                     </span>
                     <button
                         type="button"
-                        aria-label="أضف للسلة"
+                        aria-label="ضيف للسلة"
                         disabled={unavailable}
                         onClick={(e) => {
                             e.stopPropagation();

@@ -19,7 +19,7 @@ import { cx, egp } from '@/lib/utils';
 const PAYMENT_METHOD = {
     id: 'cod',
     label: 'الدفع عند الاستلام',
-    sub: 'ادفع نقداً عند استلام طلبك',
+    sub: 'ادفع كاش لما طلبك يوصل',
     icon: 'cash-outline',
     iconColor: '#00C9A7',
 };
@@ -73,7 +73,7 @@ export default function CheckoutPage() {
                     setBirthdayDiscount(result.discount_percent);
                     alert(
                         '🎂 عيد ميلاد سعيد!',
-                        `لديك خصم ${result.discount_percent}٪ خاص بعيد ميلادك اليوم!`
+                        `عندك خصم ${result.discount_percent}٪ مخصوص لعيد ميلادك النهارده!`
                     );
                 }
             })
@@ -93,7 +93,7 @@ export default function CheckoutPage() {
             const result = await api.redeemLoyaltyPoints(pointsToRedeem, token);
             const discount = result.discount || Math.floor(pointsToRedeem / 10);
             setPointsDiscount(discount);
-            toast(`تم خصم ${discount} ج.م من نقاطك`, 'success');
+            toast(`اتخصم ${discount} ج.م من نقاطك`, 'success');
         } catch (error) {
             alert('خطأ', error.message);
         } finally {
@@ -105,9 +105,9 @@ export default function CheckoutPage() {
     const finalTotal = Math.max(0, getTotal() - pointsDiscount - birthdayDiscountAmount);
 
     const handlePlaceOrder = async () => {
-        if (!selectedZone) return alert('المنطقة مطلوبة', 'يرجى اختيار منطقة التوصيل.');
-        if (!address.trim()) return alert('العنوان مطلوب', 'يرجى إدخال عنوان التوصيل.');
-        if (!phone.trim()) return alert('الهاتف مطلوب', 'يرجى إدخال رقم الهاتف.');
+        if (!selectedZone) return alert('لازم تختار المنطقة', 'اختار منطقة التوصيل.');
+        if (!address.trim()) return alert('لازم تكتب العنوان', 'اكتب عنوان التوصيل.');
+        if (!phone.trim()) return alert('لازم تكتب رقم التليفون', 'اكتب رقم التليفون.');
 
         setLoading(true);
         try {
@@ -122,6 +122,8 @@ export default function CheckoutPage() {
                     discount: getDiscount() + pointsDiscount + birthdayDiscountAmount,
                     total: finalTotal,
                     couponCode: appliedCoupon?.code || null,
+                    // The API allows the birthday discount once per birthday.
+                    birthdayDiscount: birthdayDiscountAmount > 0,
                     paymentMethod: PAYMENT_METHOD.id,
                 },
                 token
@@ -132,14 +134,14 @@ export default function CheckoutPage() {
             clearCart();
             router.replace('/order-confirmation');
         } catch (error) {
-            alert('خطأ', error?.message || 'فشل في إرسال الطلب. يرجى المحاولة مرة أخرى.');
+            alert('خطأ', error?.message || 'معرفناش نبعت الطلب. جرّب تاني.');
             setLoading(false);
         }
     };
 
     return (
         <main className="flex flex-1 flex-col pb-28">
-            <PageHeader title="إتمام الطلب" backHref="/cart" />
+            <PageHeader title="كمّل الطلب" backHref="/cart" />
 
             <div className="flex flex-col gap-6 px-6 py-6">
                 {/* Delivery zone */}
@@ -151,7 +153,7 @@ export default function CheckoutPage() {
                     {zonesLoading && (
                         <div data-testid="zones-loading" className="flex items-center gap-2 text-xs text-muted">
                             <Spinner size={16} className="text-primary" />
-                            جاري تحميل مناطق التوصيل…
+                            بنحمّل مناطق التوصيل…
                         </div>
                     )}
                     {zonesError && (
@@ -159,9 +161,9 @@ export default function CheckoutPage() {
                             data-testid="load-error"
                             className="flex items-center justify-between gap-3 rounded-2xl border border-error/40 bg-error/10 px-4 py-3 text-xs text-error"
                         >
-                            <span>تعذر تحميل مناطق التوصيل</span>
+                            <span>مقدرناش نحمّل مناطق التوصيل</span>
                             <button type="button" onClick={reloadZones} className="font-bold underline">
-                                إعادة المحاولة
+                                جرّب تاني
                             </button>
                         </div>
                     )}
@@ -212,7 +214,7 @@ export default function CheckoutPage() {
                         <input
                             type="tel"
                             className="az-input"
-                            placeholder="رقم الهاتف"
+                            placeholder="رقم التليفون"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
                         />
@@ -227,7 +229,7 @@ export default function CheckoutPage() {
                     </div>
                     <textarea
                         className="az-input min-h-24 resize-y"
-                        placeholder="أي تعليمات خاصة؟ (اختياري)"
+                        placeholder="عندك أي طلبات خاصة؟ (اختياري)"
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                     />
@@ -279,11 +281,11 @@ export default function CheckoutPage() {
                                 <div className="flex items-center gap-2">
                                     <Icon name="checkmark-circle" size={20} className="text-[#4CAF50]" />
                                     <span className="flex-1 text-xs font-semibold text-[#4CAF50]">
-                                        تم خصم {pointsDiscount} ج.م من نقاطك
+                                        اتخصم {pointsDiscount} ج.م من نقاطك
                                     </span>
                                     <button
                                         type="button"
-                                        aria-label="إلغاء الخصم"
+                                        aria-label="شيل الخصم"
                                         onClick={() => {
                                             setPointsDiscount(0);
                                             setPointsToRedeem(0);

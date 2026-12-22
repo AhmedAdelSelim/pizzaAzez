@@ -124,7 +124,7 @@ const miscController = {
         try {
             const { userRepository } = require('../repositories');
             const user = await userRepository.findOne({ id: request.user.id });
-            if (!user) return reply.status(404).send({ message: 'المستخدم غير موجود' });
+            if (!user) return reply.status(404).send({ message: 'المستخدم ده مش موجود' });
 
             // Admins post without limit, so report an unlimited quota rather
             // than a number the UI would count down.
@@ -141,7 +141,7 @@ const miscController = {
         try {
             const { userRepository } = require('../repositories');
             const user = await userRepository.findOne({ id: request.user.id });
-            if (!user) return reply.status(404).send({ message: 'المستخدم غير موجود' });
+            if (!user) return reply.status(404).send({ message: 'المستخدم ده مش موجود' });
 
             const isAdmin = isAdminUser(user);
             const quota = storyQuotaService.getQuota(user);
@@ -149,7 +149,7 @@ const miscController = {
             if (!isAdmin) {
                 if (user.vip_status !== 'vip') {
                     return reply.status(403).send({
-                        message: 'هذه الميزة متاحة لأعضاء VIP والمشرفين فقط',
+                        message: 'الميزة دي متاحة لأعضاء VIP والمشرفين بس',
                     });
                 }
                 // Subscription lapsed — drop the badge so the rest of the app
@@ -158,13 +158,13 @@ const miscController = {
                     const lapsed = await userRepository.update({ id: user.id }, { vip_status: 'none' });
                     require('../services/vipService').announceVip(lapsed, 'vip');
                     return reply.status(403).send({
-                        message: 'انتهى اشتراكك الشهري في VIP. يرجى التجديد للاستمرار في نشر القصص.',
+                        message: 'اشتراكك الشهري في VIP خلص. جدّده عشان تكمّل نشر القصص.',
                         code: 'VIP_EXPIRED',
                     });
                 }
                 if (quota.remaining <= 0) {
                     return reply.status(403).send({
-                        message: `لقد استخدمت ${quota.limit} قصص هذا الشهر. للحصول على قصص إضافية يرجى التواصل مع الإدارة.`,
+                        message: `إنت استخدمت ${quota.limit} قصص الشهر ده. لو عايز قصص زيادة كلّم الإدارة.`,
                         code: 'STORY_QUOTA_EXCEEDED',
                         quota,
                     });
@@ -173,7 +173,7 @@ const miscController = {
 
             const { image, title, bg_colors } = request.body;
             if (!image && !title) {
-                return reply.status(400).send({ message: 'يرجى إرسال صورة أو نص' });
+                return reply.status(400).send({ message: 'ابعت صورة أو نص' });
             }
 
             const story = await miscService.createStory({

@@ -30,7 +30,7 @@ const MENU_ITEMS = [
         label: 'طريقة الدفع',
         note: {
             title: 'طريقة الدفع',
-            message: 'الدفع عند الاستلام نقداً هو الطريقة الوحيدة المتاحة حالياً.',
+            message: 'الدفع كاش عند الاستلام هو الطريقة الوحيدة المتاحة دلوقتي.',
         },
     },
     { icon: 'help-circle-outline', label: 'المساعدة والدعم', href: '/about' },
@@ -41,9 +41,9 @@ const MENU_ITEMS = [
 const VIP_FEE = egp(VIP_MONTHLY_FEE);
 
 const VIP_BENEFITS = [
-    { icon: 'gift-outline', text: 'خصومات حصرية تصل إلى ٢٥٪ على جميع الطلبات', color: '#FFD700' },
-    { icon: 'restaurant-outline', text: 'تجربة أصناف جديدة قبل الجميع', color: '#E85D2C' },
-    { icon: 'headset-outline', text: 'خدمة عملاء مخصصة وذات أولوية', color: '#00C9A7' },
+    { icon: 'gift-outline', text: 'خصومات حصرية لحد ٢٥٪ على كل الطلبات', color: '#FFD700' },
+    { icon: 'restaurant-outline', text: 'دوق الأصناف الجديدة قبل أي حد', color: '#E85D2C' },
+    { icon: 'headset-outline', text: 'خدمة عملاء مخصوصة ليك وبأولوية', color: '#00C9A7' },
     { icon: 'car-outline', text: 'توصيل مجاني للطلبات فوق ١٠٠ ج.م', color: '#2196F3' },
 ];
 
@@ -84,7 +84,7 @@ export default function ProfilePage() {
 
     const handleShareReferral = async () => {
         if (!referralCode) return;
-        const message = `استخدم كود الإحالة الخاص بي ${referralCode} في تطبيق بيتزا عزيز واحصل على 50 نقطة مجاناً! 🍕`;
+        const message = `استخدم كود الإحالة بتاعي ${referralCode} في تطبيق بيتزا عزيز وخد 50 نقطة ببلاش! 🍕`;
         // Browsers differ here: phones and Safari have a share sheet, desktop
         // Firefox does not, and some in-app browsers block the clipboard. Try
         // each in turn so every browser ends with something the customer sees.
@@ -98,14 +98,14 @@ export default function ProfilePage() {
         }
         try {
             await navigator.clipboard.writeText(message);
-            toast('📋 تم نسخ كود الإحالة', 'success');
+            toast('📋 كود الإحالة اتنسخ', 'success');
         } catch {
-            alert('كود الإحالة', `انسخ الكود وشاركه مع أصدقائك: ${referralCode}`);
+            alert('كود الإحالة', `انسخ الكود وابعته لصحابك: ${referralCode}`);
         }
     };
 
     const handleLogout = async () => {
-        const ok = await confirm('تسجيل الخروج', 'هل أنت متأكد أنك تريد تسجيل الخروج؟', {
+        const ok = await confirm('تسجيل الخروج', 'متأكد إنك عايز تخرج؟', {
             confirmText: 'خروج',
             destructive: true,
         });
@@ -117,7 +117,7 @@ export default function ProfilePage() {
         try {
             await api.requestVip(token);
             setShowVipModal(false);
-            toast(`تم إرسال طلبك — ادفع ${VIP_FEE} لتفعيل العضوية`, 'success');
+            toast(`طلبك اتبعت — ادفع ${VIP_FEE} عشان تتفعّل العضوية`, 'success');
             await refreshProfile();
         } catch (error) {
             alert('خطأ', error.message);
@@ -174,7 +174,7 @@ export default function ProfilePage() {
                             {user?.name || 'المستخدم'}
                         </p>
                         <p className="text-xs text-muted" dir="ltr">
-                            {user?.phone || 'بدون رقم هاتف'}
+                            {user?.phone || 'من غير رقم تليفون'}
                         </p>
 
                         <div className="mt-2">
@@ -254,7 +254,7 @@ export default function ProfilePage() {
                             <h2 className="text-base font-bold text-text">كود الإحالة</h2>
                         </div>
                         <p className="mb-3 text-xs text-muted">
-                            شارك كودك واحصل على 50 نقطة لكل صديق
+                            شارك كودك وخد 50 نقطة على كل صاحب
                         </p>
 
                         {referralStats?.referral_count > 0 && (
@@ -370,7 +370,7 @@ export default function ProfilePage() {
                         >
                             <p className="text-4xl">👑</p>
                             <h2 className="mt-2 text-xl font-bold text-text">مميزات عضوية VIP</h2>
-                            <p className="text-xs text-muted">انضم للنخبة واستمتع بمزايا حصرية</p>
+                            <p className="text-xs text-muted">خليك من النخبة واستمتع بمزايا حصرية</p>
                             <p className="mt-4" data-testid="vip-fee">
                                 <span className="text-gradient-warm text-4xl font-black">{VIP_FEE}</span>
                                 <span className="ms-1 text-sm font-bold text-muted">/ شهرياً</span>
@@ -397,8 +397,8 @@ export default function ProfilePage() {
                             <p className="mb-4 flex items-start gap-2 rounded-xl bg-star/10 p-3 text-[11px] leading-5 text-text">
                                 <Icon name="cash-outline" size={16} className="mt-0.5 shrink-0 text-star" />
                                 <span>
-                                    الاشتراك {VIP_FEE} شهرياً، يُدفع للمطعم نقداً أو بفودافون كاش.
-                                    تُفعَّل عضويتك فور تأكيد الدفع، وتُجدَّد كل شهر بنفس القيمة.
+                                    الاشتراك {VIP_FEE} شهرياً، بيتدفع للمطعم كاش أو بفودافون كاش.
+                                    عضويتك هتتفعّل أول ما الدفع يتأكد، وبتتجدد كل شهر بنفس المبلغ.
                                 </span>
                             </p>
                             <button
@@ -421,7 +421,7 @@ export default function ProfilePage() {
                                 onClick={() => setShowVipModal(false)}
                                 className="mt-2 w-full py-3 text-sm text-muted transition hover:text-text"
                             >
-                                ليس الآن
+                                مش دلوقتي
                             </button>
                         </div>
                     </div>

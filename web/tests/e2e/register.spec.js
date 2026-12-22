@@ -10,10 +10,10 @@ test('a new customer signs up through the form and lands signed in', async ({ pa
     await page.goto('/register', { waitUntil: 'domcontentloaded' });
     await page.getByPlaceholder('الاسم الكامل').fill(`${NAME_PREFIX}signup`);
     await page.getByPlaceholder('اسم المستخدم').fill(uniqueUsername());
-    await page.getByPlaceholder('رقم الهاتف (الأساسي)').fill(phone);
+    await page.getByPlaceholder('رقم التليفون (أرقام إنجليزي)').fill(phone);
     await page.getByPlaceholder('عنوان التوصيل').fill('الزرقا - اختبار');
-    await page.getByPlaceholder('كلمة المرور (٦ أحرف على الأقل)').fill('Test1234');
-    await page.getByRole('button', { name: 'إنشاء حساب' }).click();
+    await page.getByPlaceholder('كلمة السر (٦ حروف على الأقل)').fill('Test1234');
+    await page.getByRole('button', { name: 'اعمل حساب' }).click();
 
     await expect(page).toHaveURL('/', { timeout: 20_000 });
     await page.goto('/profile', { waitUntil: 'domcontentloaded' });

@@ -55,14 +55,14 @@ export default function AdminVipRequestsPage() {
         if (status === 'vip') {
             const ok = await confirm(
                 'قبول عضوية VIP',
-                `هل استلمت رسوم الاشتراك (${VIP_FEE}) من العميل؟ العضوية تُفعَّل لمدة شهر.`,
+                `استلمت رسوم الاشتراك (${VIP_FEE}) من العميل؟ العضوية هتتفعّل لمدة شهر.`,
                 { confirmText: 'استلمت، فعّل العضوية' }
             );
             if (!ok) return;
         }
         try {
             await api.handleVipRequest(userId, status, token);
-            toast(status === 'vip' ? 'تم قبول العضوية' : 'تم رفض الطلب', 'success');
+            toast(status === 'vip' ? 'العضوية اتقبلت' : 'الطلب اترفض', 'success');
             loadRequests();
         } catch (error) {
             alert('خطأ', error.message);
@@ -93,7 +93,7 @@ export default function AdminVipRequestsPage() {
             ) : requests.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="star-outline" size={64} />
-                    <p className="text-sm">لا توجد طلبات معلقة</p>
+                    <p className="text-sm">مفيش طلبات مستنية</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5">

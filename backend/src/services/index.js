@@ -15,7 +15,9 @@ const { sanitizeUser } = require('../utils/sanitizeUser');
 const { runInBackground } = require('../utils/background');
 const { pickFields, REGISTER_FIELDS, PROFILE_FIELDS } = require('../utils/userFields');
 const { newestFirst } = require('../utils/orders');
+const loyaltyService = require('./loyaltyService');
 const { validateUsername } = require('../utils/username');
+const { validatePhone } = require('../utils/phone');
 
 /**
  * Case-insensitive username lookup.
@@ -45,7 +47,7 @@ class AuthService {
 
         // Same message whether the phone is unknown or the password is wrong,
         // so the response can't be used to enumerate registered numbers.
-        const invalid = new Error('رقم الهاتف أو كلمة المرور غير صحيحة');
+        const invalid = new Error('رقم التليفون أو كلمة السر غلط');
         if (!user) throw invalid;
 
         const { ok, needsUpgrade } = await verifyPassword(password, user.password);
@@ -53,7 +55,7 @@ class AuthService {
 
         // Checked after the password so a wrong guess can't reveal that an
         // account exists but is suspended.
-        if (user.is_active === false) throw new Error('تم تعطيل حسابك. يرجى مراجعة الإدارة.');
+        if (user.is_active === false) throw new Error('حسابك اتوقف. كلّم الإدارة.');
 
         const updates = {};
 
@@ -75,15 +77,18 @@ class AuthService {
     }
 
     async register(userData) {
+        const phone = validatePhone(userData.phone);
+        if (!phone.ok) throw new Error(phone.message);
+        userData = { ...userData, phone: phone.value };
         const existing = await userRepository.findOne({ phone: userData.phone });
-        if (existing) throw new Error('رقم الهاتف مسجل بالفعل');
+        if (existing) throw new Error('رقم التليفون ده متسجّل قبل كده');
 
-        if (!userData.password) throw new Error('كلمة المرور مطلوبة');
+        if (!userData.password) throw new Error('لازم تكتب كلمة السر');
 
         const username = validateUsername(userData.username);
         if (!username.ok) throw new Error(username.message);
         if (await isUsernameTaken(username.value)) {
-            throw new Error('اسم المستخدم مستخدم بالفعل');
+            throw new Error('اسم المستخدم ده محجوز');
         }
 
         const savedUser = await userRepository.create({
@@ -113,7 +118,7 @@ class MenuService {
 
     async getMenuItemById(id) {
         const item = await menuItemRepository.findOne({ id });
-        if (!item) throw new Error('العنصر غير موجود');
+        if (!item) throw new Error('الصنف ده مش موجود');
         return item;
     }
 }
@@ -126,10 +131,10 @@ class OrderService {
         const address = String(orderData.address || '').trim();
         const phone = String(orderData.phone || '').trim();
         if (!Array.isArray(orderData.items) || orderData.items.length === 0) {
-            throw new Error('لا توجد أصناف في الطلب');
+            throw new Error('مفيش أصناف في الطلب');
         }
-        if (!address) throw new Error('العنوان مطلوب لإتمام الطلب');
-        if (!phone) throw new Error('رقم الهاتف مطلوب لإتمام الطلب');
+        if (!address) throw new Error('لازم تكتب العنوان عشان تكمّل الطلب');
+        if (!phone) throw new Error('لازم تكتب رقم التليفون عشان تكمّل الطلب');
         orderData.address = address;
         orderData.phone = phone;
 
@@ -138,6 +143,14 @@ class OrderService {
         // A new order starts as received. Only an admin moves it forward from
         // here (see adminService.updateOrderStatus).
         orderData.status = ORDER_STATUS.RECEIVED;
+
+        // The birthday discount is good for one order per birthday.
+        const usesBirthday = orderData.birthdayDiscount === true;
+        let birthdayBefore;
+        if (usesBirthday) {
+            birthdayBefore = await loyaltyService.claimBirthdayDiscount(orderData.user_id);
+        }
+
         const paymentMethod = orderData.paymentMethod || 'cod';
         // Map camelCase fields to snake_case for the DB
         const dbData = {
@@ -155,7 +168,18 @@ class OrderService {
             discount: orderData.discount,
             coupon_code: orderData.couponCode,
         };
-        const created = await orderRepository.create(dbData);
+        let created;
+        try {
+            created = await orderRepository.create(dbData);
+        } catch (error) {
+            // The order never existed, so the discount was not spent.
+            if (usesBirthday) {
+                await loyaltyService
+                    .releaseBirthdayDiscount(orderData.user_id, birthdayBefore)
+                    .catch((e) => console.error('birthday discount release failed:', e));
+            }
+            throw error;
+        }
         // The admin list prepends this payload as-is, so it has to carry the
         // customer name the same way a fetched order does — otherwise a live
         // order shows no name until the next refresh.
@@ -182,7 +206,7 @@ class OrderService {
                 await pushService.sendNotification(
                     tokens,
                     'طلب جديد! 🍕',
-                    `يوجد طلب جديد رقم #${order.id.substring(0, 8)} بمبلغ ${order.total} ج.م`,
+                    `فيه طلب جديد رقم #${order.id.substring(0, 8)} بـ ${order.total} ج.م`,
                     { orderId: order.id }
                 );
             }
@@ -197,14 +221,14 @@ class OrderService {
 
     async cancelOrder(orderId, userId) {
         const order = await orderRepository.findOne({ id: orderId });
-        if (!order) throw new Error('الطلب غير موجود');
-        if (order.user_id !== userId) throw new Error('غير مصرح');
+        if (!order) throw new Error('الطلب ده مش موجود');
+        if (order.user_id !== userId) throw new Error('مش مسموح');
 
         // Customers do not cancel their own orders — see isCancellable. Enforced
         // here rather than only in the UI, so removing the button is not the only
         // thing standing in the way of a crafted request.
         if (!isCancellable(order.status)) {
-            throw new Error('لا يمكن إلغاء الطلب من التطبيق. يرجى الاتصال بالمطعم.');
+            throw new Error('مينفعش تلغي الطلب من التطبيق. كلّم المطعم.');
         }
 
         const result = await orderRepository.update(
@@ -224,7 +248,7 @@ class OrderService {
 class ReviewService {
     async addReview(menuItemId, userId, userName, rating, comment) {
         const existing = await reviewRepository.findOne({ menu_item_id: menuItemId, user_id: userId });
-        if (existing) throw new Error('لقد قمت بتقييم هذا الصنف مسبقاً');
+        if (existing) throw new Error('إنت قيّمت الصنف ده قبل كده');
         const review = await reviewRepository.create({
             id: newId('REV_'),
             menu_item_id: menuItemId,
@@ -304,15 +328,15 @@ class MiscService {
 class CouponService {
     async validateCoupon(code) {
         const coupon = await couponRepository.findOne({ code: code.toUpperCase() });
-        if (!coupon) throw new Error('كود الخصم غير صحيح');
-        if (!coupon.is_active) throw new Error('كود الخصم غير فعال');
+        if (!coupon) throw new Error('كود الخصم غلط');
+        if (!coupon.is_active) throw new Error('كود الخصم مش شغال');
 
         const now = new Date();
         if (coupon.valid_from && new Date(coupon.valid_from) > now) {
-            throw new Error('كود الخصم لم يبدأ بعد');
+            throw new Error('كود الخصم لسه مبدأش');
         }
         if (coupon.valid_to && new Date(coupon.valid_to) < now) {
-            throw new Error('كود الخصم منتهي الصلاحية');
+            throw new Error('كود الخصم خلص');
         }
 
         return coupon;

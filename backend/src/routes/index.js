@@ -84,7 +84,7 @@ async function routes(fastify, options) {
             const user = await userRepository.findOne({ id: request.user.id });
             if (!user || user.is_active === false) {
                 return reply.status(401).send({
-                    message: user ? 'تم تعطيل حسابك. يرجى مراجعة الإدارة.' : 'انتهت الجلسة، يرجى تسجيل الدخول',
+                    message: user ? 'حسابك اتوقف. كلّم الإدارة.' : 'الجلسة خلصت، سجّل دخول تاني',
                     code: 'SESSION_REVOKED',
                 });
             }

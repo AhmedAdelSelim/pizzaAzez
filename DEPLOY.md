@@ -222,3 +222,6 @@ appearing and the ticket prints straight away. No code change.
   (22 Dec 2026). `008_order_created_at.sql` gives orders a timestamp so the
   order lists can show the newest first; run it before deploying the API that
   sorts on it (the API falls back to the day if it is missing).
+  `009_birthday_discount_once.sql` records the year a customer used their
+  birthday discount; run it **before** deploying the API that limits the
+  discount to one order per birthday (without the column, birthday orders fail).

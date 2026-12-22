@@ -120,7 +120,7 @@ export default function PizzaLoader({ size = 84, caption = true }) {
     }, [caption]);
 
     return (
-        <div role="status" aria-label="جاري التحميل" className="flex flex-col items-center gap-3">
+        <div role="status" aria-label="بيحمّل" className="flex flex-col items-center gap-3">
             <div className="relative">
                 {/* Oven glow under the pizza. */}
                 <span aria-hidden className="absolute inset-2 rounded-full bg-primary/40 blur-2xl animate-pulse" />

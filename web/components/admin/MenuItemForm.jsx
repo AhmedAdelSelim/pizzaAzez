@@ -94,7 +94,7 @@ export default function MenuItemForm({ itemId }) {
     const handleSave = async (e) => {
         e.preventDefault();
         if (!form.name || !form.price || !form.category_id) {
-            alert('تنبيه', 'يرجى إدخال الاسم والسعر والقسم');
+            alert('تنبيه', 'اكتب الاسم والسعر والقسم');
             return;
         }
 
@@ -109,7 +109,7 @@ export default function MenuItemForm({ itemId }) {
             if (isEdit) await api.updateMenuItemAdmin(itemId, payload, token);
             else await api.addMenuItem(payload, token);
 
-            toast(isEdit ? 'تم تحديث العنصر' : 'تم إضافة العنصر', 'success');
+            toast(isEdit ? 'الصنف اتعدّل' : 'الصنف اتضاف', 'success');
             fetchMenu();
             router.push('/admin/menu');
         } catch (error) {
@@ -196,7 +196,7 @@ export default function MenuItemForm({ itemId }) {
                     {categoriesState === 'loading' && (
                         <div className="flex items-center gap-2 text-xs text-muted">
                             <Spinner size={16} className="text-primary" />
-                            جاري تحميل الأقسام…
+                            بنحمّل الأقسام…
                         </div>
                     )}
                     {categoriesState === 'error' && (
@@ -204,9 +204,9 @@ export default function MenuItemForm({ itemId }) {
                             data-testid="load-error"
                             className="flex items-center justify-between gap-3 rounded-2xl border border-error/40 bg-error/10 px-4 py-3 text-xs text-error"
                         >
-                            <span>تعذر تحميل الأقسام</span>
+                            <span>مقدرناش نحمّل الأقسام</span>
                             <button type="button" onClick={retryLoad} className="font-bold underline">
-                                إعادة المحاولة
+                                جرّب تاني
                             </button>
                         </div>
                     )}

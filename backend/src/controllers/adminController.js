@@ -243,7 +243,7 @@ const adminController = {
     async broadcastNotification(request, reply) {
         try {
             const { title, body } = request.body;
-            if (!title || !body) return reply.status(400).send({ message: 'العنوان والمحتوى مطلوبان' });
+            if (!title || !body) return reply.status(400).send({ message: 'لازم تكتب العنوان والمحتوى' });
             const result = await adminService.broadcastNotification(title, body);
             reply.send(result);
         } catch (error) {

@@ -29,8 +29,8 @@ test.afterAll(async () => {
 
 async function signIn(page, phone, password) {
     await goto(page, '/login');
-    await page.getByPlaceholder('رقم الهاتف').fill(phone);
-    await page.getByPlaceholder('كلمة المرور').fill(password);
+    await page.getByPlaceholder('رقم التليفون').fill(phone);
+    await page.getByPlaceholder('كلمة السر').fill(password);
     await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
     // Wait for the post-login redirect and the stored session, not a fixed pause.
     await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20_000 });
@@ -62,7 +62,7 @@ test('the customer sees a status change pushed live', async ({ browser }) => {
     const shopperPage = await shopper.newPage();
     await signIn(shopperPage, customer.phone, customer.password);
     await goto(shopperPage, '/orders');
-    await expect(shopperPage.getByText('تم الاستلام').first()).toBeVisible();
+    await expect(shopperPage.getByText('استلمنا الطلب').first()).toBeVisible();
 
     const staff = await browser.newContext();
     const staffPage = await staff.newPage();
@@ -82,7 +82,7 @@ test('the customer sees a status change pushed live', async ({ browser }) => {
         [order.id, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4555/api']
     );
 
-    await expect(shopperPage.getByText('طلبك الآن في مرحلة: في الفرن')).toBeVisible({
+    await expect(shopperPage.getByText('طلبك دلوقتي في مرحلة: في الفرن')).toBeVisible({
         timeout: 15_000,
     });
 
@@ -110,7 +110,7 @@ test('an expired session sends the user back to login', async ({ page }) => {
     await goto(page, '/profile');
     await expect(page).toHaveURL(/\/login\?expired=1/, { timeout: 20_000 });
     // Scoped to the page: Next's dev error overlay echoes the same string.
-    await expect(page.getByRole('main').getByText('انتهت جلستك')).toBeVisible();
+    await expect(page.getByRole('main').getByText('جلستك خلصت')).toBeVisible();
     // The dead session must not be left behind.
     expect(await page.evaluate(() => localStorage.getItem('@pizzaAzez_auth'))).toBeNull();
 });

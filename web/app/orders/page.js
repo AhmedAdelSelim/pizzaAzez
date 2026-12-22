@@ -19,11 +19,11 @@ import api from '@/lib/api';
 import { cx, egp, newestFirst } from '@/lib/utils';
 
 const STATUS_CONFIG = {
-    pending: { color: '#9E9E9E', label: 'تم الاستلام', icon: 'receipt-outline' },
-    preparing: { color: '#FFA000', label: 'جاري التحضير', icon: 'time-outline' },
+    pending: { color: '#9E9E9E', label: 'استلمنا الطلب', icon: 'receipt-outline' },
+    preparing: { color: '#FFA000', label: 'بيتحضّر', icon: 'time-outline' },
     baking: { color: '#E85D2C', label: 'في الفرن', icon: 'flame-outline' },
-    shipping: { color: '#2196F3', label: 'جاري التوصيل', icon: 'bicycle-outline' },
-    delivered: { color: '#4CAF50', label: 'تم التوصيل', icon: 'checkmark-circle-outline' },
+    shipping: { color: '#2196F3', label: 'في السكة', icon: 'bicycle-outline' },
+    delivered: { color: '#4CAF50', label: 'اتوصّل', icon: 'checkmark-circle-outline' },
     cancelled: { color: '#FF6B6B', label: 'ملغي', icon: 'close-circle-outline' },
 };
 
@@ -88,8 +88,8 @@ export default function OrdersPage() {
 
     const handleReorder = async (order) => {
         if (!order.items?.length) return;
-        const ok = await confirm('إعادة الطلب', 'هل تريد إضافة نفس المنتجات إلى سلة التسوق؟', {
-            confirmText: 'نعم، أضف إلى السلة',
+        const ok = await confirm('اطلبه تاني', 'عايز تضيف نفس الحاجات للسلة؟', {
+            confirmText: 'آه، ضيفهم للسلة',
         });
         if (!ok) return;
 
@@ -104,7 +104,7 @@ export default function OrdersPage() {
                 image: item.image || null,
             });
         });
-        toast('🛒 تمت إضافة الطلب للسلة من جديد', 'success');
+        toast('🛒 الطلب اتضاف للسلة تاني', 'success');
         router.push('/cart');
     };
 
@@ -133,16 +133,16 @@ export default function OrdersPage() {
             {orders.length === 0 ? (
                 <EmptyState
                     icon="receipt-outline"
-                    title="لا يوجد طلبات سابقة"
-                    message="اطلب الآن واستمتع بأشهى المأكولات!"
-                    action={<Button title="اطلب الآن" size="large" onClick={() => router.push('/menu')} />}
+                    title="مفيش طلبات قبل كده"
+                    message="اطلب دلوقتي واستمتع بأحلى أكل!"
+                    action={<Button title="اطلب دلوقتي" size="large" onClick={() => router.push('/menu')} />}
                 />
             ) : (
                 <div className="flex flex-col gap-4 p-6">
                     {orders.map((order) => {
                         const status = STATUS_CONFIG[order.status] || {
                             color: '#8B8FA3',
-                            label: 'غير معروف',
+                            label: 'مش معروف',
                             icon: 'help-outline',
                         };
                         const active = ACTIVE_STATUSES.includes(order.status);
@@ -217,7 +217,7 @@ export default function OrdersPage() {
                                             className="flex items-center gap-1 rounded-lg border border-primary/40 px-3 py-1.5 text-[11px] font-semibold text-primary transition hover:bg-primary/10"
                                         >
                                             <Icon name="refresh-outline" size={14} />
-                                            إعادة طلب
+                                            اطلب تاني
                                         </button>
                                     </div>
                                 </div>

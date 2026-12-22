@@ -39,10 +39,10 @@ export default function EditProfilePage() {
             const publicUrl = await uploadProfileImage(user.id, file, user?.image);
             setImageUrl(publicUrl);
             await updateProfile({ image: publicUrl });
-            toast('تم تحديث الصورة بنجاح', 'success');
+            toast('الصورة اتغيّرت', 'success');
         } catch (error) {
             console.error('Upload error:', error);
-            alert('خطأ', 'فشل رفع الصورة. حاول مرة أخرى.');
+            alert('خطأ', 'معرفناش نرفع الصورة. جرّب تاني.');
             setImageUrl(user?.image || null);
         } finally {
             URL.revokeObjectURL(preview);
@@ -53,7 +53,7 @@ export default function EditProfilePage() {
     const handleSave = async (e) => {
         e.preventDefault();
         if (!name.trim()) {
-            alert('خطأ', 'يرجى إدخال الاسم');
+            alert('خطأ', 'اكتب الاسم');
             return;
         }
 
@@ -64,10 +64,10 @@ export default function EditProfilePage() {
                 address: address.trim() || null,
                 birthday: birthday.trim() || null,
             });
-            toast('تم تحديث البيانات بنجاح', 'success');
+            toast('البيانات اتحدّثت', 'success');
             router.back();
         } catch {
-            alert('خطأ', 'حدث خطأ أثناء التحديث');
+            alert('خطأ', 'حصلت مشكلة وإحنا بنحدّث');
         } finally {
             setIsSaving(false);
         }
@@ -135,7 +135,7 @@ export default function EditProfilePage() {
                 </label>
 
                 <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-text">رقم الهاتف</span>
+                    <span className="mb-2 block text-sm font-semibold text-text">رقم التليفون</span>
                     <input className="az-input" value={user?.phone || ''} disabled readOnly dir="ltr" />
                 </label>
 
@@ -153,7 +153,7 @@ export default function EditProfilePage() {
                         placeholder="مثال: الزرقا - شارع البحر - عمارة ٧ - الدور الثالث"
                     />
                     <span className="mt-1 block text-[11px] text-muted">
-                        يظهر تلقائياً عند إتمام الطلب، ويمكنك تعديله وقتها.
+                        بيظهر لوحده لما تكمّل الطلب، وتقدر تعدّله ساعتها.
                     </span>
                 </label>
 

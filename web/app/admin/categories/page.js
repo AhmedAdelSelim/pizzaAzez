@@ -36,7 +36,7 @@ export default function AdminCategoriesPage() {
 
     const handleAddCategory = async () => {
         if (!newCategoryName.trim()) {
-            alert('تنبيه', 'يرجى إدخال اسم القسم');
+            alert('تنبيه', 'اكتب اسم القسم');
             return;
         }
 
@@ -51,7 +51,7 @@ export default function AdminCategoriesPage() {
             setNewCategoryIcon('');
             loadCategories();
             fetchMenu();
-            toast('تم إضافة القسم بنجاح', 'success');
+            toast('القسم اتضاف', 'success');
         } catch (error) {
             alert('خطأ', error.message);
         } finally {
@@ -62,7 +62,7 @@ export default function AdminCategoriesPage() {
     const handleDeleteCategory = async (category) => {
         const ok = await confirm(
             'حذف القسم',
-            `هل أنت متأكد من حذف قسم "${category.name}"؟ سيؤدي ذلك لإخفائه من القائمة.`,
+            `متأكد إنك عايز تمسح قسم "${category.name}"؟ ده هيخفيه من المنيو.`,
             { confirmText: 'حذف', destructive: true }
         );
         if (!ok) return;
@@ -71,7 +71,7 @@ export default function AdminCategoriesPage() {
             await api.deleteCategory(category.id, token);
             loadCategories();
             fetchMenu();
-            toast('تم حذف القسم بنجاح', 'success');
+            toast('القسم اتمسح', 'success');
         } catch (error) {
             alert('خطأ', error.message);
         }
@@ -101,7 +101,7 @@ export default function AdminCategoriesPage() {
             ) : categories.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="folder-open-outline" size={64} />
-                    <p className="text-sm">لا يوجد أقسام مضافة</p>
+                    <p className="text-sm">مفيش أقسام</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5">
@@ -128,13 +128,13 @@ export default function AdminCategoriesPage() {
             <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="إضافة قسم جديد">
                 <input
                     className="az-input mb-3"
-                    placeholder="اسم القسم (مثلاً: بيتزا، مشروبات)"
+                    placeholder="اسم القسم (زي: بيتزا، مشروبات)"
                     value={newCategoryName}
                     onChange={(e) => setNewCategoryName(e.target.value)}
                 />
                 <input
                     className="az-input mb-4"
-                    placeholder="أيقونة القسم (إيموجي، مثلاً 🍕)"
+                    placeholder="أيقونة القسم (إيموجي، زي 🍕)"
                     value={newCategoryIcon}
                     onChange={(e) => setNewCategoryIcon(e.target.value)}
                 />
@@ -145,7 +145,7 @@ export default function AdminCategoriesPage() {
                         onClick={() => setModalOpen(false)}
                     />
                     <Button
-                        title={submitting ? 'جاري الحفظ...' : 'حفظ'}
+                        title={submitting ? 'بنحفظ...' : 'حفظ'}
                         onClick={handleAddCategory}
                         loading={submitting}
                     />

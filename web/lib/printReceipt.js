@@ -32,11 +32,11 @@ const CLEANUP_DELAY = 60_000;
 const FRAME_ID = 'az-receipt-frame';
 
 const STATUS_LABELS = {
-    pending: 'تم الاستلام',
-    preparing: 'جاري التحضير',
+    pending: 'استلمنا الطلب',
+    preparing: 'بيتحضّر',
     baking: 'في الفرن',
-    shipping: 'جاري التوصيل',
-    delivered: 'تم التوصيل',
+    shipping: 'في السكة',
+    delivered: 'اتوصّل',
     cancelled: 'ملغي',
 };
 
@@ -85,7 +85,7 @@ function formatPrintedAt() {
 
 function itemRows(items) {
     if (!Array.isArray(items) || items.length === 0) {
-        return '<div class="row"><span class="muted">لا توجد أصناف</span></div>';
+        return '<div class="row"><span class="muted">مفيش أصناف</span></div>';
     }
 
     return items
@@ -268,7 +268,7 @@ function receiptHtml(order) {
           : ''
   }
 
-  <div class="center footer">شكراً لطلبك من ${esc(SHOP_NAME)}</div>
+  <div class="center footer">شكراً إنك طلبت من ${esc(SHOP_NAME)}</div>
   <div class="feed"></div>
 </body>
 </html>`;
@@ -284,11 +284,11 @@ function receiptHtml(order) {
 export function printOrderReceipt(order) {
     return new Promise((resolve, reject) => {
         if (typeof document === 'undefined') {
-            reject(new Error('الطباعة غير متاحة'));
+            reject(new Error('الطباعة مش متاحة'));
             return;
         }
         if (!order?.id) {
-            reject(new Error('لا يوجد طلب للطباعة'));
+            reject(new Error('مفيش طلب للطباعة'));
             return;
         }
 
@@ -316,15 +316,15 @@ export function printOrderReceipt(order) {
         frame.onload = () => {
             try {
                 const win = frame.contentWindow;
-                if (!win) throw new Error('تعذر تجهيز الفاتورة للطباعة');
+                if (!win) throw new Error('مقدرناش نجهّز الفاتورة للطباعة');
                 win.focus();
                 win.print();
                 finish();
             } catch (error) {
-                finish(error instanceof Error ? error : new Error('تعذرت الطباعة'));
+                finish(error instanceof Error ? error : new Error('الطباعة منفعتش'));
             }
         };
-        frame.onerror = () => finish(new Error('تعذر تجهيز الفاتورة للطباعة'));
+        frame.onerror = () => finish(new Error('مقدرناش نجهّز الفاتورة للطباعة'));
 
         frame.srcdoc = receiptHtml(order);
         document.body.appendChild(frame);

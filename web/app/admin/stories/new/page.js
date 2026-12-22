@@ -31,7 +31,7 @@ export default function AdminStoryFormPage() {
 
     const handleSave = async () => {
         if (!title || !file) {
-            alert('خطأ', 'يرجى إدخال عنوان وصورة للقصة');
+            alert('خطأ', 'حط عنوان وصورة للقصة');
             return;
         }
 
@@ -40,7 +40,7 @@ export default function AdminStoryFormPage() {
             // Upload to Supabase Storage first so every client can load it
             const publicUrl = await uploadStoryImage('admin', file);
             await api.addStoryAdmin({ title, image: publicUrl, active }, token);
-            toast('تم إضافة القصة بنجاح!', 'success');
+            toast('القصة اتضافت!', 'success');
             router.push('/admin/stories');
         } catch (error) {
             alert('خطأ', error.message);
@@ -77,7 +77,7 @@ export default function AdminStoryFormPage() {
                     ) : (
                         <span className="flex flex-col items-center gap-3">
                             <Icon name="camera" size={40} className="text-primary" />
-                            <span className="text-sm text-muted">اختر صورة طولية للقصة</span>
+                            <span className="text-sm text-muted">اختار صورة طولية للقصة</span>
                         </span>
                     )}
                 </button>
@@ -88,14 +88,14 @@ export default function AdminStoryFormPage() {
                         className="az-input"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        placeholder="أدخل عنواناً قصيراً للقصة"
+                        placeholder="اكتب عنوان قصير للقصة"
                     />
                 </label>
 
                 <div className="flex items-center justify-between rounded-xl border border-border bg-surface p-4">
                     <div>
                         <p className="text-sm font-semibold text-text">حالة القصة (نشطة)</p>
-                        <p className="text-[11px] text-muted">القصة ستظهر للعملاء إذا كانت نشطة</p>
+                        <p className="text-[11px] text-muted">القصة هتظهر للعملاء لو كانت نشطة</p>
                     </div>
                     <button
                         type="button"

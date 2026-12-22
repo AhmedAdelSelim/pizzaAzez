@@ -38,7 +38,7 @@ export default function AdminMenuPage() {
     );
 
     const handleDelete = async (item) => {
-        const ok = await confirm('تأكيد الحذف', `هل أنت متأكد من حذف "${item.name}"؟`, {
+        const ok = await confirm('تأكيد الحذف', `متأكد إنك عايز تمسح "${item.name}"؟`, {
             confirmText: 'حذف',
             destructive: true,
         });
@@ -46,7 +46,7 @@ export default function AdminMenuPage() {
 
         try {
             await api.deleteMenuItemAdmin(item.id, token);
-            toast('تم حذف العنصر', 'success');
+            toast('الصنف اتمسح', 'success');
             loadMenu();
             fetchMenu();
         } catch (error) {
@@ -84,7 +84,7 @@ export default function AdminMenuPage() {
             />
 
             <div className="p-5 pb-3">
-                <SearchBar placeholder="ابحث في المنيو..." value={searchQuery} onChange={setSearchQuery} />
+                <SearchBar placeholder="دوّر في المنيو..." value={searchQuery} onChange={setSearchQuery} />
             </div>
 
             {loading ? (
@@ -94,7 +94,7 @@ export default function AdminMenuPage() {
             ) : filteredItems.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="restaurant-outline" size={64} />
-                    <p className="text-sm">القائمة فارغة</p>
+                    <p className="text-sm">المنيو فاضي</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5 pt-2">
@@ -129,7 +129,7 @@ export default function AdminMenuPage() {
                                             : 'bg-accent/15 text-accent'
                                     )}
                                 >
-                                    {item.is_available === false ? 'غير متاح' : 'متاح'}
+                                    {item.is_available === false ? 'مش متاح' : 'متاح'}
                                 </button>
                             </div>
 

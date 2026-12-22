@@ -79,7 +79,7 @@ test.describe('monthly story quota', () => {
         const eleventh = await postStory(fresh.token, '__pwtest__ 11');
         expect(eleventh.status).toBe(403);
         expect(eleventh.json.code).toBe('STORY_QUOTA_EXCEEDED');
-        expect(eleventh.json.message).toContain('التواصل مع الإدارة');
+        expect(eleventh.json.message).toContain('كلّم الإدارة');
     });
 
     test('admin-granted credits restore posting', async () => {

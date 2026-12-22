@@ -66,9 +66,9 @@ test.describe('order validation', () => {
 });
 
 test.describe('order lifecycle', () => {
-    test('a new order starts at تم الاستلام', async () => {
+    test('a new order starts at استلمنا الطلب', async () => {
         const order = await placeOrder(customer.token);
-        // 'pending' is the key the tracker maps to تم الاستلام. Orders used to be
+        // 'pending' is the key the tracker maps to استلمنا الطلب. Orders used to be
         // created as 'preparing', which skipped the first step of the journey.
         expect(order.status).toBe('pending');
     });
@@ -149,7 +149,7 @@ test.describe('cancellation', () => {
 
             const res = await api(`/orders/${order.id}/cancel`, { method: 'PUT', token: customer.token });
             expect(res.status).toBe(400);
-            expect(res.json.message).toContain('لا يمكن إلغاء الطلب');
+            expect(res.json.message).toContain('مينفعش تلغي الطلب');
 
             // and the order is left exactly as it was
             const mine = await api('/orders', { token: customer.token });
@@ -178,13 +178,13 @@ test.describe('cancellation', () => {
         const res = await api(`/admin/orders/${order.id}/status`, {
             method: 'PUT',
             token: admin.token,
-            body: { status: 'cancelled', reason: '  العنوان خارج نطاق التوصيل  ' },
+            body: { status: 'cancelled', reason: '  العنوان ده برّه منطقة التوصيل  ' },
         });
         expect(res.status).toBe(200);
         expect(res.json.status).toBe('cancelled');
 
         const mine = (await api('/orders', { token: customer.token })).json.find((o) => o.id === order.id);
-        expect(mine.rejection_reason).toBe('العنوان خارج نطاق التوصيل');
+        expect(mine.rejection_reason).toBe('العنوان ده برّه منطقة التوصيل');
     });
 
     test('an admin cannot reject without a reason', async () => {

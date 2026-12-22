@@ -48,7 +48,7 @@ export default function AdminDeliveryZonesPage() {
 
     const handleSaveZone = async () => {
         if (!name.trim() || !fee) {
-            alert('تنبيه', 'يرجى إدخال اسم المنطقة وسعر التوصيل');
+            alert('تنبيه', 'اكتب اسم المنطقة وسعر التوصيل');
             return;
         }
 
@@ -59,7 +59,7 @@ export default function AdminDeliveryZonesPage() {
             if (editItem) await api.updateDeliveryZone(editItem.id, payload, token);
             else await api.addDeliveryZone(payload, token);
 
-            toast(editItem ? 'تم تحديث المنطقة بنجاح' : 'تم إضافة المنطقة بنجاح', 'success');
+            toast(editItem ? 'المنطقة اتعدّلت' : 'المنطقة اتضافت', 'success');
             closeModal();
             loadZones();
         } catch (error) {
@@ -77,7 +77,7 @@ export default function AdminDeliveryZonesPage() {
     };
 
     const handleDeleteZone = async (zone) => {
-        const ok = await confirm('حذف المنطقة', `هل أنت متأكد من حذف منطقة "${zone.name}"؟`, {
+        const ok = await confirm('حذف المنطقة', `متأكد إنك عايز تمسح منطقة "${zone.name}"؟`, {
             confirmText: 'حذف',
             destructive: true,
         });
@@ -86,7 +86,7 @@ export default function AdminDeliveryZonesPage() {
         try {
             await api.deleteDeliveryZone(zone.id, token);
             loadZones();
-            toast('تم حذف المنطقة بنجاح', 'success');
+            toast('المنطقة اتمسحت', 'success');
         } catch (error) {
             alert('خطأ', error.message);
         }
@@ -119,7 +119,7 @@ export default function AdminDeliveryZonesPage() {
             ) : zones.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="map-outline" size={64} />
-                    <p className="text-sm">لا توجد مناطق مضافة</p>
+                    <p className="text-sm">مفيش مناطق</p>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 p-5">
@@ -160,7 +160,7 @@ export default function AdminDeliveryZonesPage() {
             >
                 <input
                     className="az-input mb-3"
-                    placeholder="اسم المنطقة (مثلاً: مدينة نصر)"
+                    placeholder="اسم المنطقة (زي: مدينة نصر)"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                 />
@@ -174,7 +174,7 @@ export default function AdminDeliveryZonesPage() {
                 <div className="flex gap-3">
                     <Button title="إلغاء" variant="secondary" onClick={closeModal} />
                     <Button
-                        title={submitting ? 'جاري الحفظ...' : 'حفظ'}
+                        title={submitting ? 'بنحفظ...' : 'حفظ'}
                         onClick={handleSaveZone}
                         loading={submitting}
                     />

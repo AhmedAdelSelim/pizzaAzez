@@ -8,8 +8,8 @@ let customer;
 test.beforeEach(async ({ page }) => {
     customer = await createTestUser({ name: 'layout' });
     await goto(page, '/login');
-    await page.getByPlaceholder('رقم الهاتف').fill(customer.phone);
-    await page.getByPlaceholder('كلمة المرور').fill(customer.password);
+    await page.getByPlaceholder('رقم التليفون').fill(customer.phone);
+    await page.getByPlaceholder('كلمة السر').fill(customer.password);
     await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
     // Wait for the app's own post-login redirect to finish, or it can land in
     // the middle of the test's first navigation on a slow network.
@@ -61,9 +61,9 @@ test('a bottom CTA is never hidden behind the tab bar', async ({ page }) => {
     // click landed on the nav and checkout appeared broken.
     await goto(page, '/item/pz1');
     await page.getByText('L', { exact: true }).first().click();
-    await page.getByRole('button', { name: /أضف للسلة/ }).click();
+    await page.getByRole('button', { name: /ضيف للسلة/ }).click();
 
-    for (const [route, name] of [['/item/pz1', /أضف للسلة/], ['/cart', /إتمام الطلب/]]) {
+    for (const [route, name] of [['/item/pz1', /ضيف للسلة/], ['/cart', /كمّل الطلب/]]) {
         await goto(page, route);
         await page.waitForTimeout(1200);
         if (route.startsWith('/item')) {
@@ -98,7 +98,7 @@ test('embedded LTR runs keep their punctuation in place', async ({ page }) => {
     // resolved against the surrounding RTL paragraph.
     await goto(page, '/item/pz1');
     await page.getByText('L', { exact: true }).first().click();
-    await page.getByRole('button', { name: /أضف للسلة/ }).click();
+    await page.getByRole('button', { name: /ضيف للسلة/ }).click();
     await goto(page, '/checkout');
     await page.getByRole('button', { name: /الجمال/ }).first().click();
     await page.getByRole('button', { name: /تأكيد الطلب/ }).click();

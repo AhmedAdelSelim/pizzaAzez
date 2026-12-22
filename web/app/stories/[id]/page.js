@@ -113,8 +113,8 @@ export default function StoryViewPage() {
                 ) : (
                     <EmptyState
                         icon="images-outline"
-                        title="القصة غير متاحة"
-                        message="ربما انتهت صلاحيتها أو تم حذفها."
+                        title="القصة مش متاحة"
+                        message="يمكن خلصت أو اتمسحت."
                     />
                 )}
                 <div className="px-10 pb-10">
@@ -226,7 +226,7 @@ export default function StoryViewPage() {
                     <button
                         type="button"
                         onClick={close}
-                        aria-label="إغلاق"
+                        aria-label="قفل"
                         className="pointer-events-auto grid size-9.5 place-items-center rounded-full bg-black/35 text-white transition hover:bg-black/60"
                     >
                         <Icon name="close" size={26} />

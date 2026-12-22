@@ -105,7 +105,7 @@ test.describe('server-sent events', () => {
             await api(`/admin/orders/${order.id}/status`, {
                 method: 'PUT',
                 token: admin.token,
-                body: { status: 'cancelled', reason: 'المطعم مغلق الآن' },
+                body: { status: 'cancelled', reason: 'المطعم مقفول دلوقتي' },
             });
 
             const event = await waitFor(() =>
@@ -115,7 +115,7 @@ test.describe('server-sent events', () => {
             expect(event.data).toMatchObject({
                 status: 'cancelled',
                 previousStatus: 'pending',
-                reason: 'المطعم مغلق الآن',
+                reason: 'المطعم مقفول دلوقتي',
             });
         } finally {
             customerStream.close();

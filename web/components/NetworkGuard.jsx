@@ -32,16 +32,16 @@ export default function NetworkGuard() {
                     <Icon name="wifi-outline" size={50} className="text-error" />
                     <span className="absolute left-[-5px] top-6 h-1 w-15 rotate-45 bg-error" />
                 </div>
-                <h2 className="mb-3 text-xl font-bold text-text">لا يوجد اتصال بالإنترنت</h2>
+                <h2 className="mb-3 text-xl font-bold text-text">مفيش نت</h2>
                 <p className="mb-7 text-sm leading-6 text-text-secondary">
-                    عذراً، بيتزا عزيز يتطلب اتصالاً نشطاً بالإنترنت للعمل بشكل صحيح.
+                    معلش، بيتزا عزيز محتاج نت عشان يشتغل كويس.
                 </p>
                 <button
                     type="button"
                     onClick={() => window.location.reload()}
                     className="w-full rounded-xl bg-error py-3.5 text-base font-bold text-white"
                 >
-                    محاولة ثانية
+                    جرّب تاني
                 </button>
             </div>
         </div>
