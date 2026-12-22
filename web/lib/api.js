@@ -237,10 +237,11 @@ const api = {
         return request('/admin/orders', { token, fallback: 'فشل تحميل طلبات الإدارة' });
     },
 
-    updateOrderStatus(orderId, status, token) {
+    /** `reason` is required by the server when `status` is 'cancelled'. */
+    updateOrderStatus(orderId, status, token, reason) {
         return request(`/admin/orders/${orderId}/status`, {
             method: 'PUT',
-            body: { status },
+            body: reason ? { status, reason } : { status },
             token,
             fallback: 'فشل تحديث حالة الطلب',
         });

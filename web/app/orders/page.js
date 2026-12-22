@@ -63,7 +63,11 @@ export default function OrdersPage() {
         const unsubStatus = sse.on('order_status', (data) => {
             if (!data?.orderId || !data?.status) return;
             setOrders((prev) =>
-                prev.map((o) => (o.id === data.orderId ? { ...o, status: data.status } : o))
+                prev.map((o) =>
+                    o.id === data.orderId
+                        ? { ...o, status: data.status, rejection_reason: data.reason ?? o.rejection_reason }
+                        : o
+                )
             );
         });
         const unsubResync = sse.on('resync', reloadOrders);
@@ -164,6 +168,13 @@ export default function OrdersPage() {
                                 </div>
 
                                 {active && <OrderJourneyTracker currentStatus={order.status} />}
+
+                                {order.status === 'cancelled' && order.rejection_reason && (
+                                    <p className="mt-3 rounded-xl bg-error/10 px-3 py-2 text-xs leading-5 text-error">
+                                        <span className="font-bold">سبب الإلغاء من المطعم: </span>
+                                        {order.rejection_reason}
+                                    </p>
+                                )}
 
                                 <div className="my-3 h-px bg-border" />
 

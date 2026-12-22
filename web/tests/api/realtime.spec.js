@@ -95,6 +95,33 @@ test.describe('server-sent events', () => {
         }
     });
 
+    test('a rejected customer is told why, live', async () => {
+        const customerStream = openEventStream(customer.token);
+        try {
+            await customerStream.ready;
+            const order = await placeOrder(customer.token);
+            customerStream.events.length = 0;
+
+            await api(`/admin/orders/${order.id}/status`, {
+                method: 'PUT',
+                token: admin.token,
+                body: { status: 'cancelled', reason: 'المطعم مغلق الآن' },
+            });
+
+            const event = await waitFor(() =>
+                customerStream.events.find((e) => e.event === 'order_status' && e.data?.orderId === order.id)
+            );
+            expect(event, 'customer should receive order_status').toBeTruthy();
+            expect(event.data).toMatchObject({
+                status: 'cancelled',
+                previousStatus: 'pending',
+                reason: 'المطعم مغلق الآن',
+            });
+        } finally {
+            customerStream.close();
+        }
+    });
+
     test('other admins are told when an order changes', async () => {
         const adminStream = openEventStream(admin.token);
         try {

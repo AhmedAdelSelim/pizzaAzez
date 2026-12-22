@@ -172,16 +172,36 @@ test.describe('cancellation', () => {
     });
 
     // The admin path is unaffected: rejecting an order is how a cancellation is
-    // recorded, and that must keep working.
-    test('an admin can still cancel an order', async () => {
+    // recorded, and that must keep working — with the reason the customer sees.
+    test('an admin can still cancel an order, giving a reason', async () => {
         const order = await placeOrder(customer.token);
         const res = await api(`/admin/orders/${order.id}/status`, {
             method: 'PUT',
             token: admin.token,
-            body: { status: 'cancelled' },
+            body: { status: 'cancelled', reason: '  العنوان خارج نطاق التوصيل  ' },
         });
         expect(res.status).toBe(200);
         expect(res.json.status).toBe('cancelled');
+
+        const mine = (await api('/orders', { token: customer.token })).json.find((o) => o.id === order.id);
+        expect(mine.rejection_reason).toBe('العنوان خارج نطاق التوصيل');
+    });
+
+    test('an admin cannot reject without a reason', async () => {
+        const order = await placeOrder(customer.token);
+        for (const body of [{ status: 'cancelled' }, { status: 'cancelled', reason: '   ' }]) {
+            const res = await api(`/admin/orders/${order.id}/status`, { method: 'PUT', token: admin.token, body });
+            expect(res.status, JSON.stringify(body)).toBe(400);
+        }
+        const tooLong = await api(`/admin/orders/${order.id}/status`, {
+            method: 'PUT',
+            token: admin.token,
+            body: { status: 'cancelled', reason: 'x'.repeat(301) },
+        });
+        expect(tooLong.status).toBe(400);
+
+        const mine = (await api('/orders', { token: customer.token })).json.find((o) => o.id === order.id);
+        expect(mine.status).toBe('pending');
     });
 });
 

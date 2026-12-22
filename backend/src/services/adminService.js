@@ -5,14 +5,28 @@ const { attachCustomerNames } = require('../utils/customerName');
 const { runInBackground } = require('../utils/background');
 const { newId } = require('../utils/newId');
 
+const MAX_REASON_LENGTH = 300;
+
 class AdminService {
     async getOrders() {
         const orders = await orderRepository.find({});
         return await attachCustomerNames(orders);
     }
 
-    async updateOrderStatus(orderId, status) {
+    /**
+     * Move an order on. Cancelling needs a reason: it is the customer's only
+     * explanation of why their food is not coming, so it is stored on the order
+     * and sent with every notification.
+     */
+    async updateOrderStatus(orderId, status, reason) {
         if (!isValidStatus(status)) throw new Error('حالة الطلب غير صالحة');
+
+        const cancelling = status === ORDER_STATUS.CANCELLED;
+        const rejectionReason = cancelling ? String(reason ?? '').trim() : null;
+        if (cancelling && !rejectionReason) throw new Error('يجب كتابة سبب الرفض');
+        if (rejectionReason && rejectionReason.length > MAX_REASON_LENGTH) {
+            throw new Error(`سبب الرفض طويل جداً (الحد ${MAX_REASON_LENGTH} حرف)`);
+        }
 
         const existing = await orderRepository.findOne({ id: orderId });
         if (!existing) throw new Error('الطلب غير موجود');
@@ -24,14 +38,21 @@ class AdminService {
             throw new Error('لا يمكن تعديل حالة طلب منتهٍ');
         }
 
-        const result = await orderRepository.update({ id: orderId }, { status });
+        const result = await orderRepository.update(
+            { id: orderId },
+            cancelling ? { status, rejection_reason: rejectionReason } : { status }
+        );
+        // Turned away before the kitchen started, as opposed to cancelled later.
+        const rejected = cancelling && existing.status === ORDER_STATUS.RECEIVED;
         // Push notification to the order owner
-        runInBackground(this.notifyOrderUser(result, status), 'customer push');
+        runInBackground(this.notifyOrderUser(result, status, { rejected }), 'customer push');
         // Real-time event to the order owner
         if (result.user_id) {
             sseService.sendToUser(result.user_id, 'order_status', {
                 orderId: result.id,
                 status,
+                previousStatus: existing.status,
+                reason: rejectionReason,
                 order: result,
             });
         }
@@ -40,7 +61,7 @@ class AdminService {
         return result;
     }
 
-    async notifyOrderUser(order, status) {
+    async notifyOrderUser(order, status, { rejected = false } = {}) {
         if (!order.user_id) return;
         const user = await userRepository.findOne({ id: order.user_id });
         if (!user?.push_token) return;
@@ -49,7 +70,10 @@ class AdminService {
             baking:    { title: 'في الفرن 🔥',        body: `طلبك #${order.id.slice(-6)} يُخبز الآن!` },
             shipping:  { title: 'في الطريق 🛵',        body: `طلبك #${order.id.slice(-6)} خرج للتوصيل!` },
             delivered: { title: 'تم التوصيل ✅',       body: `تم تسليم طلبك #${order.id.slice(-6)}. شهية طيبة!` },
-            cancelled: { title: 'تم الإلغاء ❌',       body: `تم إلغاء طلبك #${order.id.slice(-6)}.` },
+            cancelled: {
+                title: rejected ? 'تم رفض طلبك ❌' : 'تم إلغاء طلبك ❌',
+                body: `طلبك #${order.id.slice(-6)}: ${order.rejection_reason || 'تم الإلغاء'}`,
+            },
         };
         const msg = statusMessages[status];
         if (!msg) return;

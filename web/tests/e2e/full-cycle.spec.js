@@ -78,8 +78,14 @@ test('admin walks an order through every status from the orders screen', async (
     const row = card(page, 'article', shortId);
     await expect(row.getByText('تم الاستلام')).toBeVisible();
 
+    // A new order is accepted with its own button…
+    await row.getByRole('button', { name: 'قبول' }).click();
+    await expect(row.getByText('جاري التحضير', { exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'رفض' })).toHaveCount(0);
+    expect((await as(admin, 'GET', '/admin/orders')).json.find((o) => o.id === order.id).status).toBe('preparing');
+
+    // …then moved on from the status menu.
     for (const [label, value] of [
-        ['جاري التحضير', 'preparing'],
         ['في الفرن', 'baking'],
         ['جاري التوصيل', 'shipping'],
         ['تم التوصيل', 'delivered'],
@@ -96,17 +102,118 @@ test('admin walks an order through every status from the orders screen', async (
     await expect(page.getByText('تم التوصيل').first()).toBeVisible();
 });
 
-test('admin cancels an order from the orders screen', async ({ page }) => {
+/** A second browser for the other side of a conversation, same device profile. */
+async function secondPage(browser) {
+    const context = await browser.newContext(test.info().project.use);
+    return { page: await context.newPage(), close: () => context.close() };
+}
+
+test('admin rejects a new order with a reason, and the customer is told live', async ({ page, browser }) => {
     const order = await placeOrder(customer.token);
+    const reason = 'العنوان خارج نطاق التوصيل';
+
+    // The customer is browsing the menu, not looking at their orders.
+    const shopper = await secondPage(browser);
+    try {
+        await signInAs(shopper.page, customer, '/menu');
+
+        await signInAs(page, admin, '/admin/orders');
+        await page.getByPlaceholder(/ابحث بالاسم/).fill(order.id);
+        const row = card(page, 'article', String(order.id).substring(0, 8));
+
+        // No reason, no rejection.
+        await row.getByRole('button', { name: 'رفض' }).click();
+        await dialog(page).getByRole('button', { name: 'تأكيد الرفض' }).click();
+        await expect(page.getByText('اكتب سبب الرفض ليصل للعميل')).toBeVisible();
+        await page.getByRole('button', { name: 'حسناً' }).click();
+        expect((await as(admin, 'GET', '/admin/orders')).json.find((o) => o.id === order.id).status).toBe('pending');
+
+        // A quick reason fills the box.
+        await dialog(page).getByRole('button', { name: reason }).click();
+        await expect(page.getByPlaceholder('سبب الرفض (مطلوب)')).toHaveValue(reason);
+        await dialog(page).getByRole('button', { name: 'تأكيد الرفض' }).click();
+        await expect(row.getByText('ملغي', { exact: true })).toBeVisible();
+        await expect(row.getByText(`سبب الرفض: ${reason}`)).toBeVisible();
+
+        const stored = (await as(admin, 'GET', '/admin/orders')).json.find((o) => o.id === order.id);
+        expect(stored).toMatchObject({ status: 'cancelled', rejection_reason: reason });
+
+        // The customer gets a dialog with the reason, wherever they are…
+        await expect(shopper.page.getByText('تم رفض طلبك ❌')).toBeVisible();
+        await expect(shopper.page.getByText(`السبب: ${reason}`)).toBeVisible();
+        await shopper.page.getByRole('button', { name: 'حسناً' }).click();
+
+        // …and their history keeps it.
+        await goto(shopper.page, '/orders');
+        await expect(shopper.page.getByText(reason)).toBeVisible();
+    } finally {
+        await shopper.close();
+    }
+});
+
+test('accepting a new order tells the customer', async ({ page, browser }) => {
+    const order = await placeOrder(customer.token);
+    const shopper = await secondPage(browser);
+    try {
+        await signInAs(shopper.page, customer, '/');
+        await signInAs(page, admin, '/admin/orders');
+        await page.getByPlaceholder(/ابحث بالاسم/).fill(order.id);
+        await card(page, 'article', String(order.id).substring(0, 8)).getByRole('button', { name: 'قبول' }).click();
+        await expect(shopper.page.getByText(/تم قبول طلبك/)).toBeVisible();
+    } finally {
+        await shopper.close();
+    }
+});
+
+test('cancelling an order already in the kitchen also needs a reason', async ({ page }) => {
+    const order = await placeOrder(customer.token);
+    await as(admin, 'PUT', `/admin/orders/${order.id}/status`, { status: 'baking' });
+
     await signInAs(page, admin, '/admin/orders');
     await page.getByPlaceholder(/ابحث بالاسم/).fill(order.id);
     const row = card(page, 'article', String(order.id).substring(0, 8));
-
     await row.getByRole('button', { name: 'تحديث الحالة' }).click();
     await dialog(page).getByRole('button', { name: 'ملغي' }).click();
-    await expect(row.getByText('ملغي', { exact: true })).toBeVisible();
-    const stored = (await as(admin, 'GET', '/admin/orders')).json.find((o) => o.id === order.id);
-    expect(stored.status).toBe('cancelled');
+    await expect(dialog(page).getByText('إلغاء الطلب')).toBeVisible();
+    await page.getByPlaceholder('سبب الرفض (مطلوب)').fill('انقطاع الغاز في المطبخ');
+    await dialog(page).getByRole('button', { name: 'تأكيد الإلغاء' }).click();
+    await expect(row.getByText('سبب الرفض: انقطاع الغاز في المطبخ')).toBeVisible();
+
+    // A finished order offers no status change at all.
+    await expect(row.getByRole('button', { name: 'تحديث الحالة' })).toHaveCount(0);
+});
+
+test('a new order rings on every admin screen until the orders page is opened', async ({ page }) => {
+    const alarm = page.getByTestId('new-order-alarm');
+    await signInAs(page, admin, '/admin');
+    await expect(page.getByText('إجمالي المبيعات')).toBeVisible();
+    await expect(alarm).toHaveCount(0);
+
+    const order = await placeOrder(customer.token);
+    await expect(alarm).toBeVisible();
+    await expect(alarm).toHaveAttribute('data-sound', /playing|blocked/);
+    if (test.info().project.name === 'e2e-desktop') {
+        // Chromium: once the admin has touched the page, the sound runs.
+        await page.locator('body').click({ position: { x: 5, y: 300 } });
+        await expect(alarm).toHaveAttribute('data-sound', 'playing');
+    }
+
+    // Still ringing on another admin screen, and after a reload.
+    await goto(page, '/admin/users');
+    await expect(alarm).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(alarm).toBeVisible();
+
+    // Opening the orders page silences it, and it stays silent.
+    await alarm.getByRole('link', { name: 'عرض الطلبات' }).click();
+    await expect(page).toHaveURL(/\/admin\/orders$/);
+    await expect(alarm).toHaveCount(0);
+    await expect(card(page, 'article', String(order.id).substring(0, 8))).toBeVisible();
+    // Recorded as seen, so it will not ring again. (Checked directly: orders
+    // other tests place in parallel may legitimately ring on the next screen.)
+    await expect
+        .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('@pizzaAzez_seen_pending_orders') || '[]')))
+        .toContain(order.id);
 });
 
 test('admin builds a category and item, customers see it, then admin removes both', async ({ page }) => {
@@ -231,8 +338,10 @@ test('a delivery zone made in admin is offered at checkout, repriced, then remov
     await expect(page.getByPlaceholder(/اسم المنطقة/)).toHaveValue(zoneName);
     await page.getByPlaceholder('سعر التوصيل (ج.م)').fill('25');
     await page.getByRole('button', { name: 'حفظ' }).click();
-    await expect(zoneRow().getByText(/25/)).toBeVisible();
-    expect((await api('/delivery-zones')).json.find((z) => z.name === zoneName).price).toBe(25);
+    // Not a text match on "25": the zone's own name carries digits.
+    await expect
+        .poll(async () => (await api('/delivery-zones')).json.find((z) => z.name === zoneName)?.price)
+        .toBe(25);
 
     // The customer's checkout offers it.
     await signInAs(page, customer, '/item/pz1');

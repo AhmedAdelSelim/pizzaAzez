@@ -14,8 +14,8 @@ const adminController = {
     async updateOrderStatus(request, reply) {
         try {
             const { id } = request.params;
-            const { status } = request.body;
-            return await adminService.updateOrderStatus(id, status);
+            const { status, reason } = request.body || {};
+            return await adminService.updateOrderStatus(id, status, reason);
         } catch (error) {
             return reply.status(400).send({ message: error.message });
         }

@@ -1,8 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Button from '@/components/Button';
 import Icon from '@/components/Icon';
 import Ltr from '@/components/Ltr';
+import Modal from '@/components/Modal';
 import PageHeader from '@/components/PageHeader';
 import SearchBar from '@/components/SearchBar';
 import Spinner from '@/components/Spinner';
@@ -23,12 +25,26 @@ const STATUS_OPTIONS = [
     { label: 'ملغي', value: 'cancelled', color: '#FF6B6B' },
 ];
 
+/** One tap fills the reason box; the admin can still edit it. */
+const QUICK_REASONS = [
+    'الصنف المطلوب غير متوفر حالياً',
+    'العنوان خارج نطاق التوصيل',
+    'المطعم مغلق الآن',
+    'تعذر التواصل مع العميل',
+];
+
+const FINISHED = ['delivered', 'cancelled'];
+
 export default function AdminOrdersPage() {
     const { token } = useAuth();
     const sse = useSSE();
     const { alert, choose, toast } = useUI();
 
     const [searchQuery, setSearchQuery] = useState('');
+    // The order being rejected or cancelled, while the reason box is open.
+    const [rejecting, setRejecting] = useState(null);
+    const [reason, setReason] = useState('');
+    const [submitting, setSubmitting] = useState(false);
 
     const fetchOrders = useCallback(async () => {
         const data = await api.getAdminOrders(token);
@@ -95,22 +111,23 @@ export default function AdminOrdersPage() {
         [toast]
     );
 
-    const handleUpdateStatus = async (order) => {
-        const status = await choose(
-            'تحديث حالة الطلب',
-            `اختر الحالة الجديدة للطلب #${String(order.id).substring(0, 8)}`,
-            STATUS_OPTIONS
-        );
-        if (!status) return;
-
+    /** Returns true once the server has accepted the change. */
+    const applyStatus = async (order, status, rejectionReason) => {
         let updated;
         try {
-            updated = await api.updateOrderStatus(order.id, status, token);
-            toast('تم تحديث حالة الطلب', 'success');
+            updated = await api.updateOrderStatus(order.id, status, token, rejectionReason);
+            toast(
+                status === 'cancelled'
+                    ? order.status === 'pending'
+                        ? 'تم رفض الطلب وإبلاغ العميل'
+                        : 'تم إلغاء الطلب وإبلاغ العميل'
+                    : 'تم تحديث حالة الطلب',
+                'success'
+            );
             loadOrders();
         } catch (error) {
             alert('خطأ', error.message);
-            return;
+            return false;
         }
 
         // Confirming a new order prints its kitchen ticket. Kept outside the try
@@ -119,6 +136,35 @@ export default function AdminOrdersPage() {
         // A rejection isn't a confirmation, so it doesn't print.
         const isConfirmation = order.status === 'pending' && status !== 'cancelled';
         if (isConfirmation) printOrder(updated?.id ? updated : { ...order, status });
+        return true;
+    };
+
+    const openRejection = (order) => {
+        setReason('');
+        setRejecting(order);
+    };
+
+    const submitRejection = async () => {
+        if (!reason.trim()) {
+            alert('تنبيه', 'اكتب سبب الرفض ليصل للعميل');
+            return;
+        }
+        setSubmitting(true);
+        const ok = await applyStatus(rejecting, 'cancelled', reason.trim());
+        setSubmitting(false);
+        if (ok) setRejecting(null);
+    };
+
+    // Later stages: pick the next status. Cancelling still asks for a reason.
+    const handleUpdateStatus = async (order) => {
+        const status = await choose(
+            'تحديث حالة الطلب',
+            `اختر الحالة الجديدة للطلب #${String(order.id).substring(0, 8)}`,
+            STATUS_OPTIONS.filter((s) => s.value !== 'pending' && s.value !== order.status)
+        );
+        if (!status) return;
+        if (status === 'cancelled') openRejection(order);
+        else await applyStatus(order, status);
     };
 
     return (
@@ -217,16 +263,44 @@ export default function AdminOrdersPage() {
                                     {order.notes && (
                                         <p className="mt-2 italic">ملاحظات: {order.notes}</p>
                                     )}
+                                    {order.status === 'cancelled' && order.rejection_reason && (
+                                        <p className="mt-2 rounded-lg bg-error/10 px-3 py-2 text-error">
+                                            سبب الرفض: {order.rejection_reason}
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => handleUpdateStatus(order)}
-                                        className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white transition hover:bg-primary-dark"
-                                    >
-                                        تحديث الحالة
-                                    </button>
+                                    {order.status === 'pending' ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => applyStatus(order, 'preparing')}
+                                                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent py-2.5 text-sm font-bold text-white transition hover:brightness-110"
+                                            >
+                                                <Icon name="checkmark" size={18} />
+                                                قبول
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => openRejection(order)}
+                                                className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-error py-2.5 text-sm font-bold text-white transition hover:brightness-110"
+                                            >
+                                                <Icon name="close" size={18} />
+                                                رفض
+                                            </button>
+                                        </>
+                                    ) : (
+                                        !FINISHED.includes(order.status) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => handleUpdateStatus(order)}
+                                                className="flex-1 rounded-xl bg-primary py-2.5 text-sm font-bold text-white transition hover:bg-primary-dark"
+                                            >
+                                                تحديث الحالة
+                                            </button>
+                                        )
+                                    )}
                                     <button
                                         type="button"
                                         onClick={() => printOrder(order)}
@@ -242,6 +316,44 @@ export default function AdminOrdersPage() {
                     })}
                 </div>
             )}
+
+            <Modal
+                open={Boolean(rejecting)}
+                onClose={() => !submitting && setRejecting(null)}
+                title={rejecting?.status === 'pending' ? 'رفض الطلب' : 'إلغاء الطلب'}
+            >
+                <p className="mb-3 text-sm text-muted">
+                    سيصل هذا السبب للعميل مع إشعار{' '}
+                    {rejecting?.status === 'pending' ? 'الرفض' : 'الإلغاء'}.
+                </p>
+                <div className="mb-3 flex flex-wrap gap-2">
+                    {QUICK_REASONS.map((text) => (
+                        <button
+                            key={text}
+                            type="button"
+                            onClick={() => setReason(text)}
+                            className="rounded-full border border-border bg-background-light px-3 py-1.5 text-xs text-text transition hover:border-primary"
+                        >
+                            {text}
+                        </button>
+                    ))}
+                </div>
+                <textarea
+                    className="az-input mb-4 min-h-24 resize-y"
+                    placeholder="سبب الرفض (مطلوب)"
+                    maxLength={300}
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                />
+                <div className="flex gap-3">
+                    <Button title="تراجع" variant="secondary" onClick={() => setRejecting(null)} />
+                    <Button
+                        title={rejecting?.status === 'pending' ? 'تأكيد الرفض' : 'تأكيد الإلغاء'}
+                        onClick={submitRejection}
+                        loading={submitting}
+                    />
+                </div>
+            </Modal>
         </main>
     );
 }

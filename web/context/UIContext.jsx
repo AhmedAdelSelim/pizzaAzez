@@ -80,7 +80,7 @@ export function UIProvider({ children }) {
                     >
                         <h2 className="text-lg font-bold text-text">{dialog.title}</h2>
                         {dialog.message && (
-                            <p className="mt-2 text-sm leading-6 text-muted">{dialog.message}</p>
+                            <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted">{dialog.message}</p>
                         )}
 
                         {dialog.kind === 'choose' ? (
