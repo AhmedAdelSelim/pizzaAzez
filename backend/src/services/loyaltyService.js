@@ -2,10 +2,10 @@ const { userRepository } = require('../repositories');
 const { getDb } = require('../config/db');
 
 class LoyaltyService {
-    // 1 point per EGP, 100 points = 10 EGP discount
+    // 1 point per EGP spent; every 100 points redeem for 1 EGP off.
     POINTS_PER_EGP = 1;
     POINTS_PER_DISCOUNT = 100;
-    DISCOUNT_PER_BLOCK = 10;
+    DISCOUNT_PER_BLOCK = 1;
 
     async getPoints(userId) {
         const user = await userRepository.findOne({ id: userId });

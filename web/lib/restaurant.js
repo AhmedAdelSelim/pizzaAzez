@@ -7,6 +7,9 @@ export const SHOP_NAME = 'بيتزا عزيز';
  */
 export const VIP_MONTHLY_FEE = 30;
 
+/** Loyalty points: every LOYALTY_POINTS_PER_POUND points redeem for 1 EGP off. */
+export const LOYALTY_POINTS_PER_POUND = 100;
+
 export const OWNER_INFO = {
     name: 'عزيز (Aziz)',
     role: 'صاحب المطعم والشيف العمومي',

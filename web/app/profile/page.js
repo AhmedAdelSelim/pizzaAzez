@@ -9,7 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useUI } from '@/context/UIContext';
 import api from '@/lib/api';
 import { cx, egp } from '@/lib/utils';
-import { VIP_MONTHLY_FEE } from '@/lib/restaurant';
+import { LOYALTY_POINTS_PER_POUND, VIP_MONTHLY_FEE } from '@/lib/restaurant';
 
 /**
  * An entry either navigates (`href`) or explains itself (`note`).
@@ -240,7 +240,7 @@ export default function ProfilePage() {
                                     </p>
                                 </>
                             )}
-                            <p className="text-[11px] text-muted">100 نقطة = خصم 10 ج.م</p>
+                            <p className="text-[11px] text-muted">{LOYALTY_POINTS_PER_POUND} نقطة = خصم 1 ج.م</p>
                         </div>
                         <span className="relative text-6xl drop-shadow-[0_10px_20px_rgba(0,0,0,0.45)] animate-float">{loyaltyTier.icon}</span>
                     </section>

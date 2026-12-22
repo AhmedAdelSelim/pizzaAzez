@@ -14,6 +14,7 @@ import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
 import { LAST_ORDER_KEY } from '@/lib/storage';
 import { cx, egp } from '@/lib/utils';
+import { LOYALTY_POINTS_PER_POUND } from '@/lib/restaurant';
 
 /** Cash on delivery is the only method the restaurant accepts. */
 const PAYMENT_METHOD = {
@@ -91,7 +92,7 @@ export default function CheckoutPage() {
         setRedeemingPoints(true);
         try {
             const result = await api.redeemLoyaltyPoints(pointsToRedeem, token);
-            const discount = result.discount || Math.floor(pointsToRedeem / 10);
+            const discount = result.discount || Math.floor(pointsToRedeem / LOYALTY_POINTS_PER_POUND);
             setPointsDiscount(discount);
             toast(`اتخصم ${discount} ج.م من نقاطك`, 'success');
         } catch (error) {
@@ -274,7 +275,7 @@ export default function CheckoutPage() {
                                 <p className="text-sm text-text">
                                     رصيدك: <span className="font-bold text-star">{loyaltyPoints} نقطة</span>
                                 </p>
-                                <p className="text-[10px] text-muted">100 نقطة = 10 ج.م خصم</p>
+                                <p className="text-[10px] text-muted">{LOYALTY_POINTS_PER_POUND} نقطة = 1 ج.م خصم</p>
                             </div>
 
                             {pointsDiscount > 0 ? (
@@ -311,7 +312,7 @@ export default function CheckoutPage() {
                                     <button
                                         type="button"
                                         onClick={handleRedeemPoints}
-                                        disabled={pointsToRedeem < 100 || redeemingPoints}
+                                        disabled={pointsToRedeem < LOYALTY_POINTS_PER_POUND || redeemingPoints}
                                         className="shrink-0 rounded-xl bg-primary px-6 text-sm font-bold text-white transition hover:bg-primary-dark disabled:opacity-50"
                                     >
                                         {redeemingPoints ? <Spinner size={16} /> : 'استرداد'}
