@@ -148,6 +148,25 @@ export function AuthProvider({ children }) {
         };
     }, []);
 
+    // A tab left open says nothing to the server, so a deleted or suspended
+    // account would sit there looking signed in. Check again whenever the user
+    // comes back to it; a 401 trips the handler above. At most once a minute.
+    useEffect(() => {
+        if (!state.token) return;
+        let lastCheck = Date.now();
+        const recheck = () => {
+            if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 60_000) return;
+            lastCheck = Date.now();
+            api.getProfile(state.token).catch(() => {});
+        };
+        document.addEventListener('visibilitychange', recheck);
+        window.addEventListener('focus', recheck);
+        return () => {
+            document.removeEventListener('visibilitychange', recheck);
+            window.removeEventListener('focus', recheck);
+        };
+    }, [state.token]);
+
     const updateProfile = async (updates, customToken = null) => {
         try {
             const activeToken = customToken || state.token;

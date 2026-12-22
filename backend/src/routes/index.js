@@ -72,10 +72,23 @@ async function routes(fastify, options) {
         // Add authentication hook for all routes in this context
         protectedFastify.addHook('onRequest', async (request, reply) => {
             try {
-                await request.jwtVerify()
+                await request.jwtVerify();
             } catch (err) {
-                reply.send(err)
+                return reply.send(err);
             }
+
+            // Tokens never expire, so a genuine signature is not enough: the
+            // account behind it must still exist and must not be suspended.
+            // Otherwise a deleted or suspended customer keeps a working session
+            // forever. A 401 here is what sends the web app back to /login.
+            const user = await userRepository.findOne({ id: request.user.id });
+            if (!user || user.is_active === false) {
+                return reply.status(401).send({
+                    message: user ? 'تم تعطيل حسابك. يرجى مراجعة الإدارة.' : 'انتهت الجلسة، يرجى تسجيل الدخول',
+                    code: 'SESSION_REVOKED',
+                });
+            }
+            request.currentUser = user;
         });
 
         // ── Realtime stream ──────────────────────────────────────────────────
@@ -83,7 +96,7 @@ async function routes(fastify, options) {
         // token decides: everyone gets their own order updates and broadcasts,
         // admins additionally get the admin feed.
         protectedFastify.get('/api/events', async (request, reply) => {
-            const user = await userRepository.findOne({ id: request.user.id });
+            const user = request.currentUser;
             const isAdmin =
                 user?.role === 'admin' ||
                 user?.phone === (process.env.ADMIN_PHONE || '01021317616');
@@ -163,7 +176,9 @@ async function routes(fastify, options) {
         // Admin Routes
         protectedFastify.register(async function (adminFastify, opts) {
             adminFastify.addHook('onRequest', async (request, reply) => {
-                const user = await userRepository.findOne({ id: request.user.id });
+                // Loaded by the hook above, which has already refused a missing
+                // or suspended account. Copied so the role override stays local.
+                const user = request.currentUser && { ...request.currentUser };
                 if (user && user.phone === (process.env.ADMIN_PHONE || '01021317616')) {
                     user.role = 'admin'; // Override role if it's the master admin
                 }

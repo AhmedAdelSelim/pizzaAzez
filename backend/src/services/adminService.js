@@ -141,7 +141,11 @@ class AdminService {
     }
 
     async updateUserStatus(userId, isActive) {
-        return await userRepository.update({ id: userId }, { is_active: isActive });
+        const result = await userRepository.update({ id: userId }, { is_active: isActive });
+        // Sign out any tab the customer has open right now, not just their next
+        // request: every request after this is refused anyway (routes/index.js).
+        if (isActive === false) sseService.sendToUser(userId, 'session_revoked', {});
+        return result;
     }
 
     // Categories

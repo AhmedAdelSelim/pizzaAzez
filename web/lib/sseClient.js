@@ -125,6 +125,12 @@ class SSEClient {
                     }
 
                     if (data !== null) {
+                        // The account was suspended while this tab was open.
+                        if (event === 'session_revoked') {
+                            this.disconnect();
+                            onUnauthorized?.();
+                            return;
+                        }
                         if (event === 'connected') {
                             this.connected = true;
                             // Anything sent while we were away is lost, so tell

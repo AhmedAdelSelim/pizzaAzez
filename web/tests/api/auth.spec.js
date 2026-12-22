@@ -6,7 +6,10 @@ import {
     createTestUser,
     deleteTestUser,
     login,
+    loginAdmin,
     NAME_PREFIX,
+    openEventStream,
+    waitFor,
     uniquePhone,
     uniqueUsername,
 } from '../helpers/fixtures.js';
@@ -199,6 +202,53 @@ test.describe('authorization', () => {
         for (const path of ['/profile', '/orders', '/stories/quota', '/events']) {
             const { status } = await api(path);
             expect(status, `${path} should require auth`).toBe(401);
+        }
+    });
+});
+
+/**
+ * Tokens never expire, so the server must re-check the account on every
+ * request: a deleted or suspended customer's session has to stop working at
+ * once, not whenever the token would have run out.
+ */
+test.describe('revoked sessions', () => {
+    test("a deleted account's token is refused", async () => {
+        const user = await createTestUser({ name: 'deleted' });
+        expect((await api('/profile', { token: user.token })).status).toBe(200);
+
+        await deleteTestUser(user.user.id);
+        for (const path of ['/profile', '/orders', '/events']) {
+            const res = await api(path, { token: user.token });
+            expect(res.status, path).toBe(401);
+        }
+    });
+
+    test("suspending a customer ends the session they already have", async () => {
+        const admin = await loginAdmin();
+        const user = await createTestUser({ name: 'suspended' });
+        const setActive = (isActive) =>
+            api(`/admin/users/${user.user.id}/status`, { method: 'PUT', token: admin.token, body: { isActive } });
+        try {
+            const stream = openEventStream(user.token);
+            await stream.ready;
+            try {
+                await setActive(false);
+                // Open tabs are told straight away…
+                const revoked = await waitFor(() => stream.events.find((e) => e.event === 'session_revoked'));
+                expect(revoked, 'the open stream should be told').toBeTruthy();
+            } finally {
+                stream.close();
+            }
+            // …and every request after that is refused.
+            const res = await api('/orders', { token: user.token });
+            expect(res.status).toBe(401);
+            expect(res.json.code).toBe('SESSION_REVOKED');
+
+            // Reinstated, the same token works again.
+            await setActive(true);
+            expect((await api('/orders', { token: user.token })).status).toBe(200);
+        } finally {
+            await deleteTestUser(user.user.id);
         }
     });
 });
