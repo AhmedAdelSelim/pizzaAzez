@@ -147,6 +147,33 @@ test.describe('server-sent events', () => {
         }
     });
 
+    test('new-order alerts go to admins only, never to customers', async () => {
+        const adminStream = openEventStream(admin.token);
+        const bystander = await createTestUser({ name: 'bystander' });
+        const bystanderStream = openEventStream(bystander.token);
+        // The customer placing the order is listening too.
+        const ownerStream = openEventStream(customer.token);
+        try {
+            await Promise.all([adminStream.ready, bystanderStream.ready, ownerStream.ready]);
+            const order = await placeOrder(customer.token);
+
+            await waitFor(() =>
+                adminStream.events.find((e) => e.event === 'new_order' && e.data?.id === order.id)
+            );
+            // The admin has it; give the customer streams the same chance to (wrongly) get it.
+            await new Promise((r) => setTimeout(r, 1500));
+            for (const [who, stream] of [['bystander', bystanderStream], ['order owner', ownerStream]]) {
+                const leaked = stream.events.filter((e) => e.event === 'new_order');
+                expect(leaked, `${who} must not receive new_order`).toEqual([]);
+            }
+        } finally {
+            adminStream.close();
+            bystanderStream.close();
+            ownerStream.close();
+            await deleteTestUser(bystander.user.id);
+        }
+    });
+
     test('a customer never receives another customer’s order events', async () => {
         const eavesdropper = await createTestUser({ name: 'eavesdrop' });
         const stream = openEventStream(eavesdropper.token);

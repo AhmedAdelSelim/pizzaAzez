@@ -29,7 +29,7 @@ export default function CartPage() {
         removeCoupon,
     } = useCart();
     const { token } = useAuth();
-    const { alert } = useUI();
+    const { alert, toast } = useUI();
 
     const [couponCode, setCouponCode] = useState('');
     const [validating, setValidating] = useState(false);
@@ -48,6 +48,7 @@ export default function CartPage() {
             const coupon = await api.validateCoupon(couponCode.trim(), token);
             applyCoupon(coupon);
             setCouponCode('');
+            toast('🎉 تم تفعيل كوبون الخصم', 'success');
         } catch (error) {
             alert('خطأ', error.message || 'كود الخصم غير صحيح');
         } finally {
@@ -94,7 +95,10 @@ export default function CartPage() {
                         item={item}
                         index={index}
                         onUpdateQuantity={updateQuantity}
-                        onRemove={removeItem}
+                        onRemove={(id, at) => {
+                            removeItem(id, at);
+                            toast(`تمت إزالة ${item.name} من السلة`, 'info');
+                        }}
                     />
                 ))}
 

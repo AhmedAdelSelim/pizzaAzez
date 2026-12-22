@@ -34,7 +34,7 @@ export default function OrdersPage() {
     const { token } = useAuth();
     const { addItem, clearCart } = useCart();
     const sse = useSSE();
-    const { alert, confirm } = useUI();
+    const { alert, confirm, toast } = useUI();
 
     const fetchOrders = useCallback(async () => {
         const data = await api.getOrders(token);
@@ -96,6 +96,7 @@ export default function OrdersPage() {
                 image: item.image || null,
             });
         });
+        toast('🛒 تمت إضافة الطلب للسلة من جديد', 'success');
         router.push('/cart');
     };
 

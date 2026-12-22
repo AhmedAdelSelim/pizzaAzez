@@ -5,7 +5,11 @@ import {
     createTestUser,
     deleteTestUser,
     placeOrder,
+    hideOrderAlarmWhenItPops,
 } from '../helpers/fixtures.js';
+
+// Keeps a centred new-order alarm from covering the admin screens under test.
+test.beforeEach(async ({ page }) => hideOrderAlarmWhenItPops(page));
 
 const goto = (page, path) => page.goto(path, { waitUntil: 'domcontentloaded' });
 

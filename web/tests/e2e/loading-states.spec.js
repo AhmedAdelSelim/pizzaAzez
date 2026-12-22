@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { api, cleanupAll, createTestUser, deleteTestUser, loginAdmin, placeOrder } from '../helpers/fixtures.js';
+import { api, cleanupAll, createTestUser, deleteTestUser, loginAdmin, placeOrder, hideOrderAlarmWhenItPops } from '../helpers/fixtures.js';
+
+// Keeps a centred new-order alarm from covering the admin screens under test.
+test.beforeEach(async ({ page }) => hideOrderAlarmWhenItPops(page));
 
 /**
  * What a page shows while its data is on the way, and when it never comes.

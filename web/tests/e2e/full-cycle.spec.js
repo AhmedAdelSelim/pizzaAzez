@@ -10,7 +10,12 @@ import {
     makeVip,
     NAME_PREFIX,
     placeOrder,
+    hideOrderAlarmWhenItPops,
+    ORDER_ALARM_DIALOG,
 } from '../helpers/fixtures.js';
+
+// Keeps a centred new-order alarm from covering the admin screens under test.
+test.beforeEach(async ({ page }) => hideOrderAlarmWhenItPops(page));
 
 /**
  * Every admin and customer action, driven through the website's own buttons and
@@ -184,6 +189,8 @@ test('cancelling an order already in the kitchen also needs a reason', async ({ 
 });
 
 test('a new order rings on every admin screen until the orders page is opened', async ({ page }) => {
+    // This test is about the alarm itself, so it must not be auto-hidden.
+    await page.removeLocatorHandler(page.locator(ORDER_ALARM_DIALOG));
     const alarm = page.getByTestId('new-order-alarm');
     await signInAs(page, admin, '/admin');
     await expect(page.getByText('إجمالي المبيعات')).toBeVisible();
@@ -195,11 +202,23 @@ test('a new order rings on every admin screen until the orders page is opened', 
     const ringingFor = (id) => expect(alarm).toHaveAttribute('data-orders', new RegExp(id));
     await ringingFor(order.id);
     await expect(alarm).toHaveAttribute('data-sound', /playing|blocked/);
+
+    // It opens in the middle of the screen, over the page.
+    const box = await alarm.boundingBox();
+    const view = page.viewportSize();
+    expect(Math.abs(box.x + box.width / 2 - view.width / 2)).toBeLessThan(4);
+    expect(Math.abs(box.y + box.height / 2 - view.height / 2)).toBeLessThan(view.height * 0.1);
     if (test.info().project.name === 'e2e-desktop') {
         // Chromium: once the admin has touched the page, the sound runs.
         await page.locator('body').click({ position: { x: 5, y: 300 } });
         await expect(alarm).toHaveAttribute('data-sound', 'playing');
     }
+
+    // Hiding it only shrinks it to a banner: it keeps ringing.
+    await page.locator(ORDER_ALARM_DIALOG).getByRole('button', { name: /^إخفاء/ }).click();
+    await expect(page.locator(ORDER_ALARM_DIALOG)).toHaveCount(0);
+    await ringingFor(order.id);
+    await expect(alarm).toHaveAttribute('data-sound', /playing|blocked/);
 
     // Still ringing on another admin screen, and after a reload.
     await goto(page, '/admin/users');

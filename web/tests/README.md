@@ -58,6 +58,12 @@ Projects in `playwright.config.js`:
 - **api** — HTTP against the Fastify backend
 - **e2e-mobile** — iPhone 13 / WebKit, the closest thing to a real customer
 - **e2e-desktop** — Desktop Chrome
+- **e2e-firefox** — Desktop Firefox
+- **e2e-safari** — Desktop Safari / WebKit
+- **e2e-android** — Pixel 7 / Chrome on Android
+
+Every e2e journey runs in all five, so the site is held to behaving the same in
+each. Install the engines once with `npx playwright install chromium firefox webkit`.
 
 ## Test data
 

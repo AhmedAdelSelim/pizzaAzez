@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
+import { useUI } from '@/context/UIContext';
 import { createLocalStore } from '@/lib/localStore';
 import { FAVORITES_KEY, RECENTLY_VIEWED_KEY } from '@/lib/storage';
 
@@ -14,20 +15,24 @@ export const recentlyViewedStore = createLocalStore(RECENTLY_VIEWED_KEY, EMPTY);
 
 export function useFavorites() {
     const favorites = favoritesStore.use();
+    const { toast } = useUI();
 
     const isFavorite = useCallback(
         (id) => favorites.some((f) => f.id === id),
         [favorites]
     );
 
-    const toggleFavorite = useCallback((item) => {
-        const current = favoritesStore.read();
-        favoritesStore.write(
-            current.some((f) => f.id === item.id)
-                ? current.filter((f) => f.id !== item.id)
-                : [...current, item]
-        );
-    }, []);
+    const toggleFavorite = useCallback(
+        (item) => {
+            const current = favoritesStore.read();
+            const removing = current.some((f) => f.id === item.id);
+            favoritesStore.write(
+                removing ? current.filter((f) => f.id !== item.id) : [...current, item]
+            );
+            toast(removing ? `أُزيل ${item.name} من مفضلتك` : `❤️ أُضيف ${item.name} لمفضلتك`, removing ? 'info' : 'success');
+        },
+        [toast]
+    );
 
     return { favorites, isFavorite, toggleFavorite };
 }

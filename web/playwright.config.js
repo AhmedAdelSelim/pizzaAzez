@@ -52,5 +52,23 @@ export default defineConfig({
             testMatch: /e2e\/.*\.spec\.js/,
             use: { ...devices['Desktop Chrome'] },
         },
+        // The same journeys in the other engines customers actually use, so the
+        // site is held to working, and looking, the same everywhere: e2e-mobile
+        // above is iPhone Safari (WebKit), e2e-desktop is Chrome.
+        {
+            name: 'e2e-firefox',
+            testMatch: /e2e\/.*\.spec\.js/,
+            use: { ...devices['Desktop Firefox'] },
+        },
+        {
+            name: 'e2e-safari',
+            testMatch: /e2e\/.*\.spec\.js/,
+            use: { ...devices['Desktop Safari'] },
+        },
+        {
+            name: 'e2e-android',
+            testMatch: /e2e\/.*\.spec\.js/,
+            use: { ...devices['Pixel 7'] },
+        },
     ],
 });

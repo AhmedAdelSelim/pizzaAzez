@@ -611,6 +611,36 @@ body {
   animation: az-food-fall 3s cubic-bezier(0.35, 0, 0.75, 1) both;
 }
 
+/* A ringing bell: swings hard, then rests, then swings again. */
+@keyframes az-bell {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0deg);
+  }
+  5%,
+  15%,
+  25% {
+    transform: rotate(-18deg);
+  }
+  10%,
+  20%,
+  30% {
+    transform: rotate(18deg);
+  }
+  35% {
+    transform: rotate(-6deg);
+  }
+  40% {
+    transform: rotate(4deg);
+  }
+}
+.animate-bell {
+  display: inline-block;
+  transform-origin: 50% 10%;
+  animation: az-bell 1.6s ease-in-out infinite;
+}
+
 /* Slow push-in on a hero photo as the page opens. */
 @keyframes az-hero-zoom {
   from {
@@ -674,6 +704,33 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Press feedback ──────────────────────────────────────────────────────────
+ * Phones have no hover, and the browser's own tap flash is turned off above
+ * (-webkit-tap-highlight-color), so without this a tap shows nothing at all
+ * until the action finishes. Every pressable thing now dips and darkens the
+ * instant it is touched, in every browser.
+ *
+ * In the base layer on purpose: a component that sets its own active:scale-*
+ * or transition still wins. Uses the standalone `scale` property, which
+ * composes with the translate/rotate utilities instead of replacing them. */
+@layer base {
+  :where(button, a[href], [role='button'], summary, label:has(> input[type='radio'], > input[type='checkbox'])) {
+    transition-property: scale, filter, color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-out;
+  }
+  :where(button:not(:disabled), a[href], [role='button'], summary, label:has(> input[type='radio'], > input[type='checkbox'])):active {
+    scale: 0.96;
+    filter: brightness(0.85);
+    transition-duration: 0.05s;
+  }
+  /* Keyboard users see where they are; mouse and touch users don't get a ring. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary-light);
+    outline-offset: 2px;
   }
 }
 

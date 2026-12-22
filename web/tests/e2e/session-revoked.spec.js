@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { api, cleanupAll, createTestUser, deleteTestUser, loginAdmin } from '../helpers/fixtures.js';
+import { api, cleanupAll, createTestUser, deleteTestUser, loginAdmin, hideOrderAlarmWhenItPops } from '../helpers/fixtures.js';
+
+// Keeps a centred new-order alarm from covering the admin screens under test.
+test.beforeEach(async ({ page }) => hideOrderAlarmWhenItPops(page));
 
 /**
  * A session the server no longer honours must land the user on the login page,

@@ -32,7 +32,17 @@ const addSeen = (ids) => writeSeen([...(readSeen() || []), ...ids]);
  *
  * On the orders page itself a new order gets a single chime instead.
  */
+/**
+ * Only an admin session may ever ring. AppShell already mounts this for admins
+ * alone; checking again here means no future caller can put the alarm, its
+ * order polling or its sound in front of a customer by mistake.
+ */
 export default function NewOrderAlarm() {
+    const { user } = useAuth();
+    return user?.role === 'admin' ? <AdminOrderAlarm /> : null;
+}
+
+function AdminOrderAlarm() {
     const { token } = useAuth();
     const sse = useSSE();
     const pathname = usePathname();
@@ -137,6 +147,16 @@ export default function NewOrderAlarm() {
 
     const ringing = unseen.length > 0;
 
+    // Centred over the screen until the admin hides it; hiding shrinks it to a
+    // banner and the sound carries on. Each new order brings it back to the
+    // centre, and it starts over once everything has been seen.
+    const [minimized, setMinimized] = useState(false);
+    const [shownCount, setShownCount] = useState(unseen.length);
+    if (unseen.length !== shownCount) {
+        setShownCount(unseen.length);
+        if (unseen.length > shownCount || unseen.length === 0) setMinimized(false);
+    }
+
     const startSound = useCallback(() => {
         const audio = audioRef.current;
         if (!audio) return;
@@ -186,35 +206,102 @@ export default function NewOrderAlarm() {
     const armedMarker = armed && <span hidden data-testid="new-order-alarm-armed" />;
     if (!ringing) return armedMarker || null;
 
+    const count = unseen.length;
+    const headline = count === 1 ? 'طلب جديد وصل!' : `${count} طلبات جديدة وصلت!`;
+    const soundButton = sound === 'blocked' && (
+        <button
+            type="button"
+            onClick={startSound}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-xs font-bold text-white transition hover:bg-white/25"
+        >
+            <Icon name="volume-high" size={16} />
+            تشغيل الصوت
+        </button>
+    );
+    const shared = {
+        'data-testid': 'new-order-alarm',
+        'data-sound': sound,
+        'data-orders': unseen.join(' '),
+    };
+
+    if (minimized) {
+        return (
+            <>
+                {armedMarker}
+                <div
+                    role="alert"
+                    {...shared}
+                    className="flex items-center gap-3 bg-error px-4 py-3 text-white animate-pulse"
+                >
+                    <Icon name="notifications" size={24} />
+                    <p className="flex-1 text-sm font-bold">{headline}</p>
+                    {soundButton}
+                    <Link
+                        href={ORDERS_PAGE}
+                        className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-error transition hover:bg-white/90"
+                    >
+                        عرض الطلبات
+                    </Link>
+                </div>
+            </>
+        );
+    }
+
     return (
         <>
             {armedMarker}
             <div
-                role="alert"
-                data-testid="new-order-alarm"
-                data-sound={sound}
-                data-orders={unseen.join(' ')}
-                className="flex items-center gap-3 bg-error px-4 py-3 text-white animate-pulse"
+                data-testid="new-order-alarm-dialog"
+                className="fixed inset-0 z-[90] grid place-items-center bg-black/65 p-6 backdrop-blur-sm animate-fade-in"
             >
-                <Icon name="notifications" size={24} />
-                <p className="flex-1 text-sm font-bold">
-                    {unseen.length === 1 ? 'طلب جديد وصل!' : `${unseen.length} طلبات جديدة وصلت!`}
-                </p>
-                {sound === 'blocked' && (
-                    <button
-                        type="button"
-                        onClick={startSound}
-                        className="rounded-xl bg-white/20 px-3 py-2 text-xs font-bold transition hover:bg-white/30"
-                    >
-                        تشغيل الصوت
-                    </button>
-                )}
-                <Link
-                    href={ORDERS_PAGE}
-                    className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-error transition hover:bg-white/90"
+                <div
+                    role="alertdialog"
+                    aria-modal="true"
+                    aria-labelledby="new-order-alarm-title"
+                    {...shared}
+                    className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-error/50 bg-surface p-7 text-center shadow-[0_0_70px_rgba(255,107,107,0.45)] animate-stamp"
                 >
-                    عرض الطلبات
-                </Link>
+                    <span aria-hidden className="pointer-events-none absolute inset-x-0 -top-24 mx-auto size-56 rounded-full bg-error/30 blur-3xl" />
+
+                    {/* A bell that rings, with pulses spreading out from it. */}
+                    <div className="relative mx-auto mb-5 grid size-24 place-items-center">
+                        <span aria-hidden className="absolute inset-0 rounded-full bg-error/40 animate-pulse-ring" />
+                        <span aria-hidden className="absolute inset-0 rounded-full bg-error/30 animate-pulse-ring" style={{ animationDelay: '0.7s' }} />
+                        <span className="relative grid size-20 place-items-center rounded-full bg-gradient-to-br from-[#ff8a8a] to-error text-white shadow-[0_10px_30px_rgba(255,107,107,0.6)]">
+                            <span className="animate-bell">
+                                <Icon name="notifications" size={40} />
+                            </span>
+                        </span>
+                        <span className="absolute -end-1 -top-1 grid min-w-8 place-items-center rounded-full bg-white px-2 py-0.5 text-sm font-extrabold text-error shadow-md-soft">
+                            {count}
+                        </span>
+                    </div>
+
+                    <h2 id="new-order-alarm-title" className="relative text-2xl font-extrabold text-text">
+                        🍕 {headline}
+                    </h2>
+                    <p className="relative mt-1.5 text-sm text-muted">
+                        افتح صفحة الطلبات لقبوله وإيقاف التنبيه
+                    </p>
+
+                    <div className="relative mt-6 flex flex-col gap-2.5">
+                        <Link
+                            href={ORDERS_PAGE}
+                            className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-error to-[#e0464a] px-6 py-4 text-base font-extrabold text-white shadow-[0_8px_24px_rgba(255,107,107,0.45)] transition hover:brightness-110"
+                        >
+                            <Icon name="receipt-outline" size={20} />
+                            عرض الطلبات
+                        </Link>
+                        {soundButton}
+                        <button
+                            type="button"
+                            onClick={() => setMinimized(true)}
+                            className="rounded-xl px-3 py-2 text-xs font-semibold text-muted transition hover:text-text"
+                        >
+                            إخفاء (يستمر التنبيه حتى فتح الطلبات)
+                        </button>
+                    </div>
+                </div>
             </div>
         </>
     );

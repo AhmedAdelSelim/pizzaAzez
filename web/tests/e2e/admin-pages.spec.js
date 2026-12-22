@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { loginAdmin } from '../helpers/fixtures.js';
+import { loginAdmin, hideOrderAlarmWhenItPops } from '../helpers/fixtures.js';
+
+// Keeps a centred new-order alarm from covering the admin screens under test.
+test.beforeEach(async ({ page }) => hideOrderAlarmWhenItPops(page));
 
 /** Read-only: every admin screen loads its data and renders its heading. */
 const SCREENS = [

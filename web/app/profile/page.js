@@ -82,15 +82,22 @@ export default function ProfilePage() {
     const handleShareReferral = async () => {
         if (!referralCode) return;
         const message = `استخدم كود الإحالة الخاص بي ${referralCode} في تطبيق بيتزا عزيز واحصل على 50 نقطة مجاناً! 🍕`;
-        try {
-            if (navigator.share) {
+        // Browsers differ here: phones and Safari have a share sheet, desktop
+        // Firefox does not, and some in-app browsers block the clipboard. Try
+        // each in turn so every browser ends with something the customer sees.
+        if (navigator.share) {
+            try {
                 await navigator.share({ text: message });
-            } else {
-                await navigator.clipboard.writeText(message);
-                toast('تم نسخ كود الإحالة', 'success');
+                return;
+            } catch (error) {
+                if (error?.name === 'AbortError') return; // closed the sheet
             }
+        }
+        try {
+            await navigator.clipboard.writeText(message);
+            toast('📋 تم نسخ كود الإحالة', 'success');
         } catch {
-            // user dismissed the share sheet
+            alert('كود الإحالة', `انسخ الكود وشاركه مع أصدقائك: ${referralCode}`);
         }
     };
 

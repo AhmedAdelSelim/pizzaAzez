@@ -261,3 +261,16 @@ export async function waitFor(predicate, { timeout = 8000, interval = 200 } = {}
     }
     return null;
 }
+
+/**
+ * The new-order alarm opens centred over every admin screen. Orders placed by
+ * tests running in parallel would pop it up in the middle of unrelated admin
+ * tests, so those tests hide it whenever it appears, as an admin would.
+ * The alarm's own test removes this handler.
+ */
+export const ORDER_ALARM_DIALOG = '[data-testid="new-order-alarm-dialog"]';
+export async function hideOrderAlarmWhenItPops(page) {
+    await page.addLocatorHandler(page.locator(ORDER_ALARM_DIALOG), async (dialog) => {
+        await dialog.getByRole('button', { name: /^إخفاء/ }).click();
+    });
+}
