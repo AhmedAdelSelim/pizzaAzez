@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- Browser-tab icon: the slice from components/Logo.jsx, without the glow and
+       steam (lost at 16px), on the app's dark background so it reads on both
+       light and dark tab bars. -->
+  <defs>
+    <linearGradient id="cheese" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE1A8"/>
+      <stop offset="55%" stop-color="#FFC65C"/>
+      <stop offset="100%" stop-color="#F4A442"/>
+    </linearGradient>
+    <linearGradient id="crust" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E8A96B"/>
+      <stop offset="100%" stop-color="#B9743A"/>
+    </linearGradient>
+    <linearGradient id="pepperoni" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF6B4A"/>
+      <stop offset="100%" stop-color="#C4351E"/>
+    </linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22223A"/>
+      <stop offset="100%" stop-color="#1A1A2E"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="120" height="120" rx="26" fill="url(#bg)"/>
+
+  <g transform="translate(60 61) scale(1.16) translate(-60 -58)">
+    <path d="M26 84 Q60 100 94 84" stroke="url(#crust)" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <path d="M60 18 L26 84 Q60 100 94 84 Z" fill="url(#cheese)"/>
+    <g fill="url(#pepperoni)">
+      <circle cx="59" cy="43" r="6.4"/>
+      <circle cx="45" cy="63" r="5.8"/>
+      <circle cx="74" cy="64" r="5.8"/>
+      <circle cx="60" cy="78" r="4.8"/>
+    </g>
+    <g fill="#4E9F3D" opacity="0.9">
+      <ellipse cx="51" cy="53" rx="3.4" ry="2.1" transform="rotate(-28 51 53)"/>
+      <ellipse cx="69" cy="51" rx="3" ry="1.9" transform="rotate(24 69 51)"/>
+    </g>
+  </g>
+</svg>

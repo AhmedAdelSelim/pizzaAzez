@@ -11,7 +11,6 @@ const cairo = Cairo({
 export const metadata = {
     title: 'بيتزا عزيز',
     description: 'بيتزا لذيذة وأكل شرقي — اطلب أونلاين من بيتزا عزيز بالزرقا',
-    icons: { icon: '/favicon.png' },
 };
 
 export const viewport = {
