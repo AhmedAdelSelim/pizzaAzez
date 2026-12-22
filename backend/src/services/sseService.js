@@ -1,5 +1,7 @@
 const { PassThrough } = require('stream');
 const cluster = require('cluster');
+const eventBus = require('./eventBus');
+const { runInBackground } = require('../utils/background');
 
 class SSEService {
     constructor() {
@@ -7,6 +9,8 @@ class SSEService {
         this.clients = new Map();
         // Set of streams for admin clients (local to this worker)
         this.adminClients = new Set();
+        // Cross-instance subscription, held only while a stream is open.
+        this.subscription = null;
 
         // In cluster mode, receive fan-out messages from the master process
         // and deliver them to whichever SSE clients live in this worker.
@@ -37,9 +41,24 @@ class SSEService {
                 if (userStreams.size === 0) this.clients.delete(userId);
             }
             this.adminClients.delete(stream);
+            if (this.clients.size === 0 && this.subscription) {
+                this.subscription.stop();
+                this.subscription = null;
+            }
         };
 
         return { stream, cleanup };
+    }
+
+    /** Resolves once events from other instances will reach this one. */
+    async ready() {
+        if (!eventBus.enabled) return;
+        if (!this.subscription) {
+            this.subscription = eventBus.subscribe((msg) =>
+                this._deliverLocally(msg.target, msg.targetId, msg.event, msg.data)
+            );
+        }
+        await this.subscription.joined;
     }
 
     // ── public send API ──────────────────────────────────────────────────────
@@ -63,10 +82,17 @@ class SSEService {
      * fan it out to every worker (including this one).  Each worker then
      * calls _deliverLocally, which only touches its own in-memory streams.
      *
+     * Across Vercel instances: broadcast through eventBus.
+     *
      * In single-process mode: deliver directly.
      */
     _publish(target, targetId, event, data) {
-        if (cluster.isWorker) {
+        if (eventBus.enabled) {
+            runInBackground(
+                eventBus.publish({ target, targetId, event, data }),
+                `sse ${event}`
+            );
+        } else if (cluster.isWorker) {
             process.send({ type: 'sse', target, targetId, event, data });
         } else {
             this._deliverLocally(target, targetId, event, data);

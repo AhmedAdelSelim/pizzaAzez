@@ -60,13 +60,18 @@ export default function OrdersPage() {
     // Real-time order status updates
     useEffect(() => {
         if (!sse) return;
-        return sse.on('order_status', (data) => {
+        const unsubStatus = sse.on('order_status', (data) => {
             if (!data?.orderId || !data?.status) return;
             setOrders((prev) =>
                 prev.map((o) => (o.id === data.orderId ? { ...o, status: data.status } : o))
             );
         });
-    }, [sse, setOrders]);
+        const unsubResync = sse.on('resync', reloadOrders);
+        return () => {
+            unsubStatus();
+            unsubResync();
+        };
+    }, [sse, setOrders, reloadOrders]);
 
     const handleReorder = async (order) => {
         if (!order.items?.length) return;

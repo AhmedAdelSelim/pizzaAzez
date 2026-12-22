@@ -72,8 +72,9 @@ is tagged and removed afterwards:
 crashed run leaves at most a few tagged rows that the next run sweeps up. No
 test ever touches a row it did not create.
 
-Workers are pinned to 1: fixtures share seeded accounts, and parallel workers
-would race each other over them.
+Spec files run in parallel (4 workers, `TEST_WORKERS` to change it). Each worker
+tags its rows `__pwtest__w<n>_` and only cleans up its own. Do not start two runs
+at once: global setup sweeps every tagged row.
 
 ## Two things that will bite you
 

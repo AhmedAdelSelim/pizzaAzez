@@ -9,7 +9,7 @@ require('dotenv').config();
  * start instead, and refuses harder in production.
  */
 
-const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const IS_PRODUCTION = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 
 /**
  * Secrets that were committed to the public repo and must never authenticate
@@ -49,11 +49,23 @@ const SUPABASE_URL = required('SUPABASE_URL');
 const SUPABASE_KEY = required('SUPABASE_KEY');
 const JWT_SECRET = required('JWT_SECRET');
 
+/** Legacy anon and service_role keys are both JWTs; only the role tells them apart. */
+function isPublicKey(key) {
+    if (key.startsWith('sb_publishable_')) return true;
+    if (!key.startsWith('eyJ')) return false;
+    try {
+        const claims = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString());
+        return claims.role !== 'service_role';
+    } catch {
+        return true;
+    }
+}
+
 // The publishable key is meant to be readable by anyone, so it only grants what
 // Row Level Security allows. The API is the trusted server: it needs the secret
 // key. Using the publishable one here either means RLS is off (so the public key
 // can read and delete everything) or the API is about to start failing.
-if (SUPABASE_KEY && /^(sb_publishable_|eyJ)/.test(SUPABASE_KEY) && !/^sb_secret_/.test(SUPABASE_KEY)) {
+if (SUPABASE_KEY && isPublicKey(SUPABASE_KEY)) {
     productionOnly(
         'SUPABASE_KEY looks like a publishable/anon key. The API needs the secret ' +
         '(service_role) key — see migrations/004_enable_rls.sql'

@@ -11,7 +11,10 @@ test.beforeEach(async ({ page }) => {
     await page.getByPlaceholder('رقم الهاتف').fill(customer.phone);
     await page.getByPlaceholder('كلمة المرور').fill(customer.password);
     await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
-    await page.waitForTimeout(2500);
+    // Wait for the app's own post-login redirect to finish, or it can land in
+    // the middle of the test's first navigation on a slow network.
+    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20_000 });
+    await page.waitForLoadState('domcontentloaded');
 });
 
 test.afterEach(async () => {
@@ -44,8 +47,11 @@ test('the bottom tabs are present on every customer route', async ({ page }) => 
     const missing = [];
     for (const route of CUSTOMER_ROUTES) {
         await goto(page, route);
-        await page.waitForTimeout(700);
-        if (!(await page.locator('nav.fixed.bottom-0').first().isVisible())) missing.push(route);
+        // Wait for the tab bar rather than sampling once: on a slow network the
+        // page can still be loading its data after a fixed pause.
+        const shown = await page.locator('nav.fixed.bottom-0').first()
+            .waitFor({ state: 'visible', timeout: 10_000 }).then(() => true, () => false);
+        if (!shown) missing.push(route);
     }
     expect(missing).toEqual([]);
 });

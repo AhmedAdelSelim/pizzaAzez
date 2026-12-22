@@ -36,22 +36,8 @@ if (cluster.isPrimary) {
 
 // ── Worker process ────────────────────────────────────────────────────────────
 } else {
-    const fastify = require('fastify')({ logger: true });
-    const connectDB = require('./src/config/db');
     const config = require('./src/config');
-    const routes = require('./src/routes');
-
-    // @fastify/cors v11 defaults `methods` to GET,HEAD,POST — without listing
-    // the rest, every PUT/PATCH/DELETE from the web app dies at the preflight.
-    fastify.register(require('@fastify/cors'), {
-        origin: true,
-        methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization'],
-    });
-    fastify.register(require('@fastify/jwt'), { secret: config.JWT_SECRET });
-    fastify.register(routes);
-
-    connectDB();
+    const fastify = require('./src/app').buildApp();
 
     fastify.listen({ port: config.PORT, host: '0.0.0.0' })
         .then(() => console.log(`[worker ${process.pid}] listening on port ${config.PORT}`))

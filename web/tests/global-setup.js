@@ -12,6 +12,8 @@
  * production, which is why none of it was ever reachable by a real user.
  */
 
+import { cleanupAll } from './helpers/fixtures.js';
+
 const ROUTES = [
     '/',
     '/login',
@@ -65,6 +67,9 @@ export default async function globalSetup() {
             `  (and the API: cd ../backend && PORT=4555 node server.js)`
         );
     }
+
+    const swept = await cleanupAll({ everyWorker: true });
+    if (swept) console.log(`[cleanup] removed ${swept} users left by an earlier run`);
 
     console.log(
         `[warmup] compiled ${ROUTES.length - failed}/${ROUTES.length} routes in ${elapsed}s`

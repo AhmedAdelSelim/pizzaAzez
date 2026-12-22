@@ -66,9 +66,11 @@ export default function AdminDashboardPage() {
         if (!sse) return;
         const unsubNew = sse.on('new_order', loadStats);
         const unsubUpdated = sse.on('order_updated', loadStats);
+        const unsubResync = sse.on('resync', loadStats);
         return () => {
             unsubNew();
             unsubUpdated();
+            unsubResync();
         };
     }, [sse, loadStats]);
 

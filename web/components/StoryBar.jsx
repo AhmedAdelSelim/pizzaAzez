@@ -17,7 +17,7 @@ export default function StoryBar() {
 
     // Seed from the REST endpoint, then keep in sync with realtime events.
     const fetchStories = useCallback(() => api.getStories(), []);
-    const { data: stories, setData: setStories } = useApiResource(fetchStories, {
+    const { data: stories, setData: setStories, reload } = useApiResource(fetchStories, {
         initialData: [],
     });
 
@@ -27,12 +27,14 @@ export default function StoryBar() {
         const unsubDel = sse.on('story_deleted', ({ id }) =>
             setStories((prev) => prev.filter((s) => s.id !== id))
         );
+        const unsubResync = sse.on('resync', reload);
         return () => {
             unsubInit();
             unsubAdd();
             unsubDel();
+            unsubResync();
         };
-    }, [sse, setStories]);
+    }, [sse, setStories, reload]);
 
     if (!stories.length && !canAddStory) return null;
 

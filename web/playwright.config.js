@@ -16,9 +16,9 @@ export default defineConfig({
     // demand, and a compile landing mid-test produced a rotating set of failures
     // that never reproduced in isolation. See tests/global-setup.js.
     globalSetup: './tests/global-setup.js',
-    // Fixtures create and delete real rows, so parallel workers would race each
-    // other over the same seeded accounts. One worker keeps runs deterministic.
-    workers: 1,
+    // Files run in parallel; tests within a file stay in order. Each worker
+    // namespaces the rows it creates (see NAME_PREFIX in tests/helpers).
+    workers: Number(process.env.TEST_WORKERS || 4),
     fullyParallel: false,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 1 : 0,

@@ -44,8 +44,20 @@ const SUPABASE_KEY = requireEnv(
 );
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4555/api';
 
+/**
+ * Spec files run in parallel workers against one database, so each worker gets
+ * its own namespace. Without it, one file's cleanupAll() would delete the users
+ * another file is still testing with.
+ */
+const WORKER = String(Number(process.env.TEST_PARALLEL_INDEX || 0) % 10);
+
 /** Everything the suite creates carries this marker. */
-export const NAME_PREFIX = '__pwtest__';
+const SUITE_PREFIX = '__pwtest__';
+export const NAME_PREFIX = `${SUITE_PREFIX}w${WORKER}_`;
+
+/** Coupon codes are upper-cased by the server, so they carry their own marker. */
+const SUITE_COUPON_PREFIX = 'PWTEST';
+export const COUPON_PREFIX = `${SUITE_COUPON_PREFIX}W${WORKER}X`;
 
 /** Reserved block of phone numbers; real customers are 010/011/012 numbers. */
 const TEST_PHONE_BASE = '0199';
@@ -58,7 +70,7 @@ export const ADMIN = {
 /** A username that cannot collide with a real customer or a parallel run. */
 export function uniqueUsername() {
     usernameCounter += 1;
-    return `pwtest${String(Date.now()).slice(-6)}${usernameCounter}`;
+    return `pwtest${WORKER}x${String(Date.now()).slice(-6)}${usernameCounter}`;
 }
 
 let usernameCounter = 0;
@@ -66,8 +78,8 @@ let phoneCounter = 0;
 /** A phone number that cannot collide with a real customer or a parallel run. */
 export function uniquePhone() {
     phoneCounter += 1;
-    const stamp = String(Date.now()).slice(-5);
-    return `${TEST_PHONE_BASE}${stamp}${String(phoneCounter).padStart(2, '0')}`;
+    const stamp = String(Date.now()).slice(-4);
+    return `${TEST_PHONE_BASE}${WORKER}${stamp}${String(phoneCounter).padStart(2, '0')}`;
 }
 
 // ── raw REST helpers (used only for teardown) ────────────────────────────────
@@ -167,18 +179,29 @@ export async function deleteTestUser(userId) {
     if (!userId) return;
     await rest(`/orders?user_id=eq.${userId}`, { method: 'DELETE' });
     await rest(`/stories?user_id=eq.${userId}`, { method: 'DELETE' });
+    await rest(`/reviews?user_id=eq.${userId}`, { method: 'DELETE' });
+    // Suggestions go with the user (on delete cascade, migration 006).
     await rest(`/users?id=eq.${userId}`, { method: 'DELETE' });
 }
 
 /**
- * Sweep every row this suite has ever created.
+ * Sweep the rows this worker created, or with `everyWorker` the whole suite's.
  *
- * Matches on the name prefix only, so rows left behind by a crashed run are
- * collected on the next run and real customers are never touched.
+ * Matches on the name prefix only, so real customers are never touched. The
+ * suite-wide sweep runs once, in global setup, to collect rows left behind by a
+ * crashed run; calling it mid-run would delete other workers' users.
  */
-export async function cleanupAll() {
-    const stale = (await rest(`/users?select=id&name=like.${NAME_PREFIX}*`)) || [];
+export async function cleanupAll({ everyWorker = false } = {}) {
+    const prefix = everyWorker ? SUITE_PREFIX : NAME_PREFIX;
+    const stale = (await rest(`/users?select=id&name=like.${prefix}*`)) || [];
     for (const { id } of stale) await deleteTestUser(id);
+
+    // Menu items first: they reference their category.
+    for (const table of ['menu_items', 'categories', 'delivery_zones']) {
+        await rest(`/${table}?name=like.${prefix}*`, { method: 'DELETE' });
+    }
+    const coupons = everyWorker ? SUITE_COUPON_PREFIX : COUPON_PREFIX;
+    await rest(`/coupons?code=like.${coupons}*`, { method: 'DELETE' });
     return stale.length;
 }
 

@@ -46,3 +46,9 @@ yarn-error.*
 # Firebase / Supabase secrets
 serviceAccountKey.json
 .env
+
+# Vercel CLI project link (contains project/org ids)
+.vercel
+.env*
+# ...but the template carries no secrets and documents the required vars.
+!.env.example

@@ -15,7 +15,7 @@ const PUBLIC_ROUTES = ['/login', '/register'];
  * admins land on the dashboard, everyone else gets the tabbed storefront.
  */
 export default function AppShell({ children }) {
-    const { token, user, isInitialLoading } = useAuth();
+    const { token, user, isInitialLoading, sessionExpired } = useAuth();
     const pathname = usePathname();
     const router = useRouter();
 
@@ -26,7 +26,7 @@ export default function AppShell({ children }) {
         if (isInitialLoading) return;
 
         if (!token && !isPublic) {
-            router.replace('/login');
+            router.replace(sessionExpired ? '/login?expired=1' : '/login');
             return;
         }
         if (token && isPublic) {
@@ -36,7 +36,7 @@ export default function AppShell({ children }) {
         if (token && isAdminRoute && user?.role !== 'admin') {
             router.replace('/');
         }
-    }, [isInitialLoading, token, user?.role, isPublic, isAdminRoute, router]);
+    }, [isInitialLoading, token, sessionExpired, user?.role, isPublic, isAdminRoute, router]);
 
     if (isInitialLoading) {
         return (

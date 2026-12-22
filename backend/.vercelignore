@@ -1,0 +1,11 @@
+# `vercel deploy` from this directory does not see the repo root's .gitignore.
+.env
+.env.*
+node_modules
+logs
+migrations
+scripts
+/*.js
+Dockerfile
+docker-compose.yml
+Caddyfile.example

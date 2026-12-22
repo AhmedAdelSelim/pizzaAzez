@@ -20,6 +20,7 @@ class SSEClient {
         this.controller = null;
         this.reconnectTimer = null;
         this.connected = false;
+        this.hasConnected = false;
     }
 
     /** Connect (or reconnect) using the provided JWT token. */
@@ -32,6 +33,7 @@ class SSEClient {
     /** Disconnect and stop any pending reconnect. */
     disconnect() {
         this.token = null;
+        this.hasConnected = false;
         this._clearReconnect();
         if (this.controller) {
             this.controller.abort();
@@ -62,6 +64,7 @@ class SSEClient {
 
         const controller = new AbortController();
         this.controller = controller;
+        let endedCleanly = false;
 
         try {
             const response = await fetch(`${BASE_URL}/events`, {
@@ -93,7 +96,10 @@ class SSEClient {
 
             while (true) {
                 const { value, done } = await reader.read();
-                if (done) break;
+                if (done) {
+                    endedCleanly = true;
+                    break;
+                }
                 buffer += value;
 
                 // SSE messages are separated by double newlines
@@ -119,7 +125,13 @@ class SSEClient {
                     }
 
                     if (data !== null) {
-                        if (event === 'connected') this.connected = true;
+                        if (event === 'connected') {
+                            this.connected = true;
+                            // Anything sent while we were away is lost, so tell
+                            // screens to refetch.
+                            if (this.hasConnected) this._emit('resync', data);
+                            this.hasConnected = true;
+                        }
                         this._emit(event, data);
                     }
                 }
@@ -130,12 +142,14 @@ class SSEClient {
 
         this.connected = false;
         this.controller = null;
-        if (this.token && !controller.signal.aborted) this._scheduleReconnect();
+        if (this.token && !controller.signal.aborted) this._scheduleReconnect(endedCleanly ? 500 : 5000);
     }
 
-    _scheduleReconnect() {
+    // A clean end is routine: on Vercel the server closes every stream before the
+    // function limit.
+    _scheduleReconnect(delay) {
         this._clearReconnect();
-        this.reconnectTimer = setTimeout(() => this._openConnection(), 5000);
+        this.reconnectTimer = setTimeout(() => this._openConnection(), delay);
     }
 
     _clearReconnect() {

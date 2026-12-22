@@ -42,4 +42,4 @@ function startCleanupJob() {
     console.log('[cleanup] Story cleanup job started (runs every hour)');
 }
 
-module.exports = { startCleanupJob };
+module.exports = { startCleanupJob, deleteExpiredStories };

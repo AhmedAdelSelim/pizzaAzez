@@ -9,7 +9,9 @@ Two pieces, deployed separately:
 | Piece | Where | How |
 | --- | --- | --- |
 | `web/` — Next.js customer + admin site | Vercel | git push |
-| `backend/` — Fastify API | your VPS / EC2 | PM2 (`backend/ecosystem.config.js`) |
+| `backend/` — Fastify API | Vercel (second project), **or** a VPS / EC2 | `vercel deploy`, or PM2 |
+
+If the API goes on Vercel, do step 1-V and skip the rest of step 1.
 
 **Then do step 1 before step 2.** The site is served over HTTPS, and a browser will
 refuse to let an HTTPS page talk to an `http://` API — it blocks the request as
@@ -29,6 +31,9 @@ Production and development share one Supabase project, so this is live data.
 2. **Run `backend/migrations/004_enable_rls.sql`.** Order matters — running it
    while the API is still on the publishable key takes the API down. The file
    explains why and includes verification queries.
+   Then run `005_menu_item_columns.sql` (until it has run, admins cannot add,
+   edit or hide menu items) and `006_suggestions_user_id.sql` (until it has
+   run, every customer suggestion fails with a uuid error).
 3. **Rotate `JWT_SECRET`** to `openssl rand -hex 32`. The previous value was the
    published fallback `super-secret-key`, which is enough to forge an admin
    token. This logs everyone out, so pick a quiet moment.
@@ -44,6 +49,30 @@ Verify from outside afterwards. This must return `[]`, not data:
 curl "https://<project>.supabase.co/rest/v1/users?select=id&limit=1" \
   -H "apikey: <publishable key>"
 ```
+
+---
+
+## 1-V. The API on Vercel
+
+A second Vercel project with Root Directory `backend`. `backend/api/index.js` is
+the entry point and `backend/vercel.json` the config.
+
+| Variable | Value |
+| --- | --- |
+| `SUPABASE_URL` | your Supabase project URL |
+| `SUPABASE_KEY` | the **secret** key; the API will not boot on the publishable one |
+| `JWT_SECRET` | `openssl rand -hex 32` |
+| `ADMIN_PHONE` | the master admin's phone |
+| `CRON_SECRET` | `openssl rand -hex 32`; authorises the daily story cleanup |
+
+How it differs from the VPS:
+
+- Live events cross instances through Supabase Realtime, encrypted with a key
+  derived from `JWT_SECRET` (`src/services/eventBus.js`).
+- Each live stream is closed after 280s, under Vercel's 300s limit. The site
+  reconnects and refetches by itself.
+- An open stream keeps a function instance running, which counts towards the
+  plan's memory usage. Watch it if an admin screen stays open all day.
 
 ---
 
@@ -188,4 +217,5 @@ appearing and the ticket prints straight away. No code change.
 - **The React Native app** ships through EAS, not Vercel.
 - **Database migrations** in `backend/migrations/` are run by hand against
   Supabase (SQL Editor or psql). 001–003 are already applied on the shared
-  project; `004_enable_rls.sql` is the one outstanding, and it is step 0 above.
+  project, and so are `004_enable_rls.sql`, `005_menu_item_columns.sql` and
+  `006_suggestions_user_id.sql` (22 Dec 2026).

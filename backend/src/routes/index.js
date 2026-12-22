@@ -14,6 +14,11 @@ const {
 } = require('../controllers');
 const { userRepository } = require('../repositories');
 const sseService = require('../services/sseService');
+const { deleteExpiredStories } = require('../services/cleanupService');
+
+// Vercel kills a function at 300s. End the stream first so the client sees a
+// clean close and reconnects at once.
+const MAX_STREAM_MS = process.env.VERCEL ? 280_000 : null;
 
 /**
  * Recursively drop `password` from anything on its way out.
@@ -51,6 +56,16 @@ async function routes(fastify, options) {
     fastify.get('/api/stories', miscController.getStories);
     fastify.get('/api/flash-deals', flashDealController.getActiveDeals);
 
+    // Vercel Cron calls this daily; server.js runs the same job on a timer.
+    fastify.get('/api/cron/cleanup', async (request, reply) => {
+        const secret = process.env.CRON_SECRET;
+        if (!secret || request.headers.authorization !== `Bearer ${secret}`) {
+            return reply.status(401).send({ message: 'Unauthorized' });
+        }
+        await deleteExpiredStories();
+        return { ok: true };
+    });
+
     // Protected Routes
     fastify.register(async function (protectedFastify, opts) {
         
@@ -77,7 +92,15 @@ async function routes(fastify, options) {
 
             // Close the stream when the client goes away, otherwise dead
             // PassThroughs accumulate for the life of the worker.
-            request.raw.on('close', cleanup);
+            reply.raw.on('close', cleanup);
+
+            try {
+                await sseService.ready();
+            } catch (err) {
+                request.log.error(err);
+                cleanup();
+                return reply.status(503).send({ message: 'Realtime unavailable' });
+            }
 
             reply
                 .header('Content-Type', 'text/event-stream')
@@ -96,7 +119,11 @@ async function routes(fastify, options) {
                     clearInterval(heartbeat);
                 }
             }, 25000);
-            request.raw.on('close', () => clearInterval(heartbeat));
+            const expiry = MAX_STREAM_MS && setTimeout(() => stream.end(), MAX_STREAM_MS);
+            reply.raw.on('close', () => {
+                clearInterval(heartbeat);
+                clearTimeout(expiry);
+            });
 
             return reply.send(stream);
         });

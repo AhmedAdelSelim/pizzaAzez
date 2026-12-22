@@ -6,7 +6,9 @@ import {
     createTestUser,
     deleteTestUser,
     login,
+    NAME_PREFIX,
     uniquePhone,
+    uniqueUsername,
 } from '../helpers/fixtures.js';
 
 test.afterAll(async () => {
@@ -144,6 +146,50 @@ test.describe('authorization', () => {
             expect(json.bonus_story_credits ?? 0).toBe(0);
             // A legitimate field on the same request should still have applied.
             expect(json.name).toBe('escalated');
+        } finally {
+            await deleteTestUser(created.user.id);
+        }
+    });
+
+    test('registration ignores privileged fields', async () => {
+        const phone = uniquePhone();
+        const { status, json } = await api('/auth/register', {
+            method: 'POST',
+            body: {
+                name: `${NAME_PREFIX}escalate`,
+                username: uniqueUsername(),
+                phone,
+                password: 'Test1234',
+                role: 'admin',
+                vip_status: 'vip',
+                loyalty_points: 99999,
+            },
+        });
+        try {
+            expect(status).toBe(200);
+            expect(json.user.role).toBe('user');
+            expect(json.user.vip_status).not.toBe('vip');
+            expect(json.user.loyalty_points ?? 0).toBe(0);
+            const admin = await api('/admin/orders', { token: json.token });
+            expect(admin.status).toBe(403);
+        } finally {
+            await deleteTestUser(json?.user?.id);
+        }
+    });
+
+    test('a profile update cannot mint points or take over another phone', async () => {
+        const created = await createTestUser();
+        try {
+            await api('/profile', {
+                method: 'PUT',
+                token: created.token,
+                // An unregistered number: the point is that phone, which decides
+                // who the master admin is, cannot be reassigned at will.
+                body: { name: created.user.name, phone: uniquePhone(), loyalty_points: 99999 },
+            });
+            const { json } = await api('/profile', { token: created.token });
+            expect(json.loyalty_points ?? 0).toBe(0);
+            expect(json.phone).toBe(created.phone);
         } finally {
             await deleteTestUser(created.user.id);
         }

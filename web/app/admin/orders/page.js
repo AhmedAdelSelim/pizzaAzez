@@ -66,9 +66,11 @@ export default function AdminOrdersPage() {
             }
         });
         const unsubUpdated = sse.on('order_updated', loadOrders);
+        const unsubResync = sse.on('resync', loadOrders);
         return () => {
             unsubNewOrder();
             unsubUpdated();
+            unsubResync();
         };
     }, [sse, loadOrders, setOrders, toast]);
 

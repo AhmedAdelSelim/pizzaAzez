@@ -14,6 +14,8 @@ const initialState = {
     isLoading: false,
     isInitialLoading: true,
     error: null,
+    // Set when the server rejected our token, so the redirect can say why.
+    sessionExpired: false,
 };
 
 function authReducer(state, action) {
@@ -27,9 +29,14 @@ function authReducer(state, action) {
                 token: action.payload.token,
                 isLoading: false,
                 error: null,
+                sessionExpired: false,
             };
         case 'LOGOUT':
-            return { ...initialState, isInitialLoading: false };
+            return {
+                ...initialState,
+                isInitialLoading: false,
+                sessionExpired: Boolean(action.expired),
+            };
         case 'SET_ERROR':
             return { ...state, error: action.payload, isLoading: false, isInitialLoading: false };
         case 'RESTORE_TOKEN':
@@ -51,6 +58,9 @@ function authReducer(state, action) {
     }
 }
 
+/** True while `token` is still the saved session — checked after every await. */
+const isCurrentToken = (token) => Boolean(token) && storage.getJSON(AUTH_STORAGE_KEY)?.token === token;
+
 export function AuthProvider({ children }) {
     const [state, dispatch] = useReducer(authReducer, initialState);
     const router = useRouter();
@@ -70,6 +80,9 @@ export function AuthProvider({ children }) {
 
         api.getProfile(stored.token)
             .then((user) => {
+                // Signed out (or in as someone else) while this was in flight:
+                // writing it back would silently sign the user in again.
+                if (!isCurrentToken(stored.token)) return;
                 storage.setJSON(AUTH_STORAGE_KEY, { user, token: stored.token });
                 dispatch({ type: 'RESTORE_TOKEN', payload: { user, token: stored.token } });
             })
@@ -123,10 +136,9 @@ export function AuthProvider({ children }) {
     useEffect(() => {
         const forceReauth = () => {
             storage.removeItem(AUTH_STORAGE_KEY);
-            dispatch({ type: 'LOGOUT' });
-            if (window.location.pathname !== '/login') {
-                router.replace(`/login?expired=1`);
-            }
+            // AppShell does the redirect. Doing it here as well raced with it,
+            // and its bare /login sometimes won and dropped the explanation.
+            dispatch({ type: 'LOGOUT', expired: true });
         };
         setUnauthorizedHandler(forceReauth);
         setSseUnauthorizedHandler(forceReauth);
@@ -134,12 +146,13 @@ export function AuthProvider({ children }) {
             setUnauthorizedHandler(null);
             setSseUnauthorizedHandler(null);
         };
-    }, [router]);
+    }, []);
 
     const updateProfile = async (updates, customToken = null) => {
         try {
             const activeToken = customToken || state.token;
             const updatedUser = await api.updateProfile(updates, activeToken);
+            if (!isCurrentToken(state.token)) return updatedUser;
             storage.setJSON(AUTH_STORAGE_KEY, { user: updatedUser, token: state.token });
             dispatch({ type: 'UPDATE_PROFILE', payload: updates });
             return updatedUser;
@@ -153,6 +166,7 @@ export function AuthProvider({ children }) {
         if (!state.token) return;
         try {
             const updatedUser = await api.getProfile(state.token);
+            if (!isCurrentToken(state.token)) return updatedUser;
             storage.setJSON(AUTH_STORAGE_KEY, { user: updatedUser, token: state.token });
             dispatch({ type: 'RESTORE_TOKEN', payload: { user: updatedUser, token: state.token } });
             return updatedUser;

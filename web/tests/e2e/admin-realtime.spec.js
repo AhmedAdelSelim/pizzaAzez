@@ -28,7 +28,9 @@ async function signIn(page, phone, password) {
     await page.getByPlaceholder('رقم الهاتف').fill(phone);
     await page.getByPlaceholder('كلمة المرور').fill(password);
     await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
-    await page.waitForTimeout(2500);
+    // Wait for the post-login redirect and the stored session, not a fixed pause.
+    await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 20_000 });
+    await page.waitForFunction(() => localStorage.getItem('@pizzaAzez_auth'), null, { timeout: 15_000 });
 }
 
 test('a new order appears on the admin dashboard without a reload', async ({ page }) => {

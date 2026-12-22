@@ -1,0 +1,12 @@
+# `vercel deploy` from the repo root (the `web` project, root directory `web`).
+# Upload only the web app, and never any env file: backend/.env holds the
+# Supabase secret key.
+/*
+!/web
+/web/.env
+/web/.env.*
+/web/node_modules
+/web/.next
+/web/.vercel
+/web/test-results
+/web/playwright-report

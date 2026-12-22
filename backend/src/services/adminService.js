@@ -2,6 +2,8 @@ const { orderRepository, menuItemRepository, storyRepository, userRepository, ca
 const sseService = require('./sseService');
 const { ORDER_STATUS, isValidStatus } = require('../constants/orderStatus');
 const { attachCustomerNames } = require('../utils/customerName');
+const { runInBackground } = require('../utils/background');
+const { newId } = require('../utils/newId');
 
 class AdminService {
     async getOrders() {
@@ -24,7 +26,7 @@ class AdminService {
 
         const result = await orderRepository.update({ id: orderId }, { status });
         // Push notification to the order owner
-        this.notifyOrderUser(result, status).catch(() => {});
+        runInBackground(this.notifyOrderUser(result, status), 'customer push');
         // Real-time event to the order owner
         if (result.user_id) {
             sseService.sendToUser(result.user_id, 'order_status', {
@@ -135,8 +137,11 @@ class AdminService {
         return await couponRepository.find({});
     }
     async addCoupon(data) {
-        data.code = data.code.toUpperCase();
-        return await couponRepository.create(data);
+        return await couponRepository.create({
+            ...data,
+            id: newId('Coupon_'),
+            code: data.code.toUpperCase(),
+        });
     }
     async deleteCoupon(id) {
         return await couponRepository.delete({ id });

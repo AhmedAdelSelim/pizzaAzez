@@ -109,7 +109,9 @@ test.describe('server-sent events', () => {
             });
 
             const event = await waitFor(() =>
-                adminStream.events.find((e) => e.event === 'order_updated')
+                adminStream.events.find(
+                    (e) => e.event === 'order_updated' && e.data?.orderId === order.id
+                )
             );
             expect(event).toBeTruthy();
             expect(event.data.status).toBe('preparing');

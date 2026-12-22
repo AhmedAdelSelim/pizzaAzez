@@ -12,6 +12,8 @@ const sseService = require('./sseService');
 const { ORDER_STATUS, isCancellable } = require('../constants/orderStatus');
 const { hash: hashPassword, verify: verifyPassword } = require('../utils/password');
 const { sanitizeUser } = require('../utils/sanitizeUser');
+const { runInBackground } = require('../utils/background');
+const { pickFields, REGISTER_FIELDS, PROFILE_FIELDS } = require('../utils/userFields');
 const { validateUsername } = require('../utils/username');
 
 /**
@@ -34,6 +36,7 @@ async function isUsernameTaken(username) {
     return (data || []).length > 0;
 }
 const { attachCustomerName } = require('../utils/customerName');
+const { newId } = require('../utils/newId');
 
 class AuthService {
     async login(phone, password) {
@@ -83,9 +86,9 @@ class AuthService {
         }
 
         const savedUser = await userRepository.create({
-            ...userData,
+            ...pickFields(userData, REGISTER_FIELDS),
             username: username.value,
-            id: 'user_' + Date.now(),
+            id: newId('user_'),
             password: await hashPassword(userData.password),
         });
 
@@ -159,7 +162,7 @@ class OrderService {
         result.payment_method = paymentMethod;
 
         // Push notification to admins
-        this.notifyAdmins(result).catch(err => console.error('Notification error:', err));
+        runInBackground(this.notifyAdmins(result), 'admin push');
 
         // Real-time event to all connected admins — send the full order so the
         // admin screen can prepend it without a refetch.
@@ -222,7 +225,7 @@ class ReviewService {
         const existing = await reviewRepository.findOne({ menu_item_id: menuItemId, user_id: userId });
         if (existing) throw new Error('لقد قمت بتقييم هذا الصنف مسبقاً');
         const review = await reviewRepository.create({
-            id: 'REV_' + Date.now(),
+            id: newId('REV_'),
             menu_item_id: menuItemId,
             user_id: userId,
             user_name: userName,
@@ -248,18 +251,9 @@ class ProfileService {
     }
 
     async updateProfile(userId, updates) {
-        const safeUpdates = { ...updates };
-
-        // Never let a client promote itself or hand over an unhashed password.
-        delete safeUpdates.id;
-        delete safeUpdates.role;
-        // Changing a username needs the same format and uniqueness checks that
-        // registration runs, so it is not editable through this endpoint.
-        delete safeUpdates.username;
-        delete safeUpdates.vip_status;
-        delete safeUpdates.vip_expires_at;
-        delete safeUpdates.stories_used;
-        delete safeUpdates.bonus_story_credits;
+        // Allow-list: role, phone, points, VIP state and username are not the
+        // client's to set.
+        const safeUpdates = pickFields(updates, PROFILE_FIELDS);
 
         if (safeUpdates.password) {
             safeUpdates.password = await hashPassword(safeUpdates.password);
@@ -293,7 +287,7 @@ class MiscService {
 
     async createStory({ image, title, bg_colors, owner, owner_image, user_id }) {
         return await storyRepository.create({
-            id: 'Story_' + Date.now(),
+            id: newId('Story_'),
             image: image || null,
             title: title || null,
             bg_colors: bg_colors || null,
