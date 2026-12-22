@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import PageHeader from '@/components/PageHeader';
 import SearchBar from '@/components/SearchBar';
 import LoadError from '@/components/LoadError';
 import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
+import { useSSE } from '@/context/SSEContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
@@ -14,6 +15,7 @@ import { cx, storyCount } from '@/lib/utils';
 
 export default function AdminUsersPage() {
     const { token } = useAuth();
+    const sse = useSSE();
     const { alert, choose, confirm, toast } = useUI();
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -27,6 +29,13 @@ export default function AdminUsersPage() {
         enabled: Boolean(token),
         initialData: [],
     });
+
+    // VIP badges follow requests and decisions made anywhere, live.
+    useEffect(() => {
+        if (!sse) return;
+        const offs = ['vip_request', 'vip_updated', 'resync'].map((e) => sse.on(e, loadUsers));
+        return () => offs.forEach((off) => off());
+    }, [sse, loadUsers]);
 
     const filteredUsers = useMemo(() => {
         if (!searchQuery) return users;

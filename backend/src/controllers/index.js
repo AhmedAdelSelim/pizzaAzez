@@ -155,7 +155,8 @@ const miscController = {
                 // Subscription lapsed — drop the badge so the rest of the app
                 // stops treating them as VIP, then refuse the post.
                 if (!quota.vipActive) {
-                    await userRepository.update({ id: user.id }, { vip_status: 'none' });
+                    const lapsed = await userRepository.update({ id: user.id }, { vip_status: 'none' });
+                    require('../services/vipService').announceVip(lapsed, 'vip');
                     return reply.status(403).send({
                         message: 'انتهى اشتراكك الشهري في VIP. يرجى التجديد للاستمرار في نشر القصص.',
                         code: 'VIP_EXPIRED',

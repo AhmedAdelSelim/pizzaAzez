@@ -66,10 +66,15 @@ export default function AdminDashboardPage() {
         const unsubNew = sse.on('new_order', loadStats);
         const unsubUpdated = sse.on('order_updated', loadStats);
         const unsubResync = sse.on('resync', loadStats);
+        // The pending-VIP counter too.
+        const unsubVipRequest = sse.on('vip_request', loadStats);
+        const unsubVipUpdated = sse.on('vip_updated', loadStats);
         return () => {
             unsubNew();
             unsubUpdated();
             unsubResync();
+            unsubVipRequest();
+            unsubVipUpdated();
         };
     }, [sse, loadStats]);
 

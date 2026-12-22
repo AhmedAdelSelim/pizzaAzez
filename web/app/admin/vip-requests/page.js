@@ -1,17 +1,19 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import Icon from '@/components/Icon';
 import PageHeader from '@/components/PageHeader';
 import LoadError from '@/components/LoadError';
 import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
+import { useSSE } from '@/context/SSEContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
 
 export default function AdminVipRequestsPage() {
     const { token } = useAuth();
+    const sse = useSSE();
     const { alert, toast } = useUI();
 
     const fetchRequests = useCallback(
@@ -27,6 +29,23 @@ export default function AdminVipRequestsPage() {
         enabled: Boolean(token),
         initialData: [],
     });
+
+    // Live: a new request appears as soon as it is sent, and one another admin
+    // has just handled disappears.
+    useEffect(() => {
+        if (!sse) return;
+        const offRequest = sse.on('vip_request', (data) => {
+            toast(`👑 طلب VIP جديد${data?.name ? ` من ${data.name}` : ''}`, 'info');
+            loadRequests();
+        });
+        const offUpdated = sse.on('vip_updated', loadRequests);
+        const offResync = sse.on('resync', loadRequests);
+        return () => {
+            offRequest();
+            offUpdated();
+            offResync();
+        };
+    }, [sse, loadRequests, toast]);
 
     const handleAction = async (userId, status) => {
         try {

@@ -7,6 +7,7 @@ import Logo from './Logo';
 import NetworkGuard from './NetworkGuard';
 import NewOrderAlarm from './admin/NewOrderAlarm';
 import OrderStatusNotifier from './OrderStatusNotifier';
+import VipStatusNotifier from './VipStatusNotifier';
 import { useAuth } from '@/context/AuthContext';
 
 /** Routes reachable without a session. */
@@ -67,6 +68,7 @@ export default function AppShell({ children }) {
                 {/* In the page flow rather than fixed, so it never covers a control. */}
                 {user?.role === 'admin' && <NewOrderAlarm />}
                 {token && user?.role !== 'admin' && <OrderStatusNotifier />}
+                {token && user?.role !== 'admin' && <VipStatusNotifier />}
                 <div className={showTabs ? 'flex flex-1 flex-col pb-tabbar' : 'flex flex-1 flex-col'}>
                     {children}
                 </div>
