@@ -16,7 +16,7 @@ import { useSSE } from '@/context/SSEContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
-import { cx, egp } from '@/lib/utils';
+import { cx, egp, newestFirst } from '@/lib/utils';
 
 const STATUS_CONFIG = {
     pending: { color: '#9E9E9E', label: 'تم الاستلام', icon: 'receipt-outline' },
@@ -37,8 +37,7 @@ export default function OrdersPage() {
     const { alert, confirm, toast } = useUI();
 
     const fetchOrders = useCallback(async () => {
-        const data = await api.getOrders(token);
-        return [...data].sort((a, b) => new Date(b.date) - new Date(a.date));
+        return newestFirst(await api.getOrders(token));
     }, [token]);
 
     const {

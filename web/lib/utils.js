@@ -83,3 +83,12 @@ export function storyCount(n) {
     const count = Number(n) || 0;
     return `${count} ${count >= 3 && count <= 10 ? 'قصص' : 'قصة'}`;
 }
+
+/**
+ * Orders, most recent first. `created_at` carries the time; orders placed
+ * before it existed only have their day (`date`) and fall back to that.
+ */
+export function newestFirst(orders) {
+    const when = (o) => Date.parse(o?.created_at || o?.date) || 0;
+    return [...(orders || [])].sort((a, b) => when(b) - when(a));
+}

@@ -14,6 +14,7 @@ const { hash: hashPassword, verify: verifyPassword } = require('../utils/passwor
 const { sanitizeUser } = require('../utils/sanitizeUser');
 const { runInBackground } = require('../utils/background');
 const { pickFields, REGISTER_FIELDS, PROFILE_FIELDS } = require('../utils/userFields');
+const { newestFirst } = require('../utils/orders');
 const { validateUsername } = require('../utils/username');
 
 /**
@@ -191,7 +192,7 @@ class OrderService {
     }
 
     async getOrders(userId) {
-        return await orderRepository.find({ user_id: userId });
+        return newestFirst(await orderRepository.find({ user_id: userId }));
     }
 
     async cancelOrder(orderId, userId) {

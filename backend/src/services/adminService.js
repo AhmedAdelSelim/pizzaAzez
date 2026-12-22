@@ -4,13 +4,14 @@ const { ORDER_STATUS, isValidStatus } = require('../constants/orderStatus');
 const { attachCustomerNames } = require('../utils/customerName');
 const { runInBackground } = require('../utils/background');
 const { newId } = require('../utils/newId');
+const { newestFirst } = require('../utils/orders');
 
 const MAX_REASON_LENGTH = 300;
 
 class AdminService {
     async getOrders() {
         const orders = await orderRepository.find({});
-        return await attachCustomerNames(orders);
+        return newestFirst(await attachCustomerNames(orders));
     }
 
     /**

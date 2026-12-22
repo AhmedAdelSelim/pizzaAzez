@@ -15,7 +15,7 @@ import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
 import { printOrderReceipt } from '@/lib/printReceipt';
-import { egp, searchFilter } from '@/lib/utils';
+import { egp, newestFirst, searchFilter } from '@/lib/utils';
 
 const STATUS_OPTIONS = [
     { label: 'تم الاستلام', value: 'pending', color: '#8B8FA3' },
@@ -48,11 +48,7 @@ export default function AdminOrdersPage() {
     const [submitting, setSubmitting] = useState(false);
 
     const fetchOrders = useCallback(async () => {
-        const data = await api.getAdminOrders(token);
-        return [...data].sort((a, b) => {
-            const byDate = new Date(b.date) - new Date(a.date);
-            return byDate !== 0 ? byDate : String(b.id).localeCompare(String(a.id));
-        });
+        return newestFirst(await api.getAdminOrders(token));
     }, [token]);
 
     const {

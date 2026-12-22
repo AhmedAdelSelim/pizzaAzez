@@ -217,5 +217,8 @@ appearing and the ticket prints straight away. No code change.
 - **The React Native app** ships through EAS, not Vercel.
 - **Database migrations** in `backend/migrations/` are run by hand against
   Supabase (SQL Editor or psql). 001–003 are already applied on the shared
-  project, and so are `004_enable_rls.sql`, `005_menu_item_columns.sql` and
-  `006_suggestions_user_id.sql` (22 Dec 2026).
+  project, and so are `004_enable_rls.sql`, `005_menu_item_columns.sql`,
+  `006_suggestions_user_id.sql` and `007_order_rejection_reason.sql`
+  (22 Dec 2026). `008_order_created_at.sql` gives orders a timestamp so the
+  order lists can show the newest first; run it before deploying the API that
+  sorts on it (the API falls back to the day if it is missing).
