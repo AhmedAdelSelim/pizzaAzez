@@ -120,6 +120,14 @@ export default function HomePage() {
                 {/* A slice that floats beside the greeting: decoration only. */}
                 <span aria-hidden className="relative grid size-16 shrink-0 place-items-center">
                     <span className="absolute inset-0 rounded-full bg-primary/25 blur-xl" />
+                    {/* Fresh out of the oven: steam curling up off the slice. */}
+                    {[0, 1.1, 2.2].map((delay, i) => (
+                        <span
+                            key={delay}
+                            className="absolute -top-3 h-5 w-1 rounded-full bg-white/60 blur-[1px] animate-steam"
+                            style={{ left: `${30 + i * 16}%`, animationDelay: `${delay}s` }}
+                        />
+                    ))}
                     <span className="relative text-5xl animate-bob">🍕</span>
                 </span>
             </header>

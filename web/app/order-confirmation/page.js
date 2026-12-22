@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Button from '@/components/Button';
 import Ltr from '@/components/Ltr';
 import Icon from '@/components/Icon';
-import Spinner from '@/components/Spinner';
+import PizzaLoader from '@/components/PizzaLoader';
 import { LAST_ORDER_KEY } from '@/lib/storage';
 import { egp } from '@/lib/utils';
 
@@ -34,8 +34,8 @@ export default function OrderConfirmationPage() {
 
     if (!result) {
         return (
-            <main className="grid flex-1 place-items-center text-primary">
-                <Spinner size={36} />
+            <main className="grid flex-1 place-items-center">
+                <PizzaLoader caption={false} />
             </main>
         );
     }
@@ -45,11 +45,8 @@ export default function OrderConfirmationPage() {
 
     return (
         <main className="flex flex-1 flex-col justify-center px-6 py-10">
-            <div className="mb-8 flex justify-center">
-                <span className="grid size-28 place-items-center rounded-full bg-accent animate-stamp">
-                    <Icon name="checkmark" size={60} className="text-white" />
-                </span>
-            </div>
+            <FoodShower />
+            <DeliveryScene />
 
             <div className="animate-rise">
                 <h1 className="text-center text-2xl font-extrabold text-text">تم تأكيد طلبك!</h1>
@@ -123,4 +120,88 @@ function DetailRow({ label, value, valueClass = 'text-text' }) {
 
 function Divider() {
     return <div className="h-px bg-border" />;
+}
+
+const SHOWER = ['🍕', '🍟', '🥤', '🧀', '🍅', '🎉', '🌿', '🍕'];
+
+/** One shower of food falling past the screen, then gone. */
+function FoodShower() {
+    // Random once per visit: positions are decided in the state initialiser,
+    // not during render.
+    const [pieces] = useState(() =>
+        Array.from({ length: 22 }, (_, i) => ({
+            emoji: SHOWER[i % SHOWER.length],
+            left: Math.random() * 100,
+            delay: Math.random() * 0.9,
+            time: 2.2 + Math.random() * 1.4,
+            size: 18 + Math.random() * 16,
+            spin: (Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360),
+            sway: (Math.random() - 0.5) * 80,
+        }))
+    );
+    return (
+        <div aria-hidden className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+            {pieces.map((p, i) => (
+                <span
+                    key={i}
+                    className="absolute -top-12 animate-food-fall"
+                    style={{
+                        left: `${p.left}%`,
+                        fontSize: p.size,
+                        animationDelay: `${p.delay}s`,
+                        animationDuration: `${p.time}s`,
+                        '--spin': `${p.spin}deg`,
+                        '--sway': `${p.sway}px`,
+                    }}
+                >
+                    {p.emoji}
+                </span>
+            ))}
+        </div>
+    );
+}
+
+/** The order on its way: a scooter riding a moving road, with a ✓ stamped on. */
+function DeliveryScene() {
+    return (
+        <div aria-hidden className="relative mx-auto mb-8 h-36 w-full max-w-sm overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(120%_100%_at_50%_0%,rgba(232,93,44,0.25),#232946_70%)] shadow-lg-soft">
+            {/* Skyline of little houses drifting slowly behind. */}
+            <div className="absolute inset-x-0 bottom-9 flex w-[200%] gap-6 text-2xl opacity-40 animate-road-slow">
+                {Array.from({ length: 2 }, (_, k) => (
+                    <span key={k} className="flex w-1/2 justify-around">
+                        <span>🏠</span><span>🌳</span><span>🏢</span><span>🏡</span><span>🌴</span><span>🏬</span>
+                    </span>
+                ))}
+            </div>
+
+            {/* Road with lane dashes rushing past. */}
+            <div className="absolute inset-x-0 bottom-0 h-9 bg-[#1b1f36]">
+                <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 animate-road bg-[linear-gradient(to_left,#F4A442_0_18px,transparent_18px_36px)]" />
+            </div>
+
+            {/* Speed lines trailing the scooter. */}
+            <div className="absolute bottom-12 left-[58%] flex flex-col gap-2">
+                {[28, 40, 22].map((w, i) => (
+                    <span
+                        key={i}
+                        className="h-0.5 rounded-full bg-white/50 animate-speed-line"
+                        style={{ width: w, animationDelay: `${i * 0.15}s` }}
+                    />
+                ))}
+            </div>
+
+            {/* The rider, bouncing over the road. */}
+            <div className="absolute bottom-6 left-1/2 animate-ride-in">
+                <div className="relative animate-ride-bump text-6xl drop-shadow-[0_8px_10px_rgba(0,0,0,0.5)]">
+                    🛵
+                    <span className="absolute -top-3 right-1 text-2xl">🍕</span>
+                </div>
+            </div>
+
+            {/* Confirmation stamp. */}
+            <span className="absolute end-4 top-4 grid size-12 place-items-center rounded-full bg-accent shadow-[0_0_0_5px_rgba(0,201,167,0.2)] animate-stamp" style={{ animationDelay: '0.6s' }}>
+                <Icon name="checkmark" size={28} className="text-white" />
+            </span>
+        </div>
+    );
 }

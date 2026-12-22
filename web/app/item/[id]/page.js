@@ -13,6 +13,7 @@ import { useMenu } from '@/context/MenuContext';
 import { useUI } from '@/context/UIContext';
 import { pushRecentlyViewed } from '@/hooks/useFavorites';
 import api from '@/lib/api';
+import { flyToCart } from '@/lib/flyToCart';
 import { foodImage } from '@/lib/imageUrl';
 import { cx, egp, itemEmoji } from '@/lib/utils';
 
@@ -130,8 +131,11 @@ export default function FoodDetailPage() {
             prev.includes(extra) ? prev.filter((e) => e !== extra) : [...prev, extra]
         );
 
-    const handleAddToCart = () => {
+    const handleAddToCart = (e) => {
         if (needsSize && !selectedSize) return;
+
+        const photo = document.querySelector('[data-item-hero]');
+        flyToCart(e?.currentTarget, { image: photo?.currentSrc, emoji: itemEmoji(item) });
 
         addItem({
             ...item,
@@ -187,6 +191,7 @@ export default function FoodDetailPage() {
                     <img
                         src={foodImage(item.image, { width: 800, ratio: '16:9' })}
                         alt={item.name}
+                        data-item-hero
                         className="size-full object-cover animate-hero-zoom"
                     />
                 ) : (

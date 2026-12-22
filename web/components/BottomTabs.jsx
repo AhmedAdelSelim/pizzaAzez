@@ -44,6 +44,7 @@ export default function BottomTabs() {
                                 )}
                             />
                             <span
+                                data-cart-target={tab.href === '/cart' ? '' : undefined}
                                 className={cx(
                                     'relative grid h-8 w-14 place-items-center rounded-full transition-all duration-300',
                                     active && 'bg-primary/15 -translate-y-0.5'

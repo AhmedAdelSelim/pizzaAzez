@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import Icon from './Icon';
 import { useFavorites } from '@/hooks/useFavorites';
+import { flyToCart } from '@/lib/flyToCart';
 import { foodImage } from '@/lib/imageUrl';
 import { cx, egp, itemEmoji } from '@/lib/utils';
 
@@ -91,6 +92,15 @@ export default function FoodCard({ item, onAddToCart }) {
                             e.currentTarget.classList.remove('animate-pop');
                             void e.currentTarget.offsetWidth;
                             e.currentTarget.classList.add('animate-pop');
+                            // Sized items open the item page instead; only fly
+                            // when this tap really puts something in the cart.
+                            if (!item.sizes?.length) {
+                                const photo = e.currentTarget.closest('article')?.querySelector('img');
+                                flyToCart(photo || e.currentTarget, {
+                                    image: photo?.currentSrc,
+                                    emoji: itemEmoji(item),
+                                });
+                            }
                             onAddToCart?.(item);
                         }}
                         className={cx(
