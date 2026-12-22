@@ -52,10 +52,19 @@ export default function OrdersPage() {
         initialData: [],
     });
 
-    // Auto-refresh every 30s as a fallback
+    // Auto-refresh every 30s as a fallback, and straight away whenever the
+    // page is shown again: phones pause timers and live updates while the
+    // screen is locked or the tab is in the background.
     useEffect(() => {
         const interval = setInterval(reloadOrders, 30000);
-        return () => clearInterval(interval);
+        const onVisible = () => document.visibilityState === 'visible' && reloadOrders();
+        document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('online', onVisible);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', onVisible);
+            window.removeEventListener('online', onVisible);
+        };
     }, [reloadOrders]);
 
     // Real-time order status updates

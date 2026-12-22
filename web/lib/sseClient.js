@@ -13,6 +13,11 @@ export function setSseUnauthorizedHandler(handler) {
     onUnauthorized = handler;
 }
 
+/** The server's heartbeat interval (see /api/events). */
+const HEARTBEAT = 25_000;
+/** Silence after which a connection is treated as dead: two missed heartbeats. */
+const STALE_AFTER = HEARTBEAT * 2 + 10_000;
+
 class SSEClient {
     constructor() {
         this.listeners = {};   // event name -> handler[]
@@ -21,12 +26,57 @@ class SSEClient {
         this.reconnectTimer = null;
         this.connected = false;
         this.hasConnected = false;
+        this.lastActivity = 0;
+        this.stale = false;
+        this.watchdog = null;
+    }
+
+    /*
+     * Dead-connection watchdog.
+     *
+     * The server writes a heartbeat every 25s. A phone that locks its screen or
+     * a browser that freezes a background tab can leave the socket dead without
+     * ever closing it: reader.read() just never returns, nothing reconnects, and
+     * every update after that is silently lost. So when nothing at all has
+     * arrived for STALE_AFTER, or the page is shown again after a quiet spell,
+     * drop the connection and open a fresh one. Reconnecting emits 'resync',
+     * which makes every screen refetch what it missed.
+     */
+    _startWatchdog() {
+        if (this.watchdog || typeof window === 'undefined') return;
+        const check = (graceMs) => {
+            if (!this.token || !this.controller) return;
+            if (Date.now() - this.lastActivity > graceMs) this._restart();
+        };
+        this.watchdog = setInterval(() => check(STALE_AFTER), 10_000);
+        this._onVisible = () => {
+            if (document.visibilityState === 'visible') check(HEARTBEAT + 5_000);
+        };
+        document.addEventListener('visibilitychange', this._onVisible);
+        window.addEventListener('online', this._onVisible);
+    }
+
+    _stopWatchdog() {
+        clearInterval(this.watchdog);
+        this.watchdog = null;
+        if (this._onVisible) {
+            document.removeEventListener('visibilitychange', this._onVisible);
+            window.removeEventListener('online', this._onVisible);
+            this._onVisible = null;
+        }
+    }
+
+    /** Abandon a connection that has gone quiet and reconnect at once. */
+    _restart() {
+        this.stale = true;
+        this.controller?.abort();
     }
 
     /** Connect (or reconnect) using the provided JWT token. */
     connect(token) {
         this.token = token;
         this._clearReconnect();
+        this._startWatchdog();
         this._openConnection();
     }
 
@@ -34,6 +84,7 @@ class SSEClient {
     disconnect() {
         this.token = null;
         this.hasConnected = false;
+        this._stopWatchdog();
         this._clearReconnect();
         if (this.controller) {
             this.controller.abort();
@@ -64,6 +115,8 @@ class SSEClient {
 
         const controller = new AbortController();
         this.controller = controller;
+        this.stale = false;
+        this.lastActivity = Date.now();
         let endedCleanly = false;
 
         try {
@@ -100,6 +153,8 @@ class SSEClient {
                     endedCleanly = true;
                     break;
                 }
+                // Heartbeats count: they are how a live connection proves it.
+                this.lastActivity = Date.now();
                 buffer += value;
 
                 // SSE messages are separated by double newlines
@@ -147,8 +202,12 @@ class SSEClient {
         }
 
         this.connected = false;
-        this.controller = null;
-        if (this.token && !controller.signal.aborted) this._scheduleReconnect(endedCleanly ? 500 : 5000);
+        if (this.controller === controller) this.controller = null;
+        // Aborted by the watchdog: reconnect straight away. Aborted by
+        // disconnect(): token is gone, so nothing reconnects.
+        if (this.token && (this.stale || !controller.signal.aborted)) {
+            this._scheduleReconnect(this.stale ? 0 : endedCleanly ? 500 : 5000);
+        }
     }
 
     // A clean end is routine: on Vercel the server closes every stream before the
