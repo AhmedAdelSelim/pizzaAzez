@@ -75,6 +75,8 @@ export default function ProfilePage() {
 
     const isVip = user?.vip_status === 'vip';
     const loyaltyTier = loyaltyPoints !== null ? getLoyaltyTier(loyaltyPoints) : null;
+    // First letter of the name, skipping punctuation such as a leading "_".
+    const initial = user?.name?.match(/\p{L}/u)?.[0]?.toUpperCase() || '؟';
     const referralCode = user?.phone ? `AZEZ${user.phone.slice(-4)}` : null;
 
     const handleShareReferral = async () => {
@@ -116,40 +118,48 @@ export default function ProfilePage() {
 
     return (
         <main className="flex flex-1 flex-col">
-            <header className="px-6 pb-4 pt-8">
-                <h1 className="text-2xl font-bold text-text">حسابي</h1>
+            <header className="rise-in px-6 pb-4 pt-8">
+                <h1 className="text-2xl font-extrabold text-text">حسابي</h1>
             </header>
 
             <div className="flex flex-col gap-4 px-6 pb-6">
                 {/* User card */}
                 <section
                     className={cx(
-                        'flex items-center gap-4 rounded-2xl p-5',
-                        isVip ? 'border border-star/40' : 'border border-border'
+                        'rise-in relative flex items-center gap-4 overflow-hidden rounded-3xl p-5 shadow-lg-soft',
+                        isVip ? 'border border-star/40' : 'az-gradient-border'
                     )}
-                    style={{
-                        background: isVip
-                            ? 'linear-gradient(135deg, #2D2000, #1A1A2E)'
-                            : 'var(--color-surface)',
-                    }}
+                    style={isVip ? { background: 'linear-gradient(135deg, #2D2000, #1A1A2E)' } : undefined}
                 >
+                    <span aria-hidden className="pointer-events-none absolute -end-12 -top-12 size-40 rounded-full bg-primary/20 blur-3xl" />
+                    {/* Spinning gradient halo around the avatar. */}
+                    <span className="relative grid size-[5.25rem] shrink-0 place-items-center">
+                        <span
+                            aria-hidden
+                            className="absolute inset-0 animate-[spin_6s_linear_infinite] rounded-full"
+                            style={{
+                                background: isVip
+                                    ? 'conic-gradient(#FFD700, #FFB95E, #FFF3B0, #FFD700)'
+                                    : 'conic-gradient(#E85D2C, #F4A442, #7B2FBE, #E85D2C)',
+                            }}
+                        />
                     <span
                         className={cx(
-                            'grid size-18 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-light',
-                            isVip && 'ring-2 ring-star'
+                            'relative grid size-18 shrink-0 place-items-center overflow-hidden rounded-full bg-surface-light ring-[3px] ring-surface'
                         )}
                     >
                         {user?.image ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={user.image} alt="" className="size-full object-cover" />
                         ) : (
-                            <span className="text-2xl font-bold text-primary">
-                                {user?.name?.charAt(0)?.toUpperCase() || '؟'}
+                            <span className="text-gradient-warm text-3xl font-extrabold">
+                                {initial}
                             </span>
                         )}
                     </span>
+                    </span>
 
-                    <div className="min-w-0 flex-1">
+                    <div className="relative min-w-0 flex-1">
                         <p className="truncate text-lg font-bold text-text">
                             {user?.name || 'المستخدم'}
                         </p>
@@ -187,10 +197,14 @@ export default function ProfilePage() {
                 )}
                 {loyaltyTier && (
                     <section
-                        className="flex items-center justify-between rounded-2xl p-5"
-                        style={{ background: 'linear-gradient(to left, #3D2800, #1A1A2E)' }}
+                        className="rise-in relative flex items-center justify-between overflow-hidden rounded-3xl border border-white/10 p-5 shadow-lg-soft"
+                        style={{
+                            '--d': '80ms',
+                            background: `radial-gradient(120% 140% at 100% 0%, ${loyaltyTier.color}40, transparent 55%), linear-gradient(to left, #3D2800, #1A1A2E)`,
+                        }}
                     >
-                        <div>
+                        <span aria-hidden className="az-sheen" />
+                        <div className="relative min-w-0 flex-1">
                             <div className="mb-1 flex items-center gap-2">
                                 <span className="text-lg">{loyaltyTier.icon}</span>
                                 <span className="text-sm font-bold" style={{ color: loyaltyTier.color }}>
@@ -199,19 +213,32 @@ export default function ProfilePage() {
                             </div>
                             <p className="text-2xl font-extrabold text-text">{loyaltyPoints} نقطة</p>
                             {loyaltyTier.next && (
-                                <p className="text-[11px] text-muted">
-                                    {loyaltyTier.needed} نقطة للمستوى التالي
-                                </p>
+                                <>
+                                    {/* Progress toward the next tier. */}
+                                    <div className="my-2 h-2 w-full max-w-56 overflow-hidden rounded-full bg-black/30">
+                                        <div
+                                            className="h-full rounded-full transition-[width] duration-1000"
+                                            style={{
+                                                width: `${Math.max(4, Math.min(100, (loyaltyPoints / loyaltyTier.next) * 100))}%`,
+                                                background: `linear-gradient(to left, ${loyaltyTier.color}, #F4A442)`,
+                                                boxShadow: `0 0 10px ${loyaltyTier.color}`,
+                                            }}
+                                        />
+                                    </div>
+                                    <p className="text-[11px] text-muted">
+                                        {loyaltyTier.needed} نقطة للمستوى التالي
+                                    </p>
+                                </>
                             )}
                             <p className="text-[11px] text-muted">100 نقطة = خصم 10 ج.م</p>
                         </div>
-                        <span className="text-5xl">{loyaltyTier.icon}</span>
+                        <span className="relative text-6xl drop-shadow-[0_10px_20px_rgba(0,0,0,0.45)] animate-float">{loyaltyTier.icon}</span>
                     </section>
                 )}
 
                 {/* Referral */}
                 {referralCode && (
-                    <section className="rounded-2xl border border-border bg-surface p-5">
+                    <section className="az-gradient-border rise-in rounded-3xl p-5" style={{ '--d': '160ms' }}>
                         <div className="mb-1 flex items-center gap-2">
                             <Icon name="people-outline" size={20} className="text-accent" />
                             <h2 className="text-base font-bold text-text">كود الإحالة</h2>
@@ -245,7 +272,7 @@ export default function ProfilePage() {
                             <button
                                 type="button"
                                 onClick={handleShareReferral}
-                                className="flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white transition hover:bg-primary-dark"
+                                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-primary to-primary-dark px-4 py-2.5 text-sm font-bold text-white glow-primary transition hover:brightness-110 active:scale-95"
                             >
                                 <Icon name="share-social-outline" size={18} />
                                 شارك
@@ -255,7 +282,7 @@ export default function ProfilePage() {
                 )}
 
                 {/* Menu */}
-                <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+                <section className="az-gradient-border rise-in overflow-hidden rounded-3xl" style={{ '--d': '240ms' }}>
                     {user?.role === 'admin' && (
                         <Link
                             href="/admin"
@@ -271,18 +298,18 @@ export default function ProfilePage() {
 
                     {MENU_ITEMS.map((item, index) => {
                         const rowClass = cx(
-                            'flex w-full items-center gap-3 p-4 text-right transition hover:bg-surface-light',
+                            'group flex w-full items-center gap-3 p-4 text-right transition hover:bg-surface-light',
                             index < MENU_ITEMS.length - 1 && 'border-b border-border'
                         );
                         const body = (
                             <>
-                                <span className="grid size-10 place-items-center rounded-xl bg-background-light">
-                                    <Icon name={item.icon} size={20} className="text-primary" />
+                                <span className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary/25 to-secondary/10 transition group-hover:scale-110 group-hover:-rotate-6">
+                                    <Icon name={item.icon} size={20} className="text-primary-light" />
                                 </span>
                                 <span className="flex-1 text-sm font-medium text-text">
                                     {item.label}
                                 </span>
-                                <Icon name="chevron-back" size={18} className="text-muted" />
+                                <Icon name="chevron-back" size={18} className="text-muted transition group-hover:-translate-x-1 group-hover:text-primary" />
                             </>
                         );
 

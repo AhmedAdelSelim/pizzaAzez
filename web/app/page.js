@@ -95,27 +95,38 @@ export default function HomePage() {
     const flashDeal = Array.isArray(flashDeals) ? flashDeals[0] : null;
     const flashCountdown = useCountdown(flashDeal?.expires_at);
 
+    // Restarts whenever the slide changes, including from a dot tap, so the
+    // dot's fill animation and the actual switch always finish together.
     useEffect(() => {
-        const timer = setInterval(
+        const timer = setTimeout(
             () => setCurrentBanner((prev) => (prev + 1) % BANNERS.length),
             3500
         );
-        return () => clearInterval(timer);
-    }, []);
+        return () => clearTimeout(timer);
+    }, [currentBanner]);
 
     const banner = BANNERS[currentBanner];
 
     return (
         <main className="flex flex-1 flex-col">
-            <header className="px-6 pb-4 pt-8">
-                <h1 className="text-2xl font-bold text-text">
-                    {greeting}، {user?.name?.split(' ')[0] || 'ضيفنا'} 👋
-                </h1>
-                <p className="mt-0.5 text-sm text-muted">شو تشتهي اليوم؟</p>
+            <header className="rise-in flex items-center gap-4 px-6 pb-5 pt-8">
+                <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-muted">{greeting} 👋</p>
+                    <h1 className="truncate text-[1.7rem] leading-tight font-extrabold">
+                        <span className="text-gradient-warm">{user?.name?.split(' ')[0] || 'ضيفنا'}</span>
+                    </h1>
+                    <p className="mt-1 text-sm text-text-secondary/80">شو تشتهي اليوم؟</p>
+                </div>
+                {/* A slice that floats beside the greeting: decoration only. */}
+                <span aria-hidden className="relative grid size-16 shrink-0 place-items-center">
+                    <span className="absolute inset-0 rounded-full bg-primary/25 blur-xl" />
+                    <span className="relative text-5xl animate-bob">🍕</span>
+                </span>
             </header>
 
             <form
-                className="mb-4 px-6"
+                className="rise-in mb-5 px-6"
+                style={{ '--d': '80ms' }}
                 onSubmit={(e) => {
                     e.preventDefault();
                     router.push(
@@ -125,8 +136,8 @@ export default function HomePage() {
                     );
                 }}
             >
-                <div className="flex items-center gap-2.5 rounded-2xl border border-border bg-surface px-4 py-3">
-                    <Icon name="search-outline" size={20} className="text-muted" />
+                <div className="az-glass flex items-center gap-2.5 rounded-2xl border border-white/10 px-4 py-3.5 shadow-lg-soft transition focus-within:border-primary/70 focus-within:shadow-[0_0_0_4px_rgba(232,93,44,0.15)]">
+                    <Icon name="search-outline" size={20} className="text-primary" />
                     <input
                         type="search"
                         className="min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
@@ -149,9 +160,10 @@ export default function HomePage() {
             {flashDeal && flashCountdown && flashCountdown !== 'انتهى العرض' && (
                 <Link
                     href="/menu"
-                    className="mx-6 mb-4 flex items-center gap-3 overflow-hidden rounded-2xl px-6 py-3.5 shadow-md-soft"
+                    className="relative mx-6 mb-4 flex items-center gap-3 overflow-hidden rounded-2xl px-6 py-3.5 shadow-[0_10px_30px_rgba(123,31,162,0.35)]"
                     style={{ background: 'linear-gradient(to left, #7B1FA2, #4A148C)' }}
                 >
+                    <span aria-hidden className="az-sheen" />
                     <div className="min-w-0 flex-1">
                         <p className="mb-0.5 text-[10px] font-semibold text-white/70">⚡ عرض خاص</p>
                         <p className="mb-1 truncate text-sm font-extrabold text-white">
@@ -174,9 +186,12 @@ export default function HomePage() {
 
             <div className="mx-6 mb-6">
                 <div
-                    className="relative h-40 overflow-hidden rounded-3xl"
+                    className="relative h-40 overflow-hidden rounded-3xl shadow-[0_14px_34px_rgba(0,0,0,0.35)] transition-[background] duration-700"
                     style={{ background: banner.gradient }}
                 >
+                    {/* Soft highlight and a passing sheen give the flat gradient depth. */}
+                    <span aria-hidden className="pointer-events-none absolute -start-10 -top-16 size-52 rounded-full bg-white/15 blur-2xl" />
+                    <span aria-hidden className="az-sheen" />
                     <div key={banner.id} className="relative z-10 flex h-full flex-col justify-center p-6 animate-fade-slide">
                         <p className="mb-1 text-xs font-medium text-white/80">{banner.subtitle}</p>
                         <h2 className="mb-3.5 text-2xl font-extrabold text-white">{banner.title}</h2>
@@ -188,8 +203,12 @@ export default function HomePage() {
                             <Icon name="arrow-back" size={15} />
                         </Link>
                     </div>
-                    <span className="pointer-events-none absolute -bottom-2.5 -end-2.5 text-[120px] leading-none opacity-20">
-                        {banner.emoji}
+                    <span
+                        key={`emoji-${banner.id}`}
+                        aria-hidden
+                        className="pointer-events-none absolute -bottom-3 end-2 text-[110px] leading-none opacity-90 drop-shadow-[0_10px_20px_rgba(0,0,0,0.35)] animate-stamp"
+                    >
+                        <span className="inline-block animate-bob">{banner.emoji}</span>
                     </span>
                 </div>
 
@@ -201,19 +220,34 @@ export default function HomePage() {
                             aria-label={`الإعلان ${i + 1}`}
                             onClick={() => setCurrentBanner(i)}
                             className={cx(
-                                'h-1.5 rounded-sm transition-all',
-                                i === currentBanner ? 'w-4.5 bg-primary' : 'w-1.5 bg-border'
+                                'relative h-1.5 overflow-hidden rounded-full transition-all duration-300',
+                                i === currentBanner ? 'w-8 bg-border' : 'w-1.5 bg-border hover:bg-muted'
                             )}
-                        />
+                        >
+                            {/* The active dot fills up as the slide's time runs out. */}
+                            {i === currentBanner && (
+                                <span
+                                    key={currentBanner}
+                                    className="absolute inset-0 rounded-full bg-gradient-to-l from-secondary to-primary animate-fill"
+                                />
+                            )}
+                        </button>
                     ))}
                 </div>
             </div>
 
             <section className="mb-6">
                 <div className="mb-4 flex items-center justify-between px-6">
-                    <h2 className="text-lg font-bold text-text">الأقسام</h2>
-                    <Link href="/menu" className="text-xs font-semibold text-primary">
+                    <h2 className="flex items-center gap-2 text-lg font-bold text-text">
+                        <span aria-hidden className="h-5 w-1 rounded-full bg-gradient-to-b from-secondary to-primary" />
+                        الأقسام
+                    </h2>
+                    <Link
+                        href="/menu"
+                        className="group flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition hover:bg-primary/20"
+                    >
                         عرض الكل
+                        <Icon name="arrow-back" size={13} className="transition group-hover:-translate-x-0.5" />
                     </Link>
                 </div>
                 <div className="no-scrollbar edge-fade-x flex gap-4 overflow-x-auto px-6 pb-1">
@@ -229,25 +263,29 @@ export default function HomePage() {
                                 <span className="h-2.5 w-12 rounded bg-surface" />
                             </span>
                         ))}
-                    {categories.map((category) => (
-                        <CategoryCard
-                            key={category.id}
-                            category={category}
-                            onClick={() => router.push(`/category/${category.id}`)}
-                        />
+                    {categories.map((category, i) => (
+                        <div key={category.id} className="rise-in" style={{ '--d': `${Math.min(i, 8) * 45}ms` }}>
+                            <CategoryCard
+                                category={category}
+                                onClick={() => router.push(`/category/${category.id}`)}
+                            />
+                        </div>
                     ))}
                 </div>
             </section>
 
             {recentlyViewed.length > 0 && (
                 <section className="mb-6">
-                    <h2 className="mb-4 px-6 text-lg font-bold text-text">👁 شاهدتها مؤخراً</h2>
+                    <h2 className="mb-4 flex items-center gap-2 px-6 text-lg font-bold text-text">
+                        <span aria-hidden className="h-5 w-1 rounded-full bg-gradient-to-b from-secondary to-primary" />
+                        شاهدتها مؤخراً 👁
+                    </h2>
                     <div className="no-scrollbar edge-fade-x flex gap-2.5 overflow-x-auto px-6 pb-1">
                         {recentlyViewed.map((item) => (
                             <Link
                                 key={item.id}
                                 href={`/item/${item.id}`}
-                                className="flex w-25 shrink-0 flex-col items-center rounded-2xl border border-border bg-surface p-3 transition hover:border-primary"
+                                className="az-gradient-border flex w-25 shrink-0 flex-col items-center rounded-2xl p-3 transition hover:-translate-y-0.5"
                             >
                                 <span className="mb-1.5 text-3xl">{itemEmoji(item)}</span>
                                 <span className="mb-1 w-full truncate text-center text-[10px] font-bold text-text">
@@ -264,9 +302,16 @@ export default function HomePage() {
 
             <section className="mb-6">
                 <div className="mb-4 flex items-center justify-between px-6">
-                    <h2 className="text-lg font-bold text-text">🌟 الأكثر طلباً</h2>
-                    <Link href="/menu" className="text-xs font-semibold text-primary">
+                    <h2 className="flex items-center gap-2 text-lg font-bold text-text">
+                        <span aria-hidden className="h-5 w-1 rounded-full bg-gradient-to-b from-secondary to-primary" />
+                        الأكثر طلباً 🌟
+                    </h2>
+                    <Link
+                        href="/menu"
+                        className="group flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition hover:bg-primary/20"
+                    >
                         عرض الكل
+                        <Icon name="arrow-back" size={13} className="transition group-hover:-translate-x-0.5" />
                     </Link>
                 </div>
                 {menuLoading ? (
@@ -275,8 +320,10 @@ export default function HomePage() {
                     <LoadError message={menuError} onRetry={fetchMenu} />
                 ) : (
                     <div className="grid grid-cols-2 gap-4 px-6 sm:grid-cols-3 lg:grid-cols-4">
-                        {popularItems.slice(0, 6).map((item) => (
-                            <FoodCard key={item.id} item={item} onAddToCart={addToCart} />
+                        {popularItems.slice(0, 6).map((item, i) => (
+                            <div key={item.id} className="rise-in h-full" style={{ '--d': `${i * 70}ms` }}>
+                                <FoodCard item={item} onAddToCart={addToCart} />
+                            </div>
                         ))}
                     </div>
                 )}

@@ -62,7 +62,8 @@ export default function AppShell({ children }) {
     return (
         <>
             <NetworkGuard />
-            <div className="app-width flex min-h-dvh flex-col bg-background">
+            {showTabs && <div aria-hidden className="az-ambient" />}
+            <div className={showTabs ? 'app-width flex min-h-dvh flex-col' : 'app-width flex min-h-dvh flex-col bg-background'}>
                 {/* In the page flow rather than fixed, so it never covers a control. */}
                 {user?.role === 'admin' && <NewOrderAlarm />}
                 {token && user?.role !== 'admin' && <OrderStatusNotifier />}

@@ -181,17 +181,17 @@ export default function FoodDetailPage() {
 
     return (
         <main className="flex flex-1 flex-col pb-28">
-            <div className="relative h-70">
+            <div className="relative h-70 overflow-hidden">
                 {item.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                         src={foodImage(item.image, { width: 800, ratio: '16:9' })}
                         alt={item.name}
-                        className="size-full object-cover"
+                        className="size-full object-cover animate-hero-zoom"
                     />
                 ) : (
-                    <div className="grid size-full place-items-center bg-surface-light text-[110px]">
-                        {itemEmoji(item)}
+                    <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_45%,rgba(232,93,44,0.35),#232946_65%)] text-[110px]">
+                        <span className="animate-float drop-shadow-[0_18px_30px_rgba(0,0,0,0.5)]">{itemEmoji(item)}</span>
                     </div>
                 )}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-30 bg-gradient-to-t from-background to-transparent" />
@@ -200,22 +200,23 @@ export default function FoodDetailPage() {
                     type="button"
                     onClick={() => router.back()}
                     aria-label="رجوع"
-                    className="absolute end-5 top-5 grid size-10 place-items-center rounded-full bg-surface/90 text-text backdrop-blur transition hover:bg-surface"
+                    className="absolute end-5 top-5 grid size-10 place-items-center rounded-full border border-white/15 bg-black/30 text-white backdrop-blur-md transition hover:bg-black/50 active:scale-90"
                 >
                     <Icon name="arrow-forward" size={22} />
                 </button>
 
                 {(item.is_special || item.isSpecial) && (
-                    <span className="absolute start-5 top-5 rounded-lg bg-primary px-3 py-1 text-xs font-bold text-white">
+                    <span className="absolute start-5 top-5 rounded-full bg-gradient-to-l from-secondary to-primary px-3 py-1 text-xs font-bold text-white shadow-[0_6px_16px_rgba(232,93,44,0.5)]">
                         🔥 عرض خاص
                     </span>
                 )}
             </div>
 
-            <div className="px-6">
+            {/* Pulled up over the photo's fade so the title sits on the image's edge. */}
+            <div className="relative -mt-8 px-6 rise-in">
                 <div className="mb-3 flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                        <h1 className="text-2xl font-extrabold text-text">{item.name}</h1>
+                        <h1 className="text-[1.7rem] leading-tight font-extrabold text-text drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)]">{item.name}</h1>
                         <div className="mt-1 flex items-center gap-1.5">
                             <Icon name="star" size={14} className="text-star" />
                             <span className="text-xs font-semibold text-star">{item.rating ?? 0}</span>
@@ -226,8 +227,11 @@ export default function FoodDetailPage() {
                             </span>
                         </div>
                     </div>
-                    <div className="shrink-0 rounded-xl bg-surface px-4 py-2 text-lg font-extrabold text-primary">
-                        {currentPrice ? egp(currentPrice) : 'اختر'}
+                    <div
+                        key={currentPrice || 'none'}
+                        className="az-gradient-border shrink-0 rounded-2xl px-4 py-2 text-lg font-extrabold shadow-lg-soft animate-stamp"
+                    >
+                        <span className="text-gradient-warm">{currentPrice ? egp(currentPrice) : 'اختر'}</span>
                     </div>
                 </div>
 
@@ -256,12 +260,20 @@ export default function FoodDetailPage() {
                                         type="button"
                                         onClick={() => setSelectedSize(sizeObj)}
                                         className={cx(
-                                            'relative rounded-xl border-[1.5px] p-3 text-center transition',
+                                            'relative rounded-xl border-[1.5px] p-3 text-center transition duration-200 active:scale-95',
                                             isSelected
-                                                ? 'border-primary bg-primary/10'
-                                                : 'border-border bg-surface hover:border-primary/50'
+                                                ? 'border-primary bg-primary/15 shadow-[0_0_0_4px_rgba(232,93,44,0.12),0_8px_20px_rgba(232,93,44,0.25)]'
+                                                : 'border-border bg-surface hover:-translate-y-0.5 hover:border-primary/50'
                                         )}
                                     >
+                                        {isSelected && (
+                                            <span
+                                                aria-hidden
+                                                className="absolute -end-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-primary text-white shadow-md-soft animate-stamp"
+                                            >
+                                                <Icon name="checkmark" size={12} />
+                                            </span>
+                                        )}
                                         <p
                                             className={cx(
                                                 'text-sm font-bold',
@@ -452,7 +464,7 @@ export default function FoodDetailPage() {
                 </section>
             </div>
 
-            <div className="fixed inset-x-0 bottom-tabbar z-40 border-t border-border bg-surface/95 backdrop-blur">
+            <div className="az-glass fixed inset-x-0 bottom-tabbar z-40 border-t border-white/5">
                 <div className="app-width flex items-center gap-4 px-6 py-4">
                     {/* Before a size is picked there is no total to show, so say
                         what is missing instead of printing a placeholder dash. */}
@@ -460,7 +472,7 @@ export default function FoodDetailPage() {
                         {currentPrice ? (
                             <>
                                 <p className="text-[10px] text-muted">المجموع</p>
-                                <p className="text-lg font-extrabold text-primary">
+                                <p className="text-gradient-warm text-lg font-extrabold">
                                     {egp(currentPrice * quantity + comboTotal)}
                                 </p>
                             </>
@@ -477,6 +489,7 @@ export default function FoodDetailPage() {
                             variant={isAdded ? 'secondary' : 'primary'}
                             size="large"
                             disabled={needsSize && !selectedSize}
+                            className={!isAdded && !(needsSize && !selectedSize) ? 'animate-breathe' : undefined}
                             icon={
                                 <Icon
                                     name={isAdded ? 'checkmark-circle' : 'cart-outline'}

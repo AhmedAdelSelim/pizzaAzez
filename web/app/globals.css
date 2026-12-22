@@ -416,6 +416,123 @@ body {
   animation: az-slide-up 0.28s ease-out both;
 }
 
+/* ── Storefront polish ─────────────────────────────────────────────────────
+ * Customer pages only. Like the auth screens, everything animates transform,
+ * opacity or background-position, and the reduced-motion block below stills it. */
+
+/* Warm light pooling at the top of the page, behind the content. Fixed so it
+   stays put while the page scrolls, and pointer-events-none so it never
+   intercepts a tap. */
+.az-ambient {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 32rem;
+  pointer-events: none;
+  /* Behind all in-flow content without creating a stacking context, so page
+     modals and fixed bars keep their own z-order. Needs the app column to be
+     transparent; the body paints the base colour. */
+  z-index: -1;
+  background:
+    radial-gradient(60% 55% at 85% 0%, rgba(232, 93, 44, 0.22), transparent 70%),
+    radial-gradient(45% 45% at 10% 10%, rgba(244, 164, 66, 0.12), transparent 70%),
+    radial-gradient(40% 40% at 50% 40%, rgba(123, 47, 190, 0.08), transparent 70%);
+}
+
+/* Orange → amber text, for the few words we want to glow. */
+.text-gradient-warm {
+  background: linear-gradient(100deg, #ffb95e 0%, #ff7b4f 45%, #e85d2c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Frosted bar or chip over moving content. */
+.az-glass {
+  background: rgba(35, 41, 70, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* A diagonal sheen that sweeps across a card now and then. Put it on an
+   empty child of a `relative overflow-hidden` parent. */
+.az-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.16) 50%,
+    transparent 65%
+  );
+  animation: az-shine 6s ease-in-out infinite;
+}
+
+/* Gradient hairline border: the element's own background stays, and a
+   2-colour edge is painted underneath through a transparent border. */
+.az-gradient-border {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    linear-gradient(135deg, rgba(255, 123, 79, 0.55), rgba(58, 63, 92, 0.6) 40%, rgba(58, 63, 92, 0.6) 70%, rgba(244, 164, 66, 0.45)) border-box;
+}
+
+/* Slow push-in on a hero photo as the page opens. */
+@keyframes az-hero-zoom {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.animate-hero-zoom {
+  animation: az-hero-zoom 1.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Gentle bob for decorative emoji. */
+@keyframes az-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(6deg);
+  }
+}
+.animate-bob {
+  animation: az-bob 4s ease-in-out infinite;
+}
+
+/* Fills left-to-right over the banner's dwell time: the active dot doubles as
+   a countdown to the next slide. */
+@keyframes az-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.animate-fill {
+  animation: az-fill var(--fill-time, 3.5s) linear both;
+  transform-origin: right;
+}
+
+/* Glow that breathes under the main call to action. */
+@keyframes az-breathe {
+  0%,
+  100% {
+    box-shadow: 0 6px 18px rgba(232, 93, 44, 0.35);
+  }
+  50% {
+    box-shadow: 0 8px 28px rgba(232, 93, 44, 0.6);
+  }
+}
+.animate-breathe {
+  animation: az-breathe 2.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
