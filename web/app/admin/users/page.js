@@ -4,7 +4,8 @@ import { useCallback, useMemo, useState } from 'react';
 import Icon from '@/components/Icon';
 import PageHeader from '@/components/PageHeader';
 import SearchBar from '@/components/SearchBar';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -20,11 +21,11 @@ export default function AdminUsersPage() {
     const {
         data: users,
         loading,
+        error: loadError,
         reload: loadUsers,
     } = useApiResource(fetchUsers, {
         enabled: Boolean(token),
         initialData: [],
-        onError: (error) => alert('خطأ', error.message),
     });
 
     const filteredUsers = useMemo(() => {
@@ -110,9 +111,9 @@ export default function AdminUsersPage() {
             </div>
 
             {loading ? (
-                <div className="grid flex-1 place-items-center text-primary">
-                    <Spinner size={36} />
-                </div>
+                <PageLoading />
+            ) : loadError ? (
+                <LoadError message={loadError} onRetry={loadUsers} />
             ) : filteredUsers.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="people-outline" size={64} />

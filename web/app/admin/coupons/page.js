@@ -6,7 +6,8 @@ import Ltr from '@/components/Ltr';
 import Icon from '@/components/Icon';
 import Modal from '@/components/Modal';
 import PageHeader from '@/components/PageHeader';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -29,11 +30,11 @@ export default function AdminCouponsPage() {
     const {
         data: coupons,
         loading,
+        error: loadError,
         reload: loadCoupons,
     } = useApiResource(fetchCoupons, {
         enabled: Boolean(token),
         initialData: [],
-        onError: (error) => alert('خطأ', error.message),
     });
 
     const resetForm = () => {
@@ -105,9 +106,9 @@ export default function AdminCouponsPage() {
             />
 
             {loading ? (
-                <div className="grid flex-1 place-items-center text-primary">
-                    <Spinner size={36} />
-                </div>
+                <PageLoading />
+            ) : loadError ? (
+                <LoadError message={loadError} onRetry={loadCoupons} />
             ) : coupons.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="ticket-outline" size={64} />

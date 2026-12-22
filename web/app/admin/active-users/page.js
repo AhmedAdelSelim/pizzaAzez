@@ -3,7 +3,8 @@
 import { useCallback } from 'react';
 import Icon from '@/components/Icon';
 import PageHeader from '@/components/PageHeader';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -21,14 +22,11 @@ export default function AdminActiveUsersPage() {
     const {
         data: activeUsers,
         loading,
+        error: loadError,
         reload: loadActiveUsers,
     } = useApiResource(fetchActiveUsers, {
         enabled: Boolean(token),
         initialData: [],
-        onError: (error) => {
-            console.error('Fetch Active Users Error:', error);
-            alert('خطأ', 'فشل تحميل بيانات العملاء');
-        },
     });
 
     return (
@@ -49,9 +47,9 @@ export default function AdminActiveUsersPage() {
             />
 
             {loading ? (
-                <div className="grid flex-1 place-items-center text-primary">
-                    <Spinner size={36} />
-                </div>
+                <PageLoading />
+            ) : loadError ? (
+                <LoadError message={loadError} onRetry={loadActiveUsers} />
             ) : activeUsers.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="people-outline" size={64} />

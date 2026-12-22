@@ -5,7 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import Button from '@/components/Button';
 import Icon from '@/components/Icon';
 import ReviewItem from '@/components/ReviewItem';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useMenu } from '@/context/MenuContext';
@@ -32,6 +33,8 @@ export default function FoodDetailPage() {
 
     const [fetchedItem, setFetchedItem] = useState(null);
     const [notFound, setNotFound] = useState(false);
+    const [loadError, setLoadError] = useState(null);
+    const [attempt, setAttempt] = useState(0);
     const [selectedSize, setSelectedSize] = useState(null);
     const [selectedExtras, setSelectedExtras] = useState([]);
     const [selectedCombos, setSelectedCombos] = useState([]);
@@ -49,10 +52,25 @@ export default function FoodDetailPage() {
 
     useEffect(() => {
         if (item || menuLoading) return;
+        let cancelled = false;
         api.getMenuItem(id)
-            .then(setFetchedItem)
-            .catch(() => setNotFound(true));
-    }, [id, item, menuLoading]);
+            .then((found) => !cancelled && setFetchedItem(found))
+            .catch((error) => {
+                if (cancelled) return;
+                // Only a 404 means the item is gone; anything else is a failed
+                // load the user can retry.
+                if (error.status === 404) setNotFound(true);
+                else setLoadError(error.message);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [id, item, menuLoading, attempt]);
+
+    const retryLoad = () => {
+        setLoadError(null);
+        setAttempt((n) => n + 1);
+    };
 
     useEffect(() => {
         if (!item) return;
@@ -79,10 +97,18 @@ export default function FoodDetailPage() {
         );
     }
 
+    if (!item && loadError) {
+        return (
+            <main className="flex flex-1 flex-col">
+                <LoadError message={loadError} onRetry={retryLoad} />
+            </main>
+        );
+    }
+
     if (!item) {
         return (
-            <main className="grid flex-1 place-items-center text-primary">
-                <Spinner size={36} />
+            <main className="flex flex-1 flex-col">
+                <PageLoading />
             </main>
         );
     }

@@ -3,7 +3,8 @@
 import { useCallback } from 'react';
 import Icon from '@/components/Icon';
 import PageHeader from '@/components/PageHeader';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -27,14 +28,11 @@ export default function AdminSuggestionsPage() {
     const {
         data: suggestions,
         loading,
+        error: loadError,
         reload: loadSuggestions,
     } = useApiResource(fetchSuggestions, {
         enabled: Boolean(token),
         initialData: [],
-        onError: (error) => {
-            console.error('Fetch Suggestions Error:', error);
-            alert('خطأ', 'فشل تحميل الاقتراحات');
-        },
     });
 
     return (
@@ -55,9 +53,9 @@ export default function AdminSuggestionsPage() {
             />
 
             {loading ? (
-                <div className="grid flex-1 place-items-center text-primary">
-                    <Spinner size={36} />
-                </div>
+                <PageLoading />
+            ) : loadError ? (
+                <LoadError message={loadError} onRetry={loadSuggestions} />
             ) : suggestions.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="chatbubbles-outline" size={64} />

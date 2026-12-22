@@ -7,12 +7,14 @@ import EmptyState from '@/components/EmptyState';
 import FoodCard from '@/components/FoodCard';
 import SearchBar from '@/components/SearchBar';
 import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useMenu } from '@/context/MenuContext';
 import { useAddToCart } from '@/hooks/useAddToCart';
 
 function MenuContent() {
     const searchParams = useSearchParams();
-    const { categories, menuItems, searchItems, isLoading } = useMenu();
+    const { categories, menuItems, searchItems, isLoading, error, fetchMenu } = useMenu();
     const addToCart = useAddToCart();
 
     const [selectedCategory, setSelectedCategory] = useState(null);
@@ -31,7 +33,9 @@ function MenuContent() {
         <main className="flex flex-1 flex-col">
             <header className="px-6 pb-4 pt-8">
                 <h1 className="text-2xl font-bold text-text">القائمة</h1>
-                <p className="mt-0.5 text-sm text-muted">{filteredItems.length} صنف متوفر</p>
+                <p className="mt-0.5 text-sm text-muted">
+                    {isLoading || error ? '\u00A0' : `${filteredItems.length} صنف متوفر`}
+                </p>
             </header>
 
             <div className="mb-4 px-6">
@@ -54,9 +58,9 @@ function MenuContent() {
             </div>
 
             {isLoading ? (
-                <div className="grid flex-1 place-items-center py-20 text-primary">
-                    <Spinner size={36} />
-                </div>
+                <PageLoading />
+            ) : error ? (
+                <LoadError message={error} onRetry={fetchMenu} />
             ) : filteredItems.length === 0 ? (
                 <EmptyState
                     icon="search-outline"

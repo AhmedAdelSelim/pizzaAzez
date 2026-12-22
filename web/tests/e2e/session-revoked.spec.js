@@ -59,6 +59,11 @@ test('a deleted account is sent to login on its next visit', async ({ page }) =>
 test('a deleted account is sent to login as soon as it acts', async ({ page }) => {
     await goto(page, '/profile');
     await expect(page.getByText(customer.phone)).toBeVisible();
+    // Let the page finish loading first, or one of its own requests is the
+    // "action" that gets refused, and the click never happens.
+    // (networkidle never comes: the live stream stays open.)
+    await expect(page.getByTestId('loyalty-skeleton')).toHaveCount(0);
+    await expect(page.getByText(/\d+ نقطة/).first()).toBeVisible();
 
     await deleteTestUser(customer.user.id);
     await page.getByRole('link', { name: 'سجل الطلبات', exact: true }).click();

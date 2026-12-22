@@ -48,7 +48,10 @@ async function request(path, { method = 'GET', body, token, fallback = 'حدث �
             onUnauthorized?.();
             throw error;
         }
-        throw new Error(data?.message || fallback);
+        const error = new Error(data?.message || fallback);
+        // Lets a page tell "this does not exist" (404) from "could not load".
+        error.status = response.status;
+        throw error;
     }
     return data;
 }

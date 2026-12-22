@@ -3,7 +3,8 @@
 import { useCallback } from 'react';
 import Icon from '@/components/Icon';
 import PageHeader from '@/components/PageHeader';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
@@ -18,11 +19,11 @@ export default function AdminOrderStatsPage() {
     const {
         data: stats,
         loading,
+        error: loadError,
         reload: loadStats,
     } = useApiResource(fetchStats, {
         enabled: Boolean(token),
         initialData: [],
-        onError: (error) => alert('خطأ', error.message),
     });
 
     return (
@@ -43,9 +44,9 @@ export default function AdminOrderStatsPage() {
             />
 
             {loading ? (
-                <div className="grid flex-1 place-items-center text-primary">
-                    <Spinner size={36} />
-                </div>
+                <PageLoading />
+            ) : loadError ? (
+                <LoadError message={loadError} onRetry={loadStats} />
             ) : stats.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="bar-chart-outline" size={64} />

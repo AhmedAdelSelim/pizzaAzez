@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Icon from '@/components/Icon';
+import Button from '@/components/Button';
+import EmptyState from '@/components/EmptyState';
+import LoadError from '@/components/LoadError';
 import Spinner from '@/components/Spinner';
 import api from '@/lib/api';
 import { cx } from '@/lib/utils';
@@ -16,6 +19,8 @@ export default function StoryViewPage() {
     const [stories, setStories] = useState([]);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(null);
+    const [attempt, setAttempt] = useState(0);
     const [paused, setPaused] = useState(false);
     const holdTimer = useRef(null);
     const didHold = useRef(false);
@@ -29,12 +34,18 @@ export default function StoryViewPage() {
                 const idx = data.findIndex((s) => String(s.id) === String(id));
                 setCurrentIndex(idx >= 0 ? idx : 0);
             })
-            .catch(() => { })
+            .catch((error) => !cancelled && setLoadError(error.message))
             .finally(() => !cancelled && setLoading(false));
         return () => {
             cancelled = true;
         };
-    }, [id]);
+    }, [id, attempt]);
+
+    const retry = () => {
+        setLoadError(null);
+        setLoading(true);
+        setAttempt((n) => n + 1);
+    };
 
     const close = () => router.back();
 
@@ -84,11 +95,32 @@ export default function StoryViewPage() {
 
     const currentStory = stories[currentIndex];
 
-    if (loading || !currentStory) {
+    if (loading) {
         return (
-            <div className="grid min-h-dvh place-items-center bg-black text-white">
+            <div data-testid="page-loading" className="grid min-h-dvh place-items-center bg-black text-white">
                 <Spinner size={36} />
             </div>
+        );
+    }
+
+    // Failed, or the story is gone (expired or deleted): never leave the
+    // spinner up with no way out.
+    if (loadError || !currentStory) {
+        return (
+            <main className="flex min-h-dvh flex-col bg-background">
+                {loadError ? (
+                    <LoadError message={loadError} onRetry={retry} />
+                ) : (
+                    <EmptyState
+                        icon="images-outline"
+                        title="القصة غير متاحة"
+                        message="ربما انتهت صلاحيتها أو تم حذفها."
+                    />
+                )}
+                <div className="px-10 pb-10">
+                    <Button title="رجوع" variant="outline" onClick={close} />
+                </div>
+            </main>
         );
     }
 

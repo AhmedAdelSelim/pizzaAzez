@@ -9,23 +9,29 @@ const MenuContext = createContext(null);
 const initialState = {
     categories: [],
     menuItems: [],
+    // True only until the menu has loaded once: later refreshes (an admin
+    // saving an item) keep the current menu on screen instead of a spinner.
     isLoading: true,
+    loaded: false,
+    // Set only when there is no menu to show at all; pages show <LoadError>.
     error: null,
 };
 
 function menuReducer(state, action) {
     switch (action.type) {
         case 'SET_LOADING':
-            return { ...state, isLoading: true, error: null };
+            return state.loaded ? state : { ...state, isLoading: true, error: null };
         case 'SET_MENU':
             return {
                 ...state,
                 categories: action.payload.categories,
                 menuItems: action.payload.menuItems,
                 isLoading: false,
+                loaded: true,
+                error: null,
             };
         case 'SET_ERROR':
-            return { ...state, error: action.payload, isLoading: false };
+            return { ...state, error: state.loaded ? null : action.payload, isLoading: false };
         default:
             return state;
     }

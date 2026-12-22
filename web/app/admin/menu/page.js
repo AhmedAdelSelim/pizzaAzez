@@ -5,7 +5,8 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import PageHeader from '@/components/PageHeader';
 import SearchBar from '@/components/SearchBar';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
 import { useMenu } from '@/context/MenuContext';
 import { useUI } from '@/context/UIContext';
@@ -24,11 +25,11 @@ export default function AdminMenuPage() {
     const {
         data: menuItems,
         loading,
+        error: loadError,
         reload: loadMenu,
         setData: setMenuItems,
     } = useApiResource(fetchItems, {
         initialData: [],
-        onError: (error) => alert('خطأ', error.message),
     });
 
     const filteredItems = useMemo(
@@ -87,9 +88,9 @@ export default function AdminMenuPage() {
             </div>
 
             {loading ? (
-                <div className="grid flex-1 place-items-center text-primary">
-                    <Spinner size={36} />
-                </div>
+                <PageLoading />
+            ) : loadError ? (
+                <LoadError message={loadError} onRetry={loadMenu} />
             ) : filteredItems.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="restaurant-outline" size={64} />

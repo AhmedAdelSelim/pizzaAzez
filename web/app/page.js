@@ -8,6 +8,8 @@ import Ltr from '@/components/Ltr';
 import CraveRecommendations from '@/components/CraveRecommendations';
 import FoodCard from '@/components/FoodCard';
 import Icon from '@/components/Icon';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import StoryBar from '@/components/StoryBar';
 import { useAuth } from '@/context/AuthContext';
 import { useMenu } from '@/context/MenuContext';
@@ -79,7 +81,7 @@ function readGreeting() {
 export default function HomePage() {
     const router = useRouter();
     const { user } = useAuth();
-    const { categories, getPopularItems } = useMenu();
+    const { categories, getPopularItems, isLoading: menuLoading, error: menuError, fetchMenu } = useMenu();
     const addToCart = useAddToCart();
     const greeting = useClientSnapshot(readGreeting, 'أهلاً');
     const recentlyViewed = useRecentlyViewed();
@@ -215,6 +217,18 @@ export default function HomePage() {
                     </Link>
                 </div>
                 <div className="no-scrollbar edge-fade-x flex gap-4 overflow-x-auto px-6 pb-1">
+                    {/* Placeholders the shape of a category, so the row doesn't sit empty. */}
+                    {menuLoading &&
+                        Array.from({ length: 5 }, (_, i) => (
+                            <span
+                                key={i}
+                                data-testid="category-skeleton"
+                                className="flex w-20 shrink-0 animate-pulse flex-col items-center"
+                            >
+                                <span className="mb-2 size-16 rounded-full bg-surface" />
+                                <span className="h-2.5 w-12 rounded bg-surface" />
+                            </span>
+                        ))}
                     {categories.map((category) => (
                         <CategoryCard
                             key={category.id}
@@ -255,11 +269,17 @@ export default function HomePage() {
                         عرض الكل
                     </Link>
                 </div>
-                <div className="grid grid-cols-2 gap-4 px-6 sm:grid-cols-3 lg:grid-cols-4">
-                    {popularItems.slice(0, 6).map((item) => (
-                        <FoodCard key={item.id} item={item} onAddToCart={addToCart} />
-                    ))}
-                </div>
+                {menuLoading ? (
+                    <PageLoading className="py-12" />
+                ) : menuError ? (
+                    <LoadError message={menuError} onRetry={fetchMenu} />
+                ) : (
+                    <div className="grid grid-cols-2 gap-4 px-6 sm:grid-cols-3 lg:grid-cols-4">
+                        {popularItems.slice(0, 6).map((item) => (
+                            <FoodCard key={item.id} item={item} onAddToCart={addToCart} />
+                        ))}
+                    </div>
+                )}
             </section>
         </main>
     );

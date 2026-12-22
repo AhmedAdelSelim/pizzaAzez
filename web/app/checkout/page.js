@@ -10,6 +10,7 @@ import Spinner from '@/components/Spinner';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useUI } from '@/context/UIContext';
+import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
 import { LAST_ORDER_KEY } from '@/lib/storage';
 import { cx, egp } from '@/lib/utils';
@@ -44,7 +45,6 @@ export default function CheckoutPage() {
     const [phone, setPhone] = useState(user?.phone || '');
     const [notes, setNotes] = useState('');
     const [loading, setLoading] = useState(false);
-    const [deliveryZones, setDeliveryZones] = useState([]);
 
     // Loyalty
     const [loyaltyPoints, setLoyaltyPoints] = useState(0);
@@ -53,11 +53,12 @@ export default function CheckoutPage() {
     const [pointsDiscount, setPointsDiscount] = useState(0);
     const [birthdayDiscount, setBirthdayDiscount] = useState(0);
 
-    useEffect(() => {
-        api.getDeliveryZones()
-            .then(setDeliveryZones)
-            .catch((error) => console.error('Error fetching zones:', error));
-    }, []);
+    const {
+        data: deliveryZones,
+        loading: zonesLoading,
+        error: zonesError,
+        reload: reloadZones,
+    } = useApiResource(api.getDeliveryZones, { initialData: [] });
 
     useEffect(() => {
         if (!token) return;
@@ -147,6 +148,23 @@ export default function CheckoutPage() {
                         <Icon name="map-outline" size={20} className="text-primary" />
                         <h2 className="text-base font-bold text-text">منطقة التوصيل</h2>
                     </div>
+                    {zonesLoading && (
+                        <div data-testid="zones-loading" className="flex items-center gap-2 text-xs text-muted">
+                            <Spinner size={16} className="text-primary" />
+                            جاري تحميل مناطق التوصيل…
+                        </div>
+                    )}
+                    {zonesError && (
+                        <div
+                            data-testid="load-error"
+                            className="flex items-center justify-between gap-3 rounded-2xl border border-error/40 bg-error/10 px-4 py-3 text-xs text-error"
+                        >
+                            <span>تعذر تحميل مناطق التوصيل</span>
+                            <button type="button" onClick={reloadZones} className="font-bold underline">
+                                إعادة المحاولة
+                            </button>
+                        </div>
+                    )}
                     <div className="flex flex-wrap gap-2">
                         {deliveryZones.map((zone) => {
                             const isSelected = selectedZone?.id === zone.id;

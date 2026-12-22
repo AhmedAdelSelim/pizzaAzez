@@ -4,13 +4,14 @@ import { useParams } from 'next/navigation';
 import EmptyState from '@/components/EmptyState';
 import FoodCard from '@/components/FoodCard';
 import PageHeader from '@/components/PageHeader';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useMenu } from '@/context/MenuContext';
 import { useAddToCart } from '@/hooks/useAddToCart';
 
 export default function CategoryPage() {
     const { id } = useParams();
-    const { categories, getByCategory, isLoading } = useMenu();
+    const { categories, getByCategory, isLoading, error, fetchMenu } = useMenu();
     const addToCart = useAddToCart();
 
     const category = categories.find((c) => String(c.id) === String(id));
@@ -25,13 +26,13 @@ export default function CategoryPage() {
                         <span>{category?.name || 'القسم'}</span>
                     </span>
                 }
-                action={<span className="text-xs text-muted">{items.length} صنف</span>}
+                action={isLoading || error ? null : <span className="text-xs text-muted">{items.length} صنف</span>}
             />
 
             {isLoading ? (
-                <div className="grid flex-1 place-items-center py-20 text-primary">
-                    <Spinner size={36} />
-                </div>
+                <PageLoading />
+            ) : error ? (
+                <LoadError message={error} onRetry={fetchMenu} />
             ) : items.length === 0 ? (
                 <EmptyState
                     icon="restaurant-outline"

@@ -3,8 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * Loads a resource on mount and exposes a manual `reload` for refresh buttons
- * and post-mutation refetches.
+ * Loads a resource on mount and exposes a manual `reload` for refresh buttons,
+ * live updates and post-mutation refetches.
+ *
+ * - `loading` is true only until the first load settles. Later reloads keep the
+ *   current data on screen and set `refreshing` instead, so a live update or a
+ *   30-second poll never blanks a list the user is reading (or scrolls it).
+ * - `error` is set when nothing could be loaded at all, so a page can show
+ *   <LoadError onRetry={reload}> instead of an empty list. A failed background
+ *   refresh keeps the data already shown and only reaches `onError`.
  *
  * `fetcher` must be stable (wrap it in `useCallback`). Pass `enabled: false`
  * to hold off until a dependency such as the auth token is available.
@@ -12,6 +19,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export function useApiResource(fetcher, { enabled = true, initialData = null, onError } = {}) {
     const [data, setData] = useState(initialData);
     const [loading, setLoading] = useState(enabled);
+    const [refreshing, setRefreshing] = useState(false);
+    const [error, setError] = useState(null);
+    const loadedRef = useRef(false);
     const onErrorRef = useRef(onError);
 
     useEffect(() => {
@@ -24,9 +34,19 @@ export function useApiResource(fetcher, { enabled = true, initialData = null, on
         if (!enabled) return Promise.resolve();
         return Promise.resolve()
             .then(fetcher)
-            .then(setData)
-            .catch((error) => onErrorRef.current?.(error))
-            .finally(() => setLoading(false));
+            .then((result) => {
+                loadedRef.current = true;
+                setData(result);
+                setError(null);
+            })
+            .catch((err) => {
+                if (!loadedRef.current) setError(err?.message || 'حدث خطأ غير متوقع');
+                onErrorRef.current?.(err);
+            })
+            .finally(() => {
+                setLoading(false);
+                setRefreshing(false);
+            });
     }, [fetcher, enabled]);
 
     useEffect(() => {
@@ -34,9 +54,15 @@ export function useApiResource(fetcher, { enabled = true, initialData = null, on
     }, [run]);
 
     const reload = useCallback(() => {
-        setLoading(true);
+        if (loadedRef.current) {
+            setRefreshing(true);
+        } else {
+            // Retrying after a failed first load: back to the spinner.
+            setError(null);
+            setLoading(true);
+        }
         return run();
     }, [run]);
 
-    return { data, loading, reload, setData };
+    return { data, loading, refreshing, error, reload, setData };
 }

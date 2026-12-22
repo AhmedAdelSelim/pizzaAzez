@@ -8,7 +8,8 @@ import EmptyState from '@/components/EmptyState';
 import Icon from '@/components/Icon';
 import OrderJourneyTracker from '@/components/OrderJourneyTracker';
 import PageHeader from '@/components/PageHeader';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useSSE } from '@/context/SSEContext';
@@ -43,12 +44,12 @@ export default function OrdersPage() {
     const {
         data: orders,
         loading,
+        error: loadError,
         reload: reloadOrders,
         setData: setOrders,
     } = useApiResource(fetchOrders, {
         enabled: Boolean(token),
         initialData: [],
-        onError: (error) => console.error('Error fetching orders:', error),
     });
 
     // Auto-refresh every 30s as a fallback
@@ -98,13 +99,11 @@ export default function OrdersPage() {
         router.push('/cart');
     };
 
-    if (loading) {
+    if (loading || loadError) {
         return (
             <main className="flex flex-1 flex-col">
                 <PageHeader title="سجل الطلبات" />
-                <div className="grid flex-1 place-items-center text-primary">
-                    <Spinner size={36} />
-                </div>
+                {loading ? <PageLoading /> : <LoadError message={loadError} onRetry={reloadOrders} />}
             </main>
         );
     }

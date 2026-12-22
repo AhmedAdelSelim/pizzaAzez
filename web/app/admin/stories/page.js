@@ -4,7 +4,8 @@ import { useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import PageHeader from '@/components/PageHeader';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
 import { useSSE } from '@/context/SSEContext';
 import { useUI } from '@/context/UIContext';
@@ -20,11 +21,12 @@ export default function AdminStoriesPage() {
     const {
         data: stories,
         loading,
+        error: loadError,
+        reload: loadStories,
         setData: setStories,
     } = useApiResource(fetchStories, {
         enabled: Boolean(token),
         initialData: [],
-        onError: (error) => alert('خطأ', error.message),
     });
 
     // Stay in sync with realtime story events
@@ -72,9 +74,9 @@ export default function AdminStoriesPage() {
             />
 
             {loading ? (
-                <div className="grid flex-1 place-items-center text-primary">
-                    <Spinner size={36} />
-                </div>
+                <PageLoading />
+            ) : loadError ? (
+                <LoadError message={loadError} onRetry={loadStories} />
             ) : stories.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="images-outline" size={64} />

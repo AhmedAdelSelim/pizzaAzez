@@ -5,7 +5,8 @@ import Button from '@/components/Button';
 import Icon from '@/components/Icon';
 import Modal from '@/components/Modal';
 import PageHeader from '@/components/PageHeader';
-import Spinner from '@/components/Spinner';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
 import { useMenu } from '@/context/MenuContext';
 import { useUI } from '@/context/UIContext';
@@ -26,11 +27,11 @@ export default function AdminCategoriesPage() {
     const {
         data: categories,
         loading,
+        error: loadError,
         reload: loadCategories,
     } = useApiResource(fetchCategories, {
         enabled: Boolean(token),
         initialData: [],
-        onError: (error) => alert('خطأ', error.message),
     });
 
     const handleAddCategory = async () => {
@@ -94,9 +95,9 @@ export default function AdminCategoriesPage() {
             />
 
             {loading ? (
-                <div className="grid flex-1 place-items-center text-primary">
-                    <Spinner size={36} />
-                </div>
+                <PageLoading />
+            ) : loadError ? (
+                <LoadError message={loadError} onRetry={loadCategories} />
             ) : categories.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center gap-3 py-20 text-muted">
                     <Icon name="folder-open-outline" size={64} />

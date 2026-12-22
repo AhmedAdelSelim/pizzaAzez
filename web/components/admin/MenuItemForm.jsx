@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/Button';
 import PageHeader from '@/components/PageHeader';
+import LoadError from '@/components/LoadError';
+import PageLoading from '@/components/PageLoading';
 import Spinner from '@/components/Spinner';
 import { useAuth } from '@/context/AuthContext';
 import { useMenu } from '@/context/MenuContext';
@@ -22,6 +24,10 @@ export default function MenuItemForm({ itemId }) {
     const [loadingItem, setLoadingItem] = useState(isEdit);
     const [saving, setSaving] = useState(false);
     const [categories, setCategories] = useState([]);
+    // 'loading' | 'error' | 'ready'
+    const [categoriesState, setCategoriesState] = useState('loading');
+    const [itemError, setItemError] = useState(null);
+    const [attempt, setAttempt] = useState(0);
     const [form, setForm] = useState({
         name: '',
         description: '',
@@ -34,20 +40,28 @@ export default function MenuItemForm({ itemId }) {
     });
 
     useEffect(() => {
+        let cancelled = false;
         api.getCategories()
             .then((data) => {
+                if (cancelled) return;
                 setCategories(data);
+                setCategoriesState('ready');
                 if (!isEdit && data.length > 0) {
                     setForm((prev) => ({ ...prev, category_id: prev.category_id || data[0].id }));
                 }
             })
-            .catch((err) => console.log('Failed to fetch categories:', err));
-    }, [isEdit]);
+            .catch(() => !cancelled && setCategoriesState('error'));
+        return () => {
+            cancelled = true;
+        };
+    }, [isEdit, attempt]);
 
     useEffect(() => {
         if (!isEdit) return;
+        let cancelled = false;
         api.getMenuItem(itemId)
             .then((item) =>
+                !cancelled &&
                 setForm({
                     name: item.name || '',
                     description: item.description || '',
@@ -59,10 +73,21 @@ export default function MenuItemForm({ itemId }) {
                     is_available: item.is_available !== false,
                 })
             )
-            .catch((error) => alert('خطأ', error.message))
-            .finally(() => setLoadingItem(false));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [itemId, isEdit]);
+            // Never fall through to an empty form: saving it would look like
+            // editing the item while actually starting from blank fields.
+            .catch((error) => !cancelled && setItemError(error.message))
+            .finally(() => !cancelled && setLoadingItem(false));
+        return () => {
+            cancelled = true;
+        };
+    }, [itemId, isEdit, attempt]);
+
+    const retryLoad = () => {
+        setItemError(null);
+        if (isEdit) setLoadingItem(true);
+        setCategoriesState('loading');
+        setAttempt((n) => n + 1);
+    };
 
     const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -94,13 +119,11 @@ export default function MenuItemForm({ itemId }) {
         }
     };
 
-    if (loadingItem) {
+    if (loadingItem || itemError) {
         return (
             <main className="flex flex-1 flex-col">
                 <PageHeader title="تعديل الصنف" backHref="/admin/menu" />
-                <div className="grid flex-1 place-items-center text-primary">
-                    <Spinner size={36} />
-                </div>
+                {loadingItem ? <PageLoading /> : <LoadError message={itemError} onRetry={retryLoad} />}
             </main>
         );
     }
@@ -170,6 +193,23 @@ export default function MenuItemForm({ itemId }) {
                 </Field>
 
                 <Field label="القسم *">
+                    {categoriesState === 'loading' && (
+                        <div className="flex items-center gap-2 text-xs text-muted">
+                            <Spinner size={16} className="text-primary" />
+                            جاري تحميل الأقسام…
+                        </div>
+                    )}
+                    {categoriesState === 'error' && (
+                        <div
+                            data-testid="load-error"
+                            className="flex items-center justify-between gap-3 rounded-2xl border border-error/40 bg-error/10 px-4 py-3 text-xs text-error"
+                        >
+                            <span>تعذر تحميل الأقسام</span>
+                            <button type="button" onClick={retryLoad} className="font-bold underline">
+                                إعادة المحاولة
+                            </button>
+                        </div>
+                    )}
                     <div className="flex flex-wrap gap-2">
                         {categories.map((category) => (
                             <button

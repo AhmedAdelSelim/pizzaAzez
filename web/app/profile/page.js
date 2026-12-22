@@ -58,6 +58,7 @@ export default function ProfilePage() {
     const [isRequesting, setIsRequesting] = useState(false);
     const [showVipModal, setShowVipModal] = useState(false);
     const [loyaltyPoints, setLoyaltyPoints] = useState(null);
+    const [loyaltyFailed, setLoyaltyFailed] = useState(false);
     const [referralStats, setReferralStats] = useState(null);
 
     useEffect(() => {
@@ -65,7 +66,7 @@ export default function ProfilePage() {
         refreshProfile();
         api.getLoyaltyPoints(token)
             .then((d) => setLoyaltyPoints(d.points || 0))
-            .catch(() => { });
+            .catch(() => setLoyaltyFailed(true));
         api.getReferralStats(token)
             .then(setReferralStats)
             .catch(() => { });
@@ -180,7 +181,10 @@ export default function ProfilePage() {
                     </div>
                 </section>
 
-                {/* Loyalty */}
+                {/* Loyalty: hold its place while the points load, so the page doesn't jump. */}
+                {!loyaltyTier && !loyaltyFailed && (
+                    <div data-testid="loyalty-skeleton" className="h-[92px] animate-pulse rounded-2xl bg-surface" />
+                )}
                 {loyaltyTier && (
                     <section
                         className="flex items-center justify-between rounded-2xl p-5"

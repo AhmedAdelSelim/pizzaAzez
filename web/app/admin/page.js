@@ -55,11 +55,10 @@ export default function AdminDashboardPage() {
     const {
         data: stats,
         loading,
+        refreshing,
+        error: statsError,
         reload: loadStats,
-    } = useApiResource(fetchStats, {
-        enabled: Boolean(token),
-        onError: (error) => console.error('Stats Error:', error),
-    });
+    } = useApiResource(fetchStats, { enabled: Boolean(token) });
 
     // Keep the counters live as orders arrive.
     useEffect(() => {
@@ -114,10 +113,15 @@ export default function AdminDashboardPage() {
                     <button
                         type="button"
                         onClick={loadStats}
+                        disabled={loading || refreshing}
                         aria-label="تحديث"
                         className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-text"
                     >
-                        <Icon name="refresh-outline" size={20} />
+                        <Icon
+                            name="refresh-outline"
+                            size={20}
+                            className={loading || refreshing ? 'animate-spin' : undefined}
+                        />
                     </button>
                     <button
                         type="button"
@@ -131,31 +135,42 @@ export default function AdminDashboardPage() {
             </header>
 
             <div className="p-5">
+                {statsError && (
+                    <div
+                        data-testid="load-error"
+                        className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-error/40 bg-error/10 px-4 py-3 text-sm text-error"
+                    >
+                        <span>تعذر تحميل الإحصائيات</span>
+                        <button type="button" onClick={loadStats} className="font-bold underline">
+                            إعادة المحاولة
+                        </button>
+                    </div>
+                )}
                 <div className="mb-6 grid grid-cols-2 gap-3">
                     <StatCard
                         title="إجمالي المبيعات"
-                        value={egp(stats?.totalRevenue || 0)}
+                        value={stats && egp(stats.totalRevenue || 0)}
                         icon="cash-outline"
                         color="#4CAF50"
                         loading={loading}
                     />
                     <StatCard
                         title="إجمالي الطلبات"
-                        value={stats?.totalOrders || 0}
+                        value={stats && (stats.totalOrders || 0)}
                         icon="cart-outline"
                         color="#2196F3"
                         loading={loading}
                     />
                     <StatCard
                         title="طلبات قيد التنفيذ"
-                        value={stats?.pendingOrders || 0}
+                        value={stats && (stats.pendingOrders || 0)}
                         icon="time-outline"
                         color="#FF9800"
                         loading={loading}
                     />
                     <StatCard
                         title="إجمالي العملاء"
-                        value={stats?.totalUsers || 0}
+                        value={stats && (stats.totalUsers || 0)}
                         icon="people-outline"
                         color="#9C27B0"
                         loading={loading}
@@ -262,7 +277,12 @@ function StatCard({ title, value, icon, color, loading }) {
             </span>
             <div className="min-w-0">
                 <p className="truncate text-lg font-extrabold text-text">
-                    {loading && value === 0 ? '—' : value}
+                    {/* No figure until a real one arrives: a 0 here would read as a fact. */}
+                    {value == null ? (
+                        <span className={loading ? 'inline-block animate-pulse' : undefined}>—</span>
+                    ) : (
+                        value
+                    )}
                 </p>
                 <p className="truncate text-[11px] text-muted">{title}</p>
             </div>
