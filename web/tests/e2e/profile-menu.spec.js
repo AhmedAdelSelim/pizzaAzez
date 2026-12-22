@@ -20,6 +20,9 @@ test.beforeEach(async ({ page }) => {
     await page.getByRole('button', { name: 'تسجيل الدخول' }).click();
     await expect(page).toHaveURL('/', { timeout: 20_000 });
     await goto(page, '/profile');
+    // The menu is live once the signed-in profile has rendered; clicking before
+    // that occasionally went nowhere on a loaded machine.
+    await expect(page.getByText(customer.phone)).toBeVisible();
 });
 
 test.afterEach(async () => {

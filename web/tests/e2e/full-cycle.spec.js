@@ -187,10 +187,13 @@ test('a new order rings on every admin screen until the orders page is opened', 
     const alarm = page.getByTestId('new-order-alarm');
     await signInAs(page, admin, '/admin');
     await expect(page.getByText('إجمالي المبيعات')).toBeVisible();
-    await expect(alarm).toHaveCount(0);
+    await expect(page.getByTestId('new-order-alarm-armed')).toBeAttached();
 
+    // Other tests place orders in parallel and may already be ringing, so
+    // follow this order's id rather than the banner alone.
     const order = await placeOrder(customer.token);
-    await expect(alarm).toBeVisible();
+    const ringingFor = (id) => expect(alarm).toHaveAttribute('data-orders', new RegExp(id));
+    await ringingFor(order.id);
     await expect(alarm).toHaveAttribute('data-sound', /playing|blocked/);
     if (test.info().project.name === 'e2e-desktop') {
         // Chromium: once the admin has touched the page, the sound runs.
@@ -200,9 +203,9 @@ test('a new order rings on every admin screen until the orders page is opened', 
 
     // Still ringing on another admin screen, and after a reload.
     await goto(page, '/admin/users');
-    await expect(alarm).toBeVisible();
+    await ringingFor(order.id);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(alarm).toBeVisible();
+    await ringingFor(order.id);
 
     // Opening the orders page silences it, and it stays silent.
     await alarm.getByRole('link', { name: 'عرض الطلبات' }).click();

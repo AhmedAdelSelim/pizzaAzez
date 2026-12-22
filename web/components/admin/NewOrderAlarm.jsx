@@ -40,11 +40,19 @@ export default function NewOrderAlarm() {
 
     const [unseen, setUnseen] = useState([]);
     const [sound, setSound] = useState('idle'); // idle | playing | blocked
+    // True once a check has run on a live connection: from then on no order
+    // can slip past unannounced.
+    const [armed, setArmed] = useState(false);
     const audioRef = useRef(null);
     const onOrdersPageRef = useRef(onOrdersPage);
     useEffect(() => {
         onOrdersPageRef.current = onOrdersPage;
     }, [onOrdersPage]);
+    // What is ringing right now, for sync() to read without re-creating it.
+    const unseenRef = useRef(unseen);
+    useEffect(() => {
+        unseenRef.current = unseen;
+    }, [unseen]);
 
     // Opening the orders page is what silences it: clear now, during render,
     // and let the effect below record the queue as seen.
@@ -54,26 +62,39 @@ export default function NewOrderAlarm() {
         if (onOrdersPage) setUnseen([]);
     }
 
-    const sync = useCallback(async () => {
-        let orders;
-        try {
-            orders = await api.getAdminOrders(token);
-        } catch {
-            return; // offline or server down: keep whatever we have
-        }
+    /** Reconcile with the server's order list. */
+    const applyOrders = useCallback((orders) => {
         const pending = orders.filter((o) => o.status === 'pending').map((o) => o.id);
+        const handled = new Set(orders.filter((o) => o.status !== 'pending').map((o) => o.id));
         const seen = readSeen();
 
-        // First visit on this browser, or already looking at the orders: the
-        // current queue counts as seen.
-        if (!seen || onOrdersPageRef.current) {
+        if (onOrdersPageRef.current) {
             writeSeen(pending);
             setUnseen([]);
             return;
         }
+
+        // This fetch can race a live new_order: the order may already be ringing
+        // and in this list, or ringing and not yet in it. Either way it keeps
+        // ringing; only the server showing it handled takes it off.
+        const ringing = unseenRef.current;
+        if (!seen) {
+            // First visit on this browser: the existing queue counts as seen.
+            writeSeen(pending.filter((id) => !ringing.includes(id)));
+            setUnseen((prev) => prev.filter((id) => !handled.has(id)));
+            return;
+        }
         writeSeen(pending.filter((id) => seen.has(id)));
-        setUnseen(pending.filter((id) => !seen.has(id)));
-    }, [token]);
+        setUnseen((prev) => [
+            ...new Set([...prev.filter((id) => !handled.has(id)), ...pending.filter((id) => !seen.has(id))]),
+        ]);
+    }, []);
+
+    // Offline or server down: keep whatever is ringing.
+    const sync = useCallback(
+        () => api.getAdminOrders(token).then(applyOrders, () => {}),
+        [token, applyOrders],
+    );
 
     useEffect(() => {
         if (token) sync();
@@ -96,11 +117,16 @@ export default function NewOrderAlarm() {
                 setUnseen((prev) => prev.filter((id) => id !== update.orderId));
             }
         });
-        const offResync = sse.on('resync', sync);
+        // Every time the stream comes up, first time included: an order placed
+        // while it was connecting never arrives as an event.
+        const arm = () => sync().then(() => setArmed(true));
+        const offConnected = sse.on('connected', arm);
+        // Already connected before this mounted: that event has been and gone.
+        if (sse.connected) arm();
         return () => {
             offNew();
             offUpdated();
-            offResync();
+            offConnected();
         };
     }, [sse, sync]);
 
@@ -157,35 +183,40 @@ export default function NewOrderAlarm() {
 
     useEffect(() => () => audioRef.current?.pause(), []);
 
-    if (!ringing) return null;
+    const armedMarker = armed && <span hidden data-testid="new-order-alarm-armed" />;
+    if (!ringing) return armedMarker || null;
 
     return (
-        <div
-            role="alert"
-            data-testid="new-order-alarm"
-            data-sound={sound}
-            className="flex items-center gap-3 bg-error px-4 py-3 text-white animate-pulse"
-        >
-            <Icon name="notifications" size={24} />
-            <p className="flex-1 text-sm font-bold">
-                {unseen.length === 1 ? 'طلب جديد وصل!' : `${unseen.length} طلبات جديدة وصلت!`}
-            </p>
-            {sound === 'blocked' && (
-                <button
-                    type="button"
-                    onClick={startSound}
-                    className="rounded-xl bg-white/20 px-3 py-2 text-xs font-bold transition hover:bg-white/30"
-                >
-                    تشغيل الصوت
-                </button>
-            )}
-            <Link
-                href={ORDERS_PAGE}
-                className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-error transition hover:bg-white/90"
+        <>
+            {armedMarker}
+            <div
+                role="alert"
+                data-testid="new-order-alarm"
+                data-sound={sound}
+                data-orders={unseen.join(' ')}
+                className="flex items-center gap-3 bg-error px-4 py-3 text-white animate-pulse"
             >
-                عرض الطلبات
-            </Link>
-        </div>
+                <Icon name="notifications" size={24} />
+                <p className="flex-1 text-sm font-bold">
+                    {unseen.length === 1 ? 'طلب جديد وصل!' : `${unseen.length} طلبات جديدة وصلت!`}
+                </p>
+                {sound === 'blocked' && (
+                    <button
+                        type="button"
+                        onClick={startSound}
+                        className="rounded-xl bg-white/20 px-3 py-2 text-xs font-bold transition hover:bg-white/30"
+                    >
+                        تشغيل الصوت
+                    </button>
+                )}
+                <Link
+                    href={ORDERS_PAGE}
+                    className="rounded-xl bg-white px-3 py-2 text-xs font-bold text-error transition hover:bg-white/90"
+                >
+                    عرض الطلبات
+                </Link>
+            </div>
+        </>
     );
 }
 
