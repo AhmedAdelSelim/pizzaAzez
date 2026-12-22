@@ -641,6 +641,24 @@ body {
   animation: az-bell 1.6s ease-in-out infinite;
 }
 
+/* Order-status card dropping in from the top with a little bounce. */
+@keyframes az-drop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-120%) scale(0.95);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(6px) scale(1.01);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-drop-in {
+  animation: az-drop-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Slow push-in on a hero photo as the page opens. */
 @keyframes az-hero-zoom {
   from {

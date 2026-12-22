@@ -271,14 +271,6 @@ export default function FoodDetailPage() {
                                                 : 'border-border bg-surface hover:-translate-y-0.5 hover:border-primary/50'
                                         )}
                                     >
-                                        {isSelected && (
-                                            <span
-                                                aria-hidden
-                                                className="absolute -end-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-primary text-white shadow-md-soft animate-stamp"
-                                            >
-                                                <Icon name="checkmark" size={12} />
-                                            </span>
-                                        )}
                                         <p
                                             className={cx(
                                                 'text-sm font-bold',
@@ -296,7 +288,7 @@ export default function FoodDetailPage() {
                                             {sizeObj.price} ج.م
                                         </p>
                                         {isSelected && (
-                                            <span className="absolute -top-2 start-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-primary">
+                                            <span className="absolute -top-2 start-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-primary shadow-md-soft animate-stamp">
                                                 <Icon name="checkmark" size={12} className="text-white" />
                                             </span>
                                         )}
