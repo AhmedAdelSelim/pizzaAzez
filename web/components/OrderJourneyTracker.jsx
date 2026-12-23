@@ -3,9 +3,9 @@ import { cx } from '@/lib/utils';
 
 const STATUSES = [
     { key: 'pending', label: 'استلمنا الطلب', icon: 'receipt-outline', color: '#9E9E9E' },
-    { key: 'preparing', label: 'التحضير', image: '/images/preparing.png', color: '#FF9800' },
-    { key: 'baking', label: 'في الفرن', image: '/images/baking.png', color: '#E85D2C' },
-    { key: 'shipping', label: 'التوصيل', image: '/images/shipping.png', color: '#2196F3' },
+    { key: 'preparing', label: 'التحضير', image: '/images/preparing.webp', color: '#FF9800' },
+    { key: 'baking', label: 'في الفرن', image: '/images/baking.webp', color: '#E85D2C' },
+    { key: 'shipping', label: 'التوصيل', image: '/images/shipping.webp', color: '#2196F3' },
     { key: 'delivered', label: 'وصلنا!', icon: 'checkmark-circle-outline', color: '#4CAF50' },
 ];
 

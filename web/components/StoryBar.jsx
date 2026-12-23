@@ -73,6 +73,8 @@ export default function StoryBar() {
                                 <img
                                     src={story.image}
                                     alt={story.title || 'قصة'}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="size-full rounded-full object-cover"
                                 />
                             ) : (

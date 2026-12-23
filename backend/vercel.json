@@ -3,6 +3,7 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public",
+  "regions": ["dub1"],
   "functions": {
     "api/index.js": { "maxDuration": 300, "supportsCancellation": true }
   },

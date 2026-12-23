@@ -23,6 +23,8 @@ export default function CartItem({ item, index, onUpdateQuantity, onRemove }) {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                         src={foodImage(item.image, { width: 72, ratio: '1:1' })}
+                        loading="lazy"
+                        decoding="async"
                         alt={item.name}
                         className="size-full object-cover"
                     />

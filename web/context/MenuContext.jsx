@@ -2,7 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useReducer } from 'react';
 import api from '@/lib/api';
+import { storage } from '@/lib/storage';
 import { searchFilter } from '@/lib/utils';
+
+// The last menu seen, shown instantly on the next visit while a fresh copy loads.
+const MENU_CACHE_KEY = '@pizzaAzez_menu_cache';
 
 const MenuContext = createContext(null);
 
@@ -55,12 +59,17 @@ export function MenuProvider({ children }) {
             });
 
             dispatch({ type: 'SET_MENU', payload: { categories, menuItems: enrichedItems } });
+            storage.setJSON(MENU_CACHE_KEY, { categories, menuItems: enrichedItems });
         } catch (error) {
             dispatch({ type: 'SET_ERROR', payload: error.message });
         }
     }, []);
 
     useEffect(() => {
+        const cached = storage.getJSON(MENU_CACHE_KEY);
+        if (Array.isArray(cached?.menuItems) && Array.isArray(cached?.categories)) {
+            dispatch({ type: 'SET_MENU', payload: cached });
+        }
         fetchMenu();
     }, [fetchMenu]);
 

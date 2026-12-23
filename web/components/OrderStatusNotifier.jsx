@@ -27,19 +27,19 @@ const STEPS = {
     preparing: {
         title: 'طلبك اتقبل 👨‍🍳',
         message: 'المطبخ بدأ يحضّر طلبك دلوقتي',
-        image: '/images/preparing.png',
+        image: '/images/preparing.webp',
         color: '#FF9800',
     },
     baking: {
         title: 'طلبك في الفرن 🔥',
         message: 'دقايق ويبقى جاهز وسخن',
-        image: '/images/baking.png',
+        image: '/images/baking.webp',
         color: '#E85D2C',
     },
     shipping: {
         title: 'طلبك في السكة ليك 🛵',
         message: 'الطيار خرج بطلبك، جهّز نفسك!',
-        image: '/images/shipping.png',
+        image: '/images/shipping.webp',
         color: '#2196F3',
     },
     delivered: {

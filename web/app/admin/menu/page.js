@@ -108,6 +108,8 @@ export default function AdminMenuPage() {
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img
                                         src={foodImage(item.image, { width: 56, ratio: '1:1' })}
+                                        loading="lazy"
+                                        decoding="async"
                                         alt=""
                                         className="size-full object-cover"
                                     />

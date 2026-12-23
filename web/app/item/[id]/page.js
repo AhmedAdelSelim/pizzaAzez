@@ -211,6 +211,7 @@ export default function FoodDetailPage() {
                         src={foodImage(item.image, { width: 800, ratio: '16:9' })}
                         alt={item.name}
                         data-item-hero
+                        fetchPriority="high"
                         className="size-full object-cover animate-hero-zoom"
                     />
                 ) : (
