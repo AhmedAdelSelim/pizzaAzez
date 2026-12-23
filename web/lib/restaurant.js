@@ -46,3 +46,29 @@ export const OWNER_INFO = {
         instagram: 'https://instagram.com/pizza.aziz',
     },
 };
+
+/**
+ * How many people each size feeds, per category: [fewest, most]. Pizza and
+ * savoury feteer are a meal; sweet feteer is shared after one, so it stretches
+ * further. Categories not listed (drinks, sides) show nothing.
+ */
+const SERVES = {
+    6: { S: [1, 1], M: [1, 2], L: [2, 3], XL: [3, 4] }, // pizza
+    7: { S: [1, 1], M: [1, 2], L: [2, 3], XL: [3, 4] }, // savoury feteer
+    8: { S: [1, 2], M: [2, 3], L: [3, 4], XL: [4, 6] }, // sweet feteer
+};
+
+const peopleWord = (n) => (n >= 3 && n <= 10 ? 'أفراد' : 'فرد');
+
+/** { min, max, short: '2–3', text: 'يكفي 2 لـ 3 أفراد' } for an item's size, or null. */
+export function servesFor(item, sizeName) {
+    const range = SERVES[Number(item?.category_id)]?.[sizeName];
+    if (!range) return null;
+    const [min, max] = range;
+    let text;
+    if (max === 1) text = 'يكفي فرد واحد';
+    else if (min === 1 && max === 2) text = 'يكفي فرد أو اتنين';
+    else if (min === max) text = `يكفي ${min} ${peopleWord(min)}`;
+    else text = `يكفي ${min} لـ ${max} ${peopleWord(max)}`;
+    return { min, max, short: min === max ? `${min}` : `${min}–${max}`, text };
+}

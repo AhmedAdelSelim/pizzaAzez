@@ -16,7 +16,7 @@ import { useMenu } from '@/context/MenuContext';
 import { useUI } from '@/context/UIContext';
 import api from '@/lib/api';
 import { printOrderReceipt } from '@/lib/printReceipt';
-import { FREE_DELIVERY_OVER, VIP_FREE_DELIVERY_OVER, isVipActive } from '@/lib/restaurant';
+import { FREE_DELIVERY_OVER, VIP_FREE_DELIVERY_OVER, isVipActive, servesFor } from '@/lib/restaurant';
 import { builderFor, toppingById, toppingsTotal } from '@/lib/toppings';
 import { cx, egp, englishDigits, itemEmoji, searchFilter } from '@/lib/utils';
 
@@ -476,6 +476,11 @@ export default function AdminNewOrderPage() {
                                         >
                                             <span className="block text-sm font-bold">{s.name}</span>
                                             <span className="block text-[10px]">{s.price} ج.م</span>
+                                            {servesFor(picking, s.name) && (
+                                                <span className="block text-[10px] opacity-80" dir="rtl">
+                                                    👥 {servesFor(picking, s.name).short}
+                                                </span>
+                                            )}
                                         </button>
                                     ))}
                                 </div>
