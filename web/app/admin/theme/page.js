@@ -11,6 +11,7 @@ import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
 import { THEMES, THEME_PREVIEW_PARAM, themeById } from '@/lib/themes';
 import { cx } from '@/lib/utils';
+import ThemeDecor from '@/components/ThemeDecor';
 
 const FILTERS = [
     { id: 'all', label: 'الكل' },
@@ -201,8 +202,12 @@ function SitePreview({ theme }) {
     const c = theme.colors;
     const edge = `color-mix(in srgb, ${c.ink} 10%, transparent)`;
     return (
-        <div className="p-4" style={{ background: c.background, color: c.text, colorScheme: theme.mode }}>
-            <div className="mx-auto flex max-w-sm flex-col gap-3">
+        <div style={{ background: c.background, color: c.text, colorScheme: theme.mode }}>
+            {/* The theme's own top decoration (no fixed backdrop: it would cover this page). */}
+            <div className="mx-auto max-w-sm">
+                <ThemeDecor theme={theme.id} backdrop={false} />
+            </div>
+            <div className="mx-auto flex max-w-sm flex-col gap-3 p-4">
                 {/* header */}
                 <div className="flex items-center justify-between">
                     <div>

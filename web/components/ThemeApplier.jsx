@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { useStoreStatus } from '@/hooks/useStoreStatus';
-import { RamadanBackdrop, RamadanTop } from './RamadanDecor';
+import ThemeDecor from './ThemeDecor';
 import {
     DEFAULT_THEME,
     THEME_PREVIEW_KEY,
@@ -78,13 +78,7 @@ export default function ThemeApplier() {
     const active = useSyncExternalStore(subscribeActive, readActive, () => null);
     if (isAdminPath(pathname)) return null;
 
-    const decor =
-        active === 'ramadan' ? (
-            <>
-                <RamadanBackdrop />
-                <RamadanTop />
-            </>
-        ) : null;
+    const decor = active ? <ThemeDecor theme={active} /> : null;
     if (!preview) return decor;
 
     const theme = themeById(preview);
