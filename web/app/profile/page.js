@@ -84,7 +84,7 @@ export default function ProfilePage() {
 
     const handleShareReferral = async () => {
         if (!referralCode) return;
-        const message = `استخدم كود الإحالة بتاعي ${referralCode} في تطبيق بيتزا عزيز وخد 50 نقطة ببلاش! 🍕`;
+        const message = `استخدم كود الإحالة بتاعي ${referralCode} في تطبيق بيتزا عزيز وخد 500 نقطة (5 ج.م) ببلاش! 🍕`;
         // Browsers differ here: phones and Safari have a share sheet, desktop
         // Firefox does not, and some in-app browsers block the clipboard. Try
         // each in turn so every browser ends with something the customer sees.
@@ -277,7 +277,7 @@ export default function ProfilePage() {
                             <h2 className="text-base font-bold text-text">كود الإحالة</h2>
                         </div>
                         <p className="mb-3 text-xs text-muted">
-                            شارك كودك وخد 50 نقطة على كل صاحب
+                            شارك كودك وخد 500 نقطة (5 ج.م) على كل صاحب
                         </p>
 
                         {referralStats?.referral_count > 0 && (

@@ -86,7 +86,7 @@ class LoyaltyService {
         const referrer = data[0];
         if (referrer.id === newUserId) throw new Error('مينفعش تستخدم الكود بتاعك');
 
-        const REFERRAL_POINTS = 50;
+        const REFERRAL_POINTS = 500; // 5 EGP at 100 points = 1 EGP
         await this.awardPoints(referrer.id, REFERRAL_POINTS);
         await this.awardPoints(newUserId, REFERRAL_POINTS);
 
