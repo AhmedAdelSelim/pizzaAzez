@@ -48,6 +48,54 @@ const { newId } = require('../utils/newId');
 const MAX_FAILED_LOGINS = 5;
 const LOGIN_LOCK_MS = 15 * 60 * 1000;
 
+function lockedError(until) {
+    const minutes = Math.max(1, Math.ceil((until - Date.now()) / 60000));
+    const error = new Error(`جربت كلمة سر غلط كتير. استنى ${minutes} دقيقة وجرّب تاني.`);
+    error.statusCode = 429;
+    return error;
+}
+
+/**
+ * Count one login attempt for this account, or refuse it while locked.
+ * The attempt that reaches MAX_FAILED_LOGINS sets the lock; a correct password
+ * resets the count afterwards. The update only applies while the count is
+ * still what was read, so concurrent attempts each need their own slot.
+ */
+async function claimLoginAttempt(user) {
+    const { getDb } = require('../config/db');
+    let current = user;
+    for (let tries = 0; tries < 5; tries++) {
+        const lockedUntil = current.login_locked_until ? new Date(current.login_locked_until) : null;
+        if (lockedUntil && lockedUntil > new Date()) throw lockedError(lockedUntil);
+
+        // A lock that has run out starts a fresh count.
+        const failed = lockedUntil ? 0 : Number(current.failed_logins) || 0;
+        const next = failed + 1;
+        const lockNow = next >= MAX_FAILED_LOGINS;
+        let query = getDb()
+            .from('users')
+            .update({
+                failed_logins: lockNow ? 0 : next,
+                login_locked_until: lockNow ? new Date(Date.now() + LOGIN_LOCK_MS).toISOString() : null,
+            })
+            .eq('id', current.id)
+            .eq('failed_logins', Number(current.failed_logins) || 0);
+        query = current.login_locked_until
+            ? query.eq('login_locked_until', current.login_locked_until)
+            : query.is('login_locked_until', null);
+        const { data, error } = await query.select('id');
+        if (error) throw new Error(error.message);
+        if (data?.length) return;
+
+        // Another attempt got there first: read again and retry.
+        current = await userRepository.findOne({ id: user.id });
+        if (!current) throw new Error('رقم التليفون أو كلمة السر غلط');
+    }
+    const busy = new Error('محاولات كتير في نفس الوقت. استنى شوية وجرّب تاني.');
+    busy.statusCode = 429;
+    throw busy;
+}
+
 class AuthService {
     async login(phone, password) {
         const user = await userRepository.findOne({ phone });
@@ -57,40 +105,20 @@ class AuthService {
         const invalid = new Error('رقم التليفون أو كلمة السر غلط');
         if (!user) throw invalid;
 
-        // Too many wrong passwords: refuse for a while without even checking,
-        // so the password cannot be guessed by brute force.
-        const lockedUntil = user.login_locked_until ? new Date(user.login_locked_until) : null;
-        if (lockedUntil && lockedUntil > new Date()) {
-            const minutes = Math.max(1, Math.ceil((lockedUntil - Date.now()) / 60000));
-            const locked = new Error(`جربت كلمة سر غلط كتير. استنى ${minutes} دقيقة وجرّب تاني.`);
-            locked.statusCode = 429;
-            throw locked;
-        }
+        // Every attempt claims a slot in the wrong-password count *before* the
+        // password is checked, through a conditional update, so a burst of
+        // requests sent at once cannot get more guesses than the limit.
+        await claimLoginAttempt(user);
 
         const { ok, needsUpgrade } = await verifyPassword(password, user.password);
-        if (!ok) {
-            const failed = (Number(user.failed_logins) || 0) + 1;
-            const lock = failed >= MAX_FAILED_LOGINS;
-            await userRepository
-                .update(
-                    { id: user.id },
-                    lock
-                        ? { failed_logins: 0, login_locked_until: new Date(Date.now() + LOGIN_LOCK_MS).toISOString() }
-                        : { failed_logins: failed }
-                )
-                .catch((e) => console.error('failed-login count not saved:', e));
-            throw invalid;
-        }
+        if (!ok) throw invalid;
 
         // Checked after the password so a wrong guess can't reveal that an
         // account exists but is suspended.
         if (user.is_active === false) throw new Error('حسابك اتوقف. كلّم الإدارة.');
 
-        const updates = {};
-        if (user.failed_logins || user.login_locked_until) {
-            updates.failed_logins = 0;
-            updates.login_locked_until = null;
-        }
+        // A good password clears the count.
+        const updates = { failed_logins: 0, login_locked_until: null };
 
         // Quietly replace a legacy plaintext password with a real hash now that
         // we have the cleartext in hand and know it is correct.
