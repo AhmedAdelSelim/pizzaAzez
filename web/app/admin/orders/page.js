@@ -15,7 +15,7 @@ import { useSSE } from '@/context/SSEContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
-import { printOrderReceipt } from '@/lib/printReceipt';
+import { usePrintPrompt } from '@/components/PrintPrompt';
 import { egp, newestFirst, searchFilter } from '@/lib/utils';
 
 const STATUS_OPTIONS = [
@@ -89,25 +89,12 @@ export default function AdminOrdersPage() {
     }, [sse, loadOrders, setOrders, toast]);
 
     /**
-     * Printing is fire-and-forget, always. An offline printer, an empty tray or
-     * a dismissed print dialog must never read as a failed status update, so
-     * this swallows both a synchronous throw and a rejected promise and only
-     * nudges the admin to use the per-order print button instead.
+     * Nothing prints without asking: the admin picks which of the restaurant's
+     * printers to use, or skips. A failed print never reads as a failed status
+     * update — the change is already saved by the time this runs.
      */
-    const printOrder = useCallback(
-        (order) => {
-            try {
-                printOrderReceipt(order).catch((error) => {
-                    console.error('Receipt print failed:', error);
-                    toast('الطباعة منفعتش — دوس على زر الطباعة وجرّب تاني', 'error');
-                });
-            } catch (error) {
-                console.error('Receipt print failed:', error);
-                toast('الطباعة منفعتش — دوس على زر الطباعة وجرّب تاني', 'error');
-            }
-        },
-        [toast]
-    );
+    const [askToPrint, printPrompt] = usePrintPrompt();
+    const printOrder = useCallback((order, title) => askToPrint(order, { title }), [askToPrint]);
 
     /** Returns true once the server has accepted the change. */
     const applyStatus = async (order, status, rejectionReason) => {
@@ -128,12 +115,12 @@ export default function AdminOrdersPage() {
             return false;
         }
 
-        // Confirming a new order prints its kitchen ticket. Kept outside the try
-        // above on purpose — by this point the status change is already
-        // committed server-side, and nothing the printer does may undo it.
-        // A rejection isn't a confirmation, so it doesn't print.
+        // Accepting a new order asks whether to print its ticket. Kept outside
+        // the try above on purpose: the status change is already committed
+        // server-side, and nothing the printer does may undo it. A rejection
+        // isn't an acceptance, so it doesn't ask.
         const isConfirmation = order.status === 'pending' && status !== 'cancelled';
-        if (isConfirmation) printOrder(updated?.id ? updated : { ...order, status });
+        if (isConfirmation) printOrder(updated?.id ? updated : { ...order, status }, 'الطلب اتقبل ✅ تطبعه؟');
         return true;
     };
 
@@ -167,6 +154,7 @@ export default function AdminOrdersPage() {
 
     return (
         <main className="flex flex-1 flex-col">
+            {printPrompt}
             <PageHeader
                 title="إدارة الطلبات"
                 backHref="/admin"
@@ -321,7 +309,7 @@ export default function AdminOrdersPage() {
                                     )}
                                     <button
                                         type="button"
-                                        onClick={() => printOrder(order)}
+                                        onClick={() => printOrder(order, 'تطبع الطلب؟')}
                                         title="طباعة الفاتورة"
                                         className="flex items-center gap-1.5 rounded-xl border border-border px-3.5 py-2.5 text-sm font-bold text-text transition hover:border-primary hover:text-primary"
                                     >

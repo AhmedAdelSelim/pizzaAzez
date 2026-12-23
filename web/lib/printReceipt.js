@@ -25,11 +25,18 @@ import { OWNER_INFO, SHOP_NAME } from './restaurant';
  */
 const RECEIPT_MAX_WIDTH = '80mm';
 
+/** Paper a printer is set up with (see /admin/printers) → widest ticket. */
+const PAPER_WIDTH = { 58: '58mm', 80: '80mm', a4: '120mm' };
+
+/** Longest we wait for one print dialog before moving to the next printer. */
+const DIALOG_TIMEOUT = 120_000;
+
 /** How long to leave the iframe in the DOM after printing, in ms. Removing it
  *  the instant `print()` returns can cancel the job in some browsers. */
 const CLEANUP_DELAY = 60_000;
 
-const FRAME_ID = 'az-receipt-frame';
+const FRAME_PREFIX = 'az-receipt-frame';
+let frameCount = 0;
 
 const STATUS_LABELS = {
     pending: 'استلمنا الطلب',
@@ -97,7 +104,7 @@ function itemRows(items) {
                 <div class="item">
                     <div class="row">
                         <span class="item-name">${ltr(`${qty}×`)} ${esc(item.name)}</span>
-                        <span class="item-price">${ltr(money(lineTotal))}</span>
+                        <span class="item-price price">${ltr(money(lineTotal))}</span>
                     </div>
                     ${size ? `<div class="item-size">${esc(size)}</div>` : ''}
                     ${Array.isArray(item.selectedExtras) && item.selectedExtras.length
@@ -108,7 +115,8 @@ function itemRows(items) {
         .join('');
 }
 
-function receiptHtml(order) {
+/** One ticket's <body> markup. */
+function ticketBody(order, { kitchen, label }) {
     const items = Array.isArray(order.items) ? order.items : [];
     // `order.total` is already the final amount the customer pays (subtotal +
     // delivery − discount, see checkout). Subtotal is derived from the lines so
@@ -123,11 +131,75 @@ function receiptHtml(order) {
     const zone = order.delivery_zone || order.deliveryZone;
     const status = STATUS_LABELS[order.status] || order.status || '';
 
+    return `<section class="ticket${kitchen ? ' kitchen' : ''}">
+  <div class="center">
+    <div class="shop-name">${esc(SHOP_NAME)}</div>
+    <div class="shop-meta">${esc(OWNER_INFO.address)}</div>
+    <div class="shop-meta">${ltr(OWNER_INFO.phone)}</div>
+  </div>
+
+  <hr>
+
+  ${label ? `<div class="center ticket-kind">${esc(label)}</div>` : ''}
+  <div class="row row-head">
+    <span class="order-id">${ltr(`#${order.id}`)}</span>
+    <span class="bold">${esc(status)}</span>
+  </div>
+  <div class="field"><span class="label">التاريخ:</span> ${ltr(order.date || '')}</div>
+  <div class="field"><span class="label">وقت الطباعة:</span> ${ltr(formatPrintedAt())}</div>
+
+  <hr>
+
+  <div class="field bold">بيانات العميل</div>
+  ${order.customer_name ? `<div class="field"><span class="label">الاسم:</span> ${esc(order.customer_name)}</div>` : ''}
+  <div class="field"><span class="label">الهاتف:</span> ${ltr(order.phone || '')}</div>
+  ${order.address ? `<div class="field"><span class="label">العنوان:</span> ${esc(order.address)}</div>` : ''}
+  ${zone ? `<div class="field"><span class="label">المنطقة:</span> ${esc(zone)}</div>` : ''}
+
+  <hr>
+
+  ${itemRows(items)}
+
+  <hr>
+
+  <div class="totals price">
+    <div class="row"><span>المجموع الفرعي</span><span>${ltr(money(subtotal))}</span></div>
+    ${deliveryFee > 0 ? `<div class="row"><span>التوصيل</span><span>${ltr(money(deliveryFee))}</span></div>` : ''}
+    ${
+        discount > 0
+            // No leading minus: the label already says "discount", and a stray
+            // sign next to an RTL currency run reorders unpredictably.
+            ? `<div class="row"><span>الخصم${couponCode ? ` (${esc(couponCode)})` : ''}</span><span>${ltr(money(discount))}</span></div>`
+            : ''
+    }
+    <div class="row grand"><span>الإجمالي</span><span>${ltr(money(order.total))}</span></div>
+  </div>
+
+  ${
+      order.notes
+          ? `<div class="notes"><span class="label">ملاحظات</span>${esc(order.notes)}</div>`
+          : ''
+  }
+
+  ${kitchen ? '' : `<div class="center footer">شكراً إنك طلبت من ${esc(SHOP_NAME)}</div>`}
+  <div class="feed"></div>
+</section>`;
+}
+
+/** The whole document: `copies` tickets for one printer. */
+function receiptHtml(order, { paper = '80', ticket = 'receipt', copies = 1, printerName = '' } = {}) {
+    const kitchen = ticket === 'kitchen';
+    const maxWidth = PAPER_WIDTH[paper] || RECEIPT_MAX_WIDTH;
+    // The dialog shows the title, so the admin knows which printer to pick.
+    const title = `${printerName ? `${printerName} — ` : ''}طلب ${String(order.id).substring(0, 8)}`;
+    const label = kitchen ? 'تذكرة المطبخ' : '';
+    const n = Math.min(3, Math.max(1, Number(copies) || 1));
+    const tickets = Array.from({ length: n }, () => ticketBody(order, { kitchen, label })).join('\n');
     return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>طلب ${esc(order.id)}</title>
+<title>${esc(title)}</title>
 <style>
   /* size:auto hands the page size to the printer instead of forcing one. Naming a
      width here is what made a 58mm roll clip: the driver was told the page was
@@ -145,7 +217,7 @@ function receiptHtml(order) {
 
   body {
     width: 100%;
-    max-width: ${RECEIPT_MAX_WIDTH};
+    max-width: ${maxWidth};
     padding: 4mm 3mm;
     font-family: 'Cairo', Tahoma, Arial, 'Segoe UI', sans-serif;
     /* Thermal heads are low-res: small text closes up and smears. */
@@ -218,61 +290,19 @@ function receiptHtml(order) {
   .notes .label { display: block; font-size: 10px; font-weight: 400; }
 
   .footer { margin-top: 3mm; font-size: 10px; color: #333; }
+  /* A kitchen ticket: what to make, no money. */
+  .kitchen .price { display: none; }
+  .kitchen .item-name { font-size: 17px; }
+  .ticket-kind { font-size: 11px; font-weight: 700; border: 1px solid #000; padding: .5mm 0; margin-bottom: 1.5mm; }
+  /* Each copy starts on its own page, so the cutter separates them. */
+  .ticket + .ticket { break-before: page; }
+
   /* Feeds the last line clear of the tear bar before the cut. */
   .feed { height: 10mm; }
 </style>
 </head>
 <body>
-  <div class="center">
-    <div class="shop-name">${esc(SHOP_NAME)}</div>
-    <div class="shop-meta">${esc(OWNER_INFO.address)}</div>
-    <div class="shop-meta">${ltr(OWNER_INFO.phone)}</div>
-  </div>
-
-  <hr>
-
-  <div class="row row-head">
-    <span class="order-id">${ltr(`#${order.id}`)}</span>
-    <span class="bold">${esc(status)}</span>
-  </div>
-  <div class="field"><span class="label">التاريخ:</span> ${ltr(order.date || '')}</div>
-  <div class="field"><span class="label">وقت الطباعة:</span> ${ltr(formatPrintedAt())}</div>
-
-  <hr>
-
-  <div class="field bold">بيانات العميل</div>
-  ${order.customer_name ? `<div class="field"><span class="label">الاسم:</span> ${esc(order.customer_name)}</div>` : ''}
-  <div class="field"><span class="label">الهاتف:</span> ${ltr(order.phone || '')}</div>
-  ${order.address ? `<div class="field"><span class="label">العنوان:</span> ${esc(order.address)}</div>` : ''}
-  ${zone ? `<div class="field"><span class="label">المنطقة:</span> ${esc(zone)}</div>` : ''}
-
-  <hr>
-
-  ${itemRows(items)}
-
-  <hr>
-
-  <div class="totals">
-    <div class="row"><span>المجموع الفرعي</span><span>${ltr(money(subtotal))}</span></div>
-    ${deliveryFee > 0 ? `<div class="row"><span>التوصيل</span><span>${ltr(money(deliveryFee))}</span></div>` : ''}
-    ${
-        discount > 0
-            // No leading minus: the label already says "discount", and a stray
-            // sign next to an RTL currency run reorders unpredictably.
-            ? `<div class="row"><span>الخصم${couponCode ? ` (${esc(couponCode)})` : ''}</span><span>${ltr(money(discount))}</span></div>`
-            : ''
-    }
-    <div class="row grand"><span>الإجمالي</span><span>${ltr(money(order.total))}</span></div>
-  </div>
-
-  ${
-      order.notes
-          ? `<div class="notes"><span class="label">ملاحظات</span>${esc(order.notes)}</div>`
-          : ''
-  }
-
-  <div class="center footer">شكراً إنك طلبت من ${esc(SHOP_NAME)}</div>
-  <div class="feed"></div>
+${tickets}
 </body>
 </html>`;
 }
@@ -284,7 +314,7 @@ function receiptHtml(order) {
  * treat a rejection as "paper did not come out" and nothing more — the order it
  * describes has already been updated server-side by the time this runs.
  */
-export function printOrderReceipt(order) {
+export function printOrderReceipt(order, options = {}) {
     return new Promise((resolve, reject) => {
         if (typeof document === 'undefined') {
             reject(new Error('الطباعة مش متاحة'));
@@ -295,12 +325,10 @@ export function printOrderReceipt(order) {
             return;
         }
 
-        // A previous ticket may still be parked in the DOM waiting on its
-        // cleanup timer; printing twice should not stack frames.
-        document.getElementById(FRAME_ID)?.remove();
-
+        // Each job gets its own frame: when several printers are chosen, removing
+        // the previous frame early could cancel the job still being sent.
         const frame = document.createElement('iframe');
-        frame.id = FRAME_ID;
+        frame.id = `${FRAME_PREFIX}-${++frameCount}`;
         frame.setAttribute('aria-hidden', 'true');
         frame.setAttribute('tabindex', '-1');
         frame.style.cssText =
@@ -320,18 +348,66 @@ export function printOrderReceipt(order) {
             try {
                 const win = frame.contentWindow;
                 if (!win) throw new Error('مقدرناش نجهّز الفاتورة للطباعة');
+                // Resolve once this dialog closes, so the next printer's dialog
+                // doesn't open on top of it. Some browsers block inside print()
+                // and fire afterprint before it returns; the timer covers ones
+                // that never fire it.
+                let closed = false;
+                win.addEventListener('afterprint', () => {
+                    closed = true;
+                    finish();
+                });
                 win.focus();
                 win.print();
-                finish();
+                if (closed) return;
+                setTimeout(() => finish(), DIALOG_TIMEOUT);
             } catch (error) {
                 finish(error instanceof Error ? error : new Error('الطباعة منفعتش'));
             }
         };
         frame.onerror = () => finish(new Error('مقدرناش نجهّز الفاتورة للطباعة'));
 
-        frame.srcdoc = receiptHtml(order);
+        frame.srcdoc = receiptHtml(order, options);
         document.body.appendChild(frame);
     });
+}
+
+/**
+ * Print one order on each of the given printers, one dialog after another.
+ * Returns how many of them failed; a failure never stops the others.
+ */
+export async function printOnPrinters(order, printers) {
+    let failed = 0;
+    for (const printer of printers) {
+        try {
+            await printOrderReceipt(order, { ...printer, printerName: printer.name });
+        } catch (error) {
+            console.error('Receipt print failed:', error);
+            failed += 1;
+        }
+    }
+    return failed;
+}
+
+/** A sample ticket, for checking a printer from the printers screen. */
+export function printTestPage(printer) {
+    return printOrderReceipt(
+        {
+            id: 'TEST-0001',
+            status: 'preparing',
+            date: '',
+            customer_name: 'صفحة تجربة',
+            phone: '01000000000',
+            address: 'عنوان تجربة',
+            items: [
+                { name: 'بيتزا مارجريتا', quantity: 1, price: 120, selectedSize: 'L' },
+                { name: 'فطير مشلتت', quantity: 2, price: 60, selectedSize: 'M' },
+            ],
+            total: 240,
+            notes: 'لو قريت السطر ده كويس يبقى الطابعة تمام ✅',
+        },
+        { ...printer, printerName: printer.name }
+    );
 }
 
 export default printOrderReceipt;

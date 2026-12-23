@@ -243,3 +243,4 @@ appearing and the ticket prints straight away. No code change.
   `016_weekly_hours_auto_ramadan.sql` adds per-weekday hours, Ramadan hours
   and the automatic Ramadan theme switch (without it saving opening hours
   fails, because the API now writes those columns).
+  `017_printers.sql` stores the restaurant's printers (admin → الطابعات).

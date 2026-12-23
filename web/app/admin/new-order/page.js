@@ -15,7 +15,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMenu } from '@/context/MenuContext';
 import { useUI } from '@/context/UIContext';
 import api from '@/lib/api';
-import { printOrderReceipt } from '@/lib/printReceipt';
+import { usePrintPrompt } from '@/components/PrintPrompt';
 import { FREE_DELIVERY_OVER, VIP_FREE_DELIVERY_OVER, isVipActive, servesFor } from '@/lib/restaurant';
 import { builderFor, toppingById, toppingsTotal } from '@/lib/toppings';
 import { cx, egp, englishDigits, itemEmoji, searchFilter } from '@/lib/utils';
@@ -35,6 +35,7 @@ function startingPrice(item) {
 
 export default function AdminNewOrderPage() {
     const router = useRouter();
+    const [askToPrint, printPrompt] = usePrintPrompt();
     const { token } = useAuth();
     const { menuItems, categories, isLoading: menuLoading, error: menuError, fetchMenu } = useMenu();
     const { alert, toast, confirm } = useUI();
@@ -184,11 +185,10 @@ export default function AdminNewOrderPage() {
                 token
             );
             toast(`الطلب #${String(order.id).substring(0, 8)} اتبعت للمطبخ 🍕`, 'success');
-            try {
-                printOrderReceipt(order).catch(() => {});
-            } catch {
-                // Printing never blocks the order; the orders page can reprint it.
-            }
+            setSubmitting(false);
+            // The order is saved; ask about printing, then go to the list.
+            // Skipping is fine — the orders page can print it any time.
+            await askToPrint(order, { title: 'الطلب اتبعت للمطبخ ✅ تطبعه؟' });
             router.push('/admin/orders');
         } catch (error) {
             alert('خطأ', error.message);
@@ -216,6 +216,7 @@ export default function AdminNewOrderPage() {
 
     return (
         <main className="flex flex-1 flex-col pb-28">
+            {printPrompt}
             <PageHeader title="طلب جديد" backHref="/admin" />
 
             <div className="flex flex-col gap-6 p-5">

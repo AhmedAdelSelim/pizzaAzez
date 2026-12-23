@@ -195,6 +195,8 @@ async function routes(fastify, options) {
             adminFastify.get('/api/admin/store-hours', adminController.getStoreHours);
             adminFastify.put('/api/admin/store-hours', adminController.updateStoreHours);
             adminFastify.put('/api/admin/theme', adminController.setTheme);
+            adminFastify.get('/api/admin/printers', adminController.getPrinters);
+            adminFastify.put('/api/admin/printers', adminController.setPrinters);
             adminFastify.put('/api/admin/users/:id/birthday', adminController.setUserBirthday);
             adminFastify.put('/api/admin/orders/:id/status', adminController.updateOrderStatus);
             adminFastify.get('/api/admin/menu', adminController.getMenuItems);

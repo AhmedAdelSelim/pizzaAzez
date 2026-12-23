@@ -27,6 +27,7 @@ const DEFAULTS = {
     weekly_hours: {},
     ramadan_hours: null,
     auto_ramadan: false,
+    printers: [],
 };
 
 // Keep in step with web/lib/themes.js.
@@ -34,6 +35,10 @@ const THEME_IDS = [
     'classic', 'ramadan', 'italian', 'ember', 'sea', 'choco', 'neon',
     'cream', 'mint', 'summer', 'berry',
 ];
+
+const MAX_PRINTERS = 6;
+const PAPERS = ['58', '80', 'a4'];
+const TICKETS = ['kitchen', 'receipt'];
 
 const WEEKDAYS_AR = ['الحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 const WEEKDAY_INDEX = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -218,6 +223,38 @@ class StoreHoursService {
         // Open customer pages repaint straight away.
         sseService.sendToAll('store_status', status);
         return { settings: data, status };
+    }
+
+    /** The restaurant's printers, cleaned up for the admin screens. */
+    async getPrinters() {
+        const settings = await this.getSettings();
+        return Array.isArray(settings.printers) ? settings.printers : [];
+    }
+
+    async setPrinters(list) {
+        if (!Array.isArray(list)) throw new Error('بيانات الطابعات مش مظبوطة');
+        if (list.length > MAX_PRINTERS) throw new Error(`أقصى عدد ${MAX_PRINTERS} طابعات`);
+        const seen = new Set();
+        const printers = list.map((p, i) => {
+            const name = String(p?.name ?? '').trim().slice(0, 30);
+            if (!name) throw new Error(`اكتب اسم الطابعة رقم ${i + 1}`);
+            if (seen.has(name)) throw new Error(`في طابعتين بنفس الاسم: ${name}`);
+            seen.add(name);
+            const id = /^[a-z0-9-]{1,40}$/i.test(String(p?.id || '')) ? String(p.id) : `p${Date.now().toString(36)}${i}`;
+            return {
+                id,
+                name,
+                paper: PAPERS.includes(p?.paper) ? p.paper : '80',
+                ticket: TICKETS.includes(p?.ticket) ? p.ticket : 'receipt',
+                copies: Math.min(3, Math.max(1, Math.round(Number(p?.copies) || 1))),
+                preselected: p?.preselected !== false,
+            };
+        });
+        const { error } = await getDb()
+            .from('app_settings')
+            .upsert({ id: 1, printers, updated_at: new Date().toISOString() });
+        if (error) throw new Error(error.message);
+        return printers;
     }
 
     /** Throws the message a customer sees when ordering while closed. */

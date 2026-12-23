@@ -37,6 +37,22 @@ const adminController = {
         }
     },
 
+    async getPrinters(request, reply) {
+        try {
+            return { printers: await require('../services/storeHoursService').getPrinters() };
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
+    },
+
+    async setPrinters(request, reply) {
+        try {
+            return { printers: await require('../services/storeHoursService').setPrinters(request.body?.printers) };
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
+    },
+
     async setUserBirthday(request, reply) {
         try {
             return await adminService.setUserBirthday(request.params.id, request.body?.birthday);

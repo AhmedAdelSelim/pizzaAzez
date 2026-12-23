@@ -291,6 +291,19 @@ const api = {
         });
     },
 
+    getAdminPrinters(token) {
+        return request('/admin/printers', { token, fallback: 'معرفناش نحمّل الطابعات' });
+    },
+
+    setAdminPrinters(printers, token) {
+        return request('/admin/printers', {
+            method: 'PUT',
+            body: { printers },
+            token,
+            fallback: 'معرفناش نحفظ الطابعات',
+        });
+    },
+
     setAdminAutoRamadan(on, token) {
         return request('/admin/theme', {
             method: 'PUT',
