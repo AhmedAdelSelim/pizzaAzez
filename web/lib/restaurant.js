@@ -60,15 +60,18 @@ const SERVES = {
 
 const peopleWord = (n) => (n >= 3 && n <= 10 ? 'أفراد' : 'فرد');
 
-/** { min, max, short: '2–3', text: 'يكفي 2 لـ 3 أفراد' } for an item's size, or null. */
+/**
+ * { min, max, short: '2–3', text: 'تكفي 2 لـ 3 أفراد' } for an item's size, or null.
+ * "تكفي" agrees with البيتزا / الفطيرة (feminine).
+ */
 export function servesFor(item, sizeName) {
     const range = SERVES[Number(item?.category_id)]?.[sizeName];
     if (!range) return null;
     const [min, max] = range;
     let text;
-    if (max === 1) text = 'يكفي فرد واحد';
-    else if (min === 1 && max === 2) text = 'يكفي فرد أو اتنين';
-    else if (min === max) text = `يكفي ${min} ${peopleWord(min)}`;
-    else text = `يكفي ${min} لـ ${max} ${peopleWord(max)}`;
+    if (max === 1) text = 'تكفي فرد واحد';
+    else if (min === 1 && max === 2) text = 'تكفي فرد أو اتنين';
+    else if (min === max) text = `تكفي ${min} ${peopleWord(min)}`;
+    else text = `تكفي ${min} لـ ${max} ${peopleWord(max)}`;
     return { min, max, short: min === max ? `${min}` : `${min}–${max}`, text };
 }

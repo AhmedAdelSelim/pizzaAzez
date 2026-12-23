@@ -14,17 +14,17 @@ const OTHER = { category_id: 9 };
 
 test.describe('servesFor — people per size', () => {
     test('pizza sizes read naturally', () => {
-        expect(servesFor(PIZZA, 'S').text).toBe('يكفي فرد واحد');
-        expect(servesFor(PIZZA, 'M').text).toBe('يكفي فرد أو اتنين');
-        expect(servesFor(PIZZA, 'L').text).toBe('يكفي 2 لـ 3 أفراد');
-        expect(servesFor(PIZZA, 'XL').text).toBe('يكفي 3 لـ 4 أفراد');
+        expect(servesFor(PIZZA, 'S').text).toBe('تكفي فرد واحد');
+        expect(servesFor(PIZZA, 'M').text).toBe('تكفي فرد أو اتنين');
+        expect(servesFor(PIZZA, 'L').text).toBe('تكفي 2 لـ 3 أفراد');
+        expect(servesFor(PIZZA, 'XL').text).toBe('تكفي 3 لـ 4 أفراد');
     });
 
     test('savoury feteer matches pizza; sweet feteer stretches further', () => {
         for (const size of ['S', 'M', 'L', 'XL']) {
             expect(servesFor(SAVOURY_FETEER, size)).toEqual(servesFor(PIZZA, size));
         }
-        expect(servesFor(SWEET_FETEER, 'S').text).toBe('يكفي فرد أو اتنين');
+        expect(servesFor(SWEET_FETEER, 'S').text).toBe('تكفي فرد أو اتنين');
         expect(servesFor(SWEET_FETEER, 'XL')).toMatchObject({ min: 4, max: 6, short: '4–6' });
     });
 

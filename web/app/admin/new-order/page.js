@@ -477,8 +477,8 @@ export default function AdminNewOrderPage() {
                                             <span className="block text-sm font-bold">{s.name}</span>
                                             <span className="block text-[10px]">{s.price} ج.م</span>
                                             {servesFor(picking, s.name) && (
-                                                <span className="block text-[10px] opacity-80" dir="rtl">
-                                                    👥 {servesFor(picking, s.name).short}
+                                                <span className="block text-[10px] opacity-80">
+                                                    تكفي {servesFor(picking, s.name).short}
                                                 </span>
                                             )}
                                         </button>

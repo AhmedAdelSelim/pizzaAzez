@@ -302,7 +302,7 @@ export default function FoodDetailPage() {
                                         >
                                             {sizeObj.price} ج.م
                                         </p>
-                                        <ServesIcons serves={servesFor(item, sizeObj.name)} active={isSelected} />
+                                        <ServesText serves={servesFor(item, sizeObj.name)} active={isSelected} />
                                         {isSelected && (
                                             <span className="absolute -top-2 start-1/2 grid size-5 -translate-x-1/2 place-items-center rounded-full bg-primary shadow-md-soft animate-stamp">
                                                 <Icon name="checkmark" size={12} className="text-white" />
@@ -312,20 +312,6 @@ export default function FoodDetailPage() {
                                 );
                             })}
                         </div>
-                        {(() => {
-                            const serves = selectedSize && servesFor(item, selectedSize.name);
-                            if (serves) {
-                                return (
-                                    <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-text-secondary" data-testid="size-serves">
-                                        <Icon name="people-outline" size={15} />
-                                        الحجم {selectedSize.name} {serves.text}
-                                    </p>
-                                );
-                            }
-                            return item.sizes.some((s) => servesFor(item, s.name)) && !selectedSize ? (
-                                <p className="mt-3 text-[11px] text-muted">تحت كل حجم مكتوب يكفي كام فرد</p>
-                            ) : null;
-                        })()}
                     </section>
                 )}
 
@@ -598,27 +584,15 @@ export default function FoodDetailPage() {
     );
 }
 
-/**
- * People a size feeds, drawn as little figures: solid for the people it
- * surely feeds, outlined for the "or one more". Big ranges get a number.
- */
-function ServesIcons({ serves, active }) {
+/** How many people a size feeds, in words under its price. */
+function ServesText({ serves, active }) {
     if (!serves) return null;
-    const tone = active ? 'text-primary' : 'text-muted';
     return (
-        <p className={cx('mt-1.5 flex items-center justify-center gap-px', tone)} aria-label={serves.text} title={serves.text}>
-            {serves.max <= 4 ? (
-                Array.from({ length: serves.max }, (_, i) => (
-                    <Icon key={i} name={i < serves.min ? 'person' : 'person-outline'} size={11} />
-                ))
-            ) : (
-                <>
-                    <Icon name="people-outline" size={13} />
-                    <span className="ms-0.5 text-[10px] font-semibold" dir="ltr">
-                        {serves.short}
-                    </span>
-                </>
-            )}
+        <p
+            data-testid="size-serves"
+            className={cx('mt-1 text-[11px] font-semibold leading-tight', active ? 'text-primary' : 'text-text-secondary')}
+        >
+            {serves.text}
         </p>
     );
 }
