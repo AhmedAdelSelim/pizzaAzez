@@ -291,6 +291,15 @@ const api = {
         });
     },
 
+    setAdminAutoRamadan(on, token) {
+        return request('/admin/theme', {
+            method: 'PUT',
+            body: { autoRamadan: Boolean(on) },
+            token,
+            fallback: 'معرفناش نحفظ إعداد رمضان',
+        });
+    },
+
     setUserBirthday(userId, birthday, token) {
         return request(`/admin/users/${userId}/birthday`, {
             method: 'PUT',

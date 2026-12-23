@@ -30,7 +30,28 @@ export default function AdminThemePage() {
     const fetchSettings = useCallback(() => api.getAdminStoreHours(token), [token]);
     const { data, loading, error, reload, setData } = useApiResource(fetchSettings, { enabled: Boolean(token) });
 
-    const applied = data?.status?.theme || 'classic';
+    // The theme the admin chose; during Ramadan the site may be showing the
+    // Ramadan theme on top of it (status.theme) when the automatic switch is on.
+    const applied = data?.status?.baseTheme || data?.status?.theme || 'classic';
+    const showing = data?.status?.theme || applied;
+    const autoRamadan = Boolean(data?.status?.autoRamadan);
+    const [savingAuto, setSavingAuto] = useState(false);
+
+    const toggleAutoRamadan = async () => {
+        setSavingAuto(true);
+        try {
+            const result = await api.setAdminAutoRamadan(!autoRamadan, token);
+            setData(result);
+            toast(
+                result.status.autoRamadan ? 'ثيم رمضان هيشتغل لوحده في رمضان 🌙' : 'وقفنا التبديل الأوتوماتيك لرمضان',
+                'success'
+            );
+        } catch (e) {
+            alert('خطأ', e.message);
+        } finally {
+            setSavingAuto(false);
+        }
+    };
     const [selectedId, setSelectedId] = useState(null);
     const [filter, setFilter] = useState('all');
     const [saving, setSaving] = useState(false);
@@ -71,6 +92,37 @@ export default function AdminThemePage() {
                         دوس على أي ثيم تشوفه كبير، جرّبه على الموقع الحقيقي من عندك بس، وبعدين طبّقه على كل العملاء.
                         لوحة الإدارة بتفضل بالشكل الكلاسيك.
                     </p>
+
+                    {/* Automatic Ramadan theme */}
+                    <button
+                        type="button"
+                        aria-pressed={autoRamadan}
+                        disabled={savingAuto}
+                        onClick={toggleAutoRamadan}
+                        data-testid="auto-ramadan"
+                        className={cx(
+                            'flex items-center gap-3 rounded-2xl border-[1.5px] p-4 text-start transition disabled:opacity-60',
+                            autoRamadan ? 'border-star/60 bg-star/10' : 'border-border bg-surface'
+                        )}
+                    >
+                        <Icon
+                            name={autoRamadan ? 'checkbox' : 'square-outline'}
+                            size={24}
+                            className={autoRamadan ? 'text-star' : 'text-muted'}
+                        />
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-bold text-text">🌙 ثيم رمضان أوتوماتيك</span>
+                            <span className="block text-[11px] leading-5 text-muted">
+                                الموقع يلبس ثيم رمضان لوحده من أول يوم في رمضان لحد تالت يوم العيد، وبعدها يرجع للثيم
+                                اللي إنت مختاره. (حسب التقويم الهجري — ممكن يفرق يوم عن الرؤية)
+                            </span>
+                        </span>
+                    </button>
+                    {showing !== applied && (
+                        <p className="-mt-2 rounded-xl bg-star/10 px-3 py-2 text-[11px] font-semibold text-star">
+                            ثيم رمضان شغال دلوقتي عند العملاء، وبعد العيد هيرجع لثيم {themeById(applied).name}.
+                        </p>
+                    )}
 
                     {/* Large preview of the selected theme */}
                     <section className="overflow-hidden rounded-3xl border border-border bg-surface shadow-lg-soft">

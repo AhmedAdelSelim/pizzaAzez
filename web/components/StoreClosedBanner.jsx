@@ -20,7 +20,7 @@ export default function StoreClosedBanner() {
                 <p className="text-sm font-bold text-text">المطعم مقفول دلوقتي</p>
                 <p className="text-[11px] leading-5 text-muted">
                     {status.opensAt && !status.forceClosed
-                        ? `بنفتح الساعة ${formatTime(status.opensAt)} — اتفرج على المنيو وجهّز طلبك.`
+                        ? `بنفتح ${status.opensDay ? `${status.opensDay} ` : ''}الساعة ${formatTime(status.opensAt)} — اتفرج على المنيو وجهّز طلبك.`
                         : 'مش بناخد طلبات دلوقتي — جرّب تاني بعد شوية.'}
                 </p>
             </div>

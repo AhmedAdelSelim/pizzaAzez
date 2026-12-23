@@ -240,3 +240,6 @@ appearing and the ticket prints straight away. No code change.
   hours (without it the shop simply counts as always open).
   `015_app_theme.sql` adds the admin-chosen site theme (without it the
   customer site stays on the classic colours).
+  `016_weekly_hours_auto_ramadan.sql` adds per-weekday hours, Ramadan hours
+  and the automatic Ramadan theme switch (without it saving opening hours
+  fails, because the API now writes those columns).

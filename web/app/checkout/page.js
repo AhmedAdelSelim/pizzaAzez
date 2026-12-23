@@ -400,7 +400,7 @@ export default function CheckoutPage() {
                         title={
                             storeClosed
                                 ? storeStatus.opensAt && !storeStatus.forceClosed
-                                    ? `مقفولين — بنفتح ${formatTime(storeStatus.opensAt)} 🌙`
+                                    ? `مقفولين — بنفتح ${storeStatus.opensDay ? `${storeStatus.opensDay} ` : ''}${formatTime(storeStatus.opensAt)} 🌙`
                                     : 'المطعم مش بياخد طلبات دلوقتي 🌙'
                                 : `تأكيد الطلب  •  ${egp(finalTotal)}`
                         }

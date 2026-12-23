@@ -31,7 +31,7 @@ const adminController = {
 
     async setTheme(request, reply) {
         try {
-            return await require('../services/storeHoursService').setTheme(request.body?.theme);
+            return await require('../services/storeHoursService').setTheme(request.body || {});
         } catch (error) {
             return reply.status(400).send({ message: error.message });
         }
