@@ -7,6 +7,7 @@ import Icon from '@/components/Icon';
 import ReviewItem from '@/components/ReviewItem';
 import LoadError from '@/components/LoadError';
 import PageLoading from '@/components/PageLoading';
+import PizzaBuilder from '@/components/PizzaBuilder';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useMenu } from '@/context/MenuContext';
@@ -15,6 +16,7 @@ import { pushRecentlyViewed } from '@/hooks/useFavorites';
 import api from '@/lib/api';
 import { flyToCart } from '@/lib/flyToCart';
 import { foodImage } from '@/lib/imageUrl';
+import { builderFor, toppingById, toppingsTotal } from '@/lib/toppings';
 import { cx, egp, itemEmoji } from '@/lib/utils';
 
 const COMBO_OPTIONS = [
@@ -38,6 +40,7 @@ export default function FoodDetailPage() {
     const [attempt, setAttempt] = useState(0);
     const [selectedSize, setSelectedSize] = useState(null);
     const [selectedExtras, setSelectedExtras] = useState([]);
+    const [selectedToppings, setSelectedToppings] = useState([]);
     const [selectedCombos, setSelectedCombos] = useState([]);
     const [quantity, setQuantity] = useState(1);
     const [isAdded, setIsAdded] = useState(false);
@@ -115,7 +118,20 @@ export default function FoodDetailPage() {
     }
 
     const needsSize = item.sizes?.length > 0;
-    const currentPrice = selectedSize?.price ?? (needsSize ? null : item.price);
+    const builder = builderFor(item);
+    const basePrice = selectedSize?.price ?? (needsSize ? null : item.price);
+    const toppingsPrice = toppingsTotal(selectedToppings);
+    // One unit: the size's price plus every topping put on it.
+    const currentPrice = basePrice == null ? null : basePrice + toppingsPrice;
+    // A bigger size draws a bigger pie, so picking XL visibly grows it.
+    const sizeIndex = needsSize ? item.sizes.findIndex((s) => s.name === selectedSize?.name) : -1;
+    const pieScale =
+        sizeIndex < 0 ? 0.9 : 0.8 + (0.2 * sizeIndex) / Math.max(1, item.sizes.length - 1);
+
+    const toggleTopping = (toppingId) =>
+        setSelectedToppings((prev) =>
+            prev.includes(toppingId) ? prev.filter((t) => t !== toppingId) : [...prev, toppingId]
+        );
     const comboTotal = selectedCombos.reduce(
         (sum, comboId) => sum + (COMBO_OPTIONS.find((o) => o.id === comboId)?.price || 0),
         0
@@ -142,7 +158,10 @@ export default function FoodDetailPage() {
             price: currentPrice,
             quantity,
             selectedSize: selectedSize?.name || null,
-            selectedExtras,
+            selectedExtras: builder
+                ? selectedToppings.map((t) => toppingById(t)?.label).filter(Boolean)
+                : selectedExtras,
+            toppings: builder ? selectedToppings : [],
         });
 
         selectedCombos.forEach((comboId) => {
@@ -299,7 +318,74 @@ export default function FoodDetailPage() {
                     </section>
                 )}
 
-                {item.extras?.length > 0 && (
+                {builder && (
+                    <section className="mb-6" data-testid="topping-builder">
+                        <div className="mb-3 flex items-center justify-between">
+                            <h2 className="text-base font-bold text-text">{builder.title} 😋</h2>
+                            {toppingsPrice > 0 && (
+                                <span key={toppingsPrice} className="text-sm font-bold text-accent animate-pop">
+                                    +{toppingsPrice} ج.م
+                                </span>
+                            )}
+                        </div>
+                        <div className="overflow-hidden rounded-3xl border border-border bg-[radial-gradient(circle_at_50%_40%,rgba(232,93,44,0.18),transparent_70%)] p-4">
+                            <div className="mx-auto mb-4 aspect-square w-full max-w-60">
+                                <PizzaBuilder
+                                    base={builder.base}
+                                    toppings={selectedToppings}
+                                    scale={pieScale}
+                                    className="size-full"
+                                />
+                            </div>
+                            <p className="mb-3 text-center text-xs text-muted">
+                                {selectedToppings.length
+                                    ? `عليها: ${selectedToppings.map((t) => toppingById(t)?.label).join('، ')}`
+                                    : 'دوس على أي إضافة وشوفها وهي بتنزل عليها'}
+                            </p>
+                            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                                {builder.toppings.map((topping) => {
+                                    const isSelected = selectedToppings.includes(topping.id);
+                                    return (
+                                        <button
+                                            key={topping.id}
+                                            type="button"
+                                            aria-pressed={isSelected}
+                                            onClick={() => toggleTopping(topping.id)}
+                                            className={cx(
+                                                'relative rounded-xl border-[1.5px] px-1 py-2 text-center transition',
+                                                isSelected
+                                                    ? 'border-accent bg-accent/10'
+                                                    : 'border-border bg-surface hover:border-accent/50'
+                                            )}
+                                        >
+                                            <span className={cx('mb-0.5 block text-xl', isSelected && 'animate-pop')}>
+                                                {topping.emoji}
+                                            </span>
+                                            <span
+                                                className={cx(
+                                                    'block truncate text-[11px] font-semibold',
+                                                    isSelected ? 'text-accent' : 'text-text'
+                                                )}
+                                            >
+                                                {topping.label}
+                                            </span>
+                                            <span className={cx('block text-[10px]', isSelected ? 'text-accent' : 'text-muted')}>
+                                                +{topping.price} ج.م
+                                            </span>
+                                            {isSelected && (
+                                                <span className="absolute -top-1.5 start-1/2 grid size-4 -translate-x-1/2 place-items-center rounded-full bg-accent animate-stamp">
+                                                    <Icon name="checkmark" size={10} className="text-white" />
+                                                </span>
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </section>
+                )}
+
+                {!builder && item.extras?.length > 0 && (
                     <section className="mb-6">
                         <h2 className="mb-3 text-base font-bold text-text">إضافات</h2>
                         <div className="flex flex-wrap gap-2">

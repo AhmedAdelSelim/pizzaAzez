@@ -339,7 +339,14 @@ export default function CheckoutPage() {
                                     <span className="text-xs font-bold text-primary">
                                         <Ltr>{item.quantity}x</Ltr>
                                     </span>
-                                    <span className="truncate text-xs text-text">{item.name}</span>
+                                    <span className="min-w-0">
+                                        <span className="block truncate text-xs text-text">{item.name}</span>
+                                        {item.selectedExtras?.length > 0 && (
+                                            <span className="block truncate text-[10px] text-accent">
+                                                + {item.selectedExtras.join('، ')}
+                                            </span>
+                                        )}
+                                    </span>
                                 </span>
                                 <span className="shrink-0 text-xs text-muted">
                                     {egp(item.price * item.quantity)}

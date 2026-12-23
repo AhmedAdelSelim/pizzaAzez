@@ -23,8 +23,14 @@ function cartReducer(state, action) {
         case 'REMOVE_COUPON':
             return { ...state, appliedCoupon: null };
         case 'ADD_ITEM': {
+            // Same item, size and extras stack up; a different set of toppings
+            // is its own line.
+            const extrasKey = (i) => [...(i.selectedExtras || [])].sort().join('|');
             const existingIndex = state.items.findIndex(
-                i => i.id === action.payload.id && i.selectedSize === action.payload.selectedSize
+                i =>
+                    i.id === action.payload.id &&
+                    i.selectedSize === action.payload.selectedSize &&
+                    extrasKey(i) === extrasKey(action.payload)
             );
             const newItems =
                 existingIndex >= 0

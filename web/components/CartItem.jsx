@@ -1,14 +1,25 @@
 'use client';
 
 import Icon from './Icon';
+import PizzaBuilder from './PizzaBuilder';
+import { builderFor } from '@/lib/toppings';
 import { foodImage } from '@/lib/imageUrl';
 import { cx, egp, itemEmoji } from '@/lib/utils';
 
 export default function CartItem({ item, index, onUpdateQuantity, onRemove }) {
+    // A pizza or feteer with toppings shows the pie it was built as.
+    const builder = item.toppings?.length ? builderFor(item) : null;
     return (
         <div className="mb-3 flex items-center gap-3 rounded-2xl border border-border bg-surface p-3 shadow-sm-soft">
             <div className="grid size-18 shrink-0 place-items-center overflow-hidden rounded-2xl bg-surface-light text-4xl">
-                {item.image ? (
+                {builder ? (
+                    <PizzaBuilder
+                        base={builder.base}
+                        toppings={item.toppings}
+                        animate={false}
+                        className="size-full p-1"
+                    />
+                ) : item.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                         src={foodImage(item.image, { width: 72, ratio: '1:1' })}

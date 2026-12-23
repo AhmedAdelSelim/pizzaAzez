@@ -780,3 +780,24 @@ body {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* A topping piece dropping onto the pizza preview (components/PizzaBuilder). */
+@keyframes pz-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-36px) scale(1.7);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(1.5px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.pz-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pz-drop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

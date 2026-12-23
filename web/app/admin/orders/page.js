@@ -252,6 +252,11 @@ export default function AdminOrdersPage() {
                                                             ({item.selectedSize || item.size})
                                                         </span>
                                                     )}
+                                                    {item.selectedExtras?.length > 0 && (
+                                                        <span className="block text-sm font-semibold text-accent">
+                                                            + {item.selectedExtras.join('، ')}
+                                                        </span>
+                                                    )}
                                                 </span>
                                             </li>
                                         ))}

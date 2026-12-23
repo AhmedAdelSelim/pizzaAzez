@@ -101,6 +101,9 @@ export default function OrdersPage() {
                 price: item.price,
                 quantity: item.quantity,
                 selectedSize: item.selectedSize || item.size || null,
+                selectedExtras: Array.isArray(item.selectedExtras) ? item.selectedExtras : [],
+                toppings: Array.isArray(item.toppings) ? item.toppings : [],
+                category_id: item.category_id ?? item.categoryId,
                 image: item.image || null,
             });
         });

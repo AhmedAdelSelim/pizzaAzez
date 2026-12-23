@@ -100,6 +100,9 @@ function itemRows(items) {
                         <span class="item-price">${ltr(money(lineTotal))}</span>
                     </div>
                     ${size ? `<div class="item-size">${esc(size)}</div>` : ''}
+                    ${Array.isArray(item.selectedExtras) && item.selectedExtras.length
+                        ? `<div class="item-size">+ ${esc(item.selectedExtras.join('، '))}</div>`
+                        : ''}
                 </div>`;
         })
         .join('');
