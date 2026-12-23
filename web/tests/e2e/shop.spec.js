@@ -57,6 +57,19 @@ test('add to cart is blocked until a size is chosen', async ({ page }) => {
     await expect(add).toBeEnabled();
 });
 
+test('each pizza size says how many people it feeds', async ({ page }) => {
+    await goto(page, '/item/pz1');
+    await expect(page.getByText('تحت كل حجم مكتوب يكفي كام فرد')).toBeVisible();
+    // Every size button carries its portion as an accessible label.
+    for (const label of ['يكفي فرد واحد', 'يكفي فرد أو اتنين', 'يكفي 2 لـ 3 أفراد', 'يكفي 3 لـ 4 أفراد']) {
+        await expect(page.getByLabel(label)).toBeVisible();
+    }
+
+    await page.getByText('L', { exact: true }).first().click();
+    await expect(page.getByTestId('size-serves')).toHaveText(/الحجم L يكفي 2 لـ 3 أفراد/);
+    await expect(page.getByText('تحت كل حجم مكتوب يكفي كام فرد')).toBeHidden();
+});
+
 test('completes a checkout end to end', async ({ page }) => {
     await goto(page, '/item/pz1');
     await page.getByText('L', { exact: true }).first().click();
