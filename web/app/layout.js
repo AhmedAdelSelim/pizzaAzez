@@ -1,6 +1,7 @@
 import { Cairo } from 'next/font/google';
 import './globals.css';
 import Providers from './providers';
+import { themeBootScript } from '@/lib/themes';
 
 const cairo = Cairo({
     variable: '--font-cairo',
@@ -21,7 +22,12 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
     return (
-        <html lang="ar" dir="rtl" className={`${cairo.variable} h-full antialiased`}>
+        // The boot script sets the theme's colours on <html> before React
+        // hydrates, so its style attribute is expected to differ.
+        <html lang="ar" dir="rtl" className={`${cairo.variable} h-full antialiased`} suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: themeBootScript() }} />
+            </head>
             <body className="min-h-full font-sans">
                 <Providers>{children}</Providers>
             </body>

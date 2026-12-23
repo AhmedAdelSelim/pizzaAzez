@@ -37,6 +37,7 @@ const SECTIONS = [
         title: 'الإعدادات والخصومات',
         cards: [
             { title: 'إدارة الكوبونات', subtitle: 'إدارة أكواد الخصم والعروض', icon: 'ticket-outline', href: '/admin/coupons' },
+            { title: 'ثيم الموقع', subtitle: 'اختار ألوان الموقع اللي العملاء بيشوفوها', icon: 'color-palette-outline', href: '/admin/theme' },
             { title: 'مواعيد العمل', subtitle: 'مواعيد الفتح والقفل وإيقاف الطلبات', icon: 'time-outline', href: '/admin/store-hours' },
             { title: 'مناطق التوصيل', subtitle: 'إدارة مناطق التوصيل وأسعار الشحن', icon: 'map-outline', href: '/admin/delivery-zones' },
         ],

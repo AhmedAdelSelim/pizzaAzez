@@ -120,7 +120,7 @@ export default function CreateStoryPage() {
             <div className="grid grid-cols-2 gap-4">
                 <StoryTypeCard
                     onClick={() => setMode('photo')}
-                    gradient="linear-gradient(160deg, #E85D2C, #C44A1E)"
+                    gradient="linear-gradient(160deg, var(--color-primary), var(--color-primary-dark))"
                     icon="image-outline"
                     label="صورة"
                     sub="شارك صورة مع متابعيك"

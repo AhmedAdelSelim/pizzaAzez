@@ -139,7 +139,7 @@ export default function ProfilePage() {
                         'rise-in relative flex items-center gap-4 overflow-hidden rounded-3xl p-5 shadow-lg-soft',
                         isVip ? 'border border-star/40' : 'az-gradient-border'
                     )}
-                    style={isVip ? { background: 'linear-gradient(135deg, #2D2000, #1A1A2E)' } : undefined}
+                    style={isVip ? { background: 'linear-gradient(135deg, #2D2000, var(--color-background))' } : undefined}
                 >
                     <span aria-hidden className="pointer-events-none absolute -end-12 -top-12 size-40 rounded-full bg-primary/20 blur-3xl" />
                     {/* Spinning gradient halo around the avatar. */}
@@ -150,7 +150,7 @@ export default function ProfilePage() {
                             style={{
                                 background: isVip
                                     ? 'conic-gradient(#FFD700, #FFB95E, #FFF3B0, #FFD700)'
-                                    : 'conic-gradient(#E85D2C, #F4A442, #7B2FBE, #E85D2C)',
+                                    : 'conic-gradient(var(--color-primary), var(--color-secondary), #7B2FBE, var(--color-primary))',
                             }}
                         />
                     <span
@@ -200,7 +200,7 @@ export default function ProfilePage() {
                         style={{
                             '--d': '40ms',
                             background:
-                                'radial-gradient(120% 140% at 0% 0%, rgba(255,215,0,0.28), transparent 55%), linear-gradient(135deg, #3D2800, #1A1A2E)',
+                                'radial-gradient(120% 140% at 0% 0%, rgba(255,215,0,0.28), transparent 55%), linear-gradient(135deg, #3D2800, var(--color-background))',
                         }}
                     >
                         <span aria-hidden className="az-sheen" />
@@ -233,7 +233,7 @@ export default function ProfilePage() {
                         className="rise-in relative flex items-center justify-between overflow-hidden rounded-3xl border border-white/10 p-5 shadow-lg-soft"
                         style={{
                             '--d': '80ms',
-                            background: `radial-gradient(120% 140% at 100% 0%, ${loyaltyTier.color}40, transparent 55%), linear-gradient(to left, #3D2800, #1A1A2E)`,
+                            background: `radial-gradient(120% 140% at 100% 0%, ${loyaltyTier.color}40, transparent 55%), linear-gradient(to left, #3D2800, var(--color-background))`,
                         }}
                     >
                         <span aria-hidden className="az-sheen" />
@@ -253,7 +253,7 @@ export default function ProfilePage() {
                                             className="h-full rounded-full transition-[width] duration-1000"
                                             style={{
                                                 width: `${Math.max(4, Math.min(100, (loyaltyPoints / loyaltyTier.next) * 100))}%`,
-                                                background: `linear-gradient(to left, ${loyaltyTier.color}, #F4A442)`,
+                                                background: `linear-gradient(to left, ${loyaltyTier.color}, var(--color-secondary))`,
                                                 boxShadow: `0 0 10px ${loyaltyTier.color}`,
                                             }}
                                         />
@@ -389,7 +389,7 @@ export default function ProfilePage() {
                     >
                         <div
                             className="p-6 text-center"
-                            style={{ background: 'linear-gradient(135deg, #3D2800, #232946)' }}
+                            style={{ background: 'linear-gradient(135deg, #3D2800, var(--color-surface))' }}
                         >
                             <p className="text-4xl">👑</p>
                             <h2 className="mt-2 text-xl font-bold text-text">مميزات عضوية VIP</h2>

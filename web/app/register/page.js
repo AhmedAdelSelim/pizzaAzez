@@ -127,7 +127,7 @@ export default function RegisterPage() {
                     {fields.map((field, i) => (
                         <label
                             key={field.key}
-                            className="rise-in flex items-center gap-3 rounded-xl border border-border bg-background-light px-4 py-3.5 transition duration-200 focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgba(232,93,44,0.14)] focus-within:-translate-y-0.5"
+                            className="rise-in flex items-center gap-3 rounded-xl border border-border bg-background-light px-4 py-3.5 transition duration-200 focus-within:border-primary focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-primary)_14%,transparent)] focus-within:-translate-y-0.5"
                             // 55ms apart: enough to read as a cascade, short
                             // enough that the last field is in under half a second.
                             style={{ '--d': `${240 + i * 55}ms` }}
@@ -152,7 +152,7 @@ export default function RegisterPage() {
                     ))}
 
                     <label
-                        className="rise-in flex items-center gap-3 rounded-xl border border-border bg-background-light px-4 py-3.5 transition duration-200 focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgba(232,93,44,0.14)] focus-within:-translate-y-0.5"
+                        className="rise-in flex items-center gap-3 rounded-xl border border-border bg-background-light px-4 py-3.5 transition duration-200 focus-within:border-primary focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-primary)_14%,transparent)] focus-within:-translate-y-0.5"
                         style={{ '--d': `${240 + fields.length * 55}ms` }}
                     >
                         <Icon name="lock-closed-outline" size={20} className="text-muted" />

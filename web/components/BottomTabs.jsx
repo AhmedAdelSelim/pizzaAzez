@@ -40,7 +40,7 @@ export default function BottomTabs() {
                                 aria-hidden
                                 className={cx(
                                     'absolute top-0 h-[3px] rounded-b-full bg-gradient-to-l from-secondary to-primary transition-all duration-300',
-                                    active ? 'w-10 opacity-100 shadow-[0_2px_12px_rgba(232,93,44,0.9)]' : 'w-0 opacity-0'
+                                    active ? 'w-10 opacity-100 shadow-[0_2px_12px_color-mix(in_srgb,var(--color-primary)_90%,transparent)]' : 'w-0 opacity-0'
                                 )}
                             />
                             <span

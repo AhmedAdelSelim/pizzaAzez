@@ -11,7 +11,7 @@ export default function EmptyState({
             <div className="relative mb-6 grid size-30 place-items-center">
                 <span aria-hidden className="absolute size-28 rounded-full bg-primary/25 blur-2xl" />
                 <span className="absolute size-[110px] rounded-full border-2 border-primary animate-empty-pulse" />
-                <span className="relative grid size-[90px] place-items-center rounded-full border-[1.5px] border-primary/40 bg-[radial-gradient(circle_at_30%_25%,#3a4170,#232946_70%)] shadow-lg-soft animate-float">
+                <span className="relative grid size-[90px] place-items-center rounded-full border-[1.5px] border-primary/40 bg-[radial-gradient(circle_at_30%_25%,var(--color-surface-light),var(--color-surface)_70%)] shadow-lg-soft animate-float">
                     <Icon name={icon} size={46} className="text-primary-light" />
                 </span>
             </div>

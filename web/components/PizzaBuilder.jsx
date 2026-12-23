@@ -5,12 +5,33 @@ import { toppingById } from '@/lib/toppings';
 
 /**
  * A top-down pizza or feteer drawn in SVG, with every selected topping
- * scattered on it. A newly added topping drops onto the pie piece by piece;
- * the layout of each topping is seeded by its id, so pieces never jump around
- * when something else is added or removed.
+ * scattered on it like the real thing: shaded slices, crumbles, rings and
+ * drizzles, each piece slightly different in size, shape and angle. A newly
+ * added topping drops onto the pie piece by piece. Every layout is seeded by
+ * the topping's id, so pieces never jump when something else changes.
  */
 
-const COUNT = { cheese: 9, cheddar: 8, corn: 18, lotus: 14, nuts: 12, nutella: 4, honey: 4 };
+// count: pieces on the pie · gap: min distance between pieces of one topping
+// · size: [min, max] scale of a piece.
+const SPEC = {
+    cheese: { count: 10, gap: 20, size: [0.85, 1.2] },
+    cheddar: { count: 9, gap: 18, size: [0.8, 1.15] },
+    pepperoni: { count: 9, gap: 22, size: [0.92, 1.08] },
+    sausage: { count: 15, gap: 12, size: [0.7, 1.15] },
+    mushroom: { count: 8, gap: 20, size: [0.85, 1.1] },
+    olive: { count: 11, gap: 14, size: [0.9, 1.1] },
+    pepper: { count: 10, gap: 15, size: [0.85, 1.15] },
+    tomato: { count: 7, gap: 22, size: [0.9, 1.1] },
+    onion: { count: 9, gap: 15, size: [0.8, 1.15] },
+    corn: { count: 24, gap: 7, size: [0.85, 1.15] },
+    jalapeno: { count: 10, gap: 14, size: [0.85, 1.1] },
+    lotus: { count: 16, gap: 10, size: [0.7, 1.25] },
+    nuts: { count: 16, gap: 9, size: [0.7, 1.2] },
+    cream: { count: 6, gap: 26, size: [0.85, 1.15] },
+    banana: { count: 8, gap: 18, size: [0.9, 1.08] },
+    nutella: { count: 5 },
+    honey: { count: 4 },
+};
 const DRIZZLE = new Set(['nutella', 'honey']);
 
 function seeded(seedText) {
@@ -27,129 +48,246 @@ function seeded(seedText) {
     };
 }
 
-function layout(shape, radius) {
-    const rand = seeded(shape);
-    const count = COUNT[shape] || 7;
-    if (DRIZZLE.has(shape)) {
-        return Array.from({ length: count }, (_, i) => ({
-            x: (rand() - 0.5) * 16,
-            y: -48 + (i * 96) / (count - 1),
-            rotate: -18 + (rand() - 0.5) * 10,
-        }));
-    }
-    return Array.from({ length: count }, () => {
-        const r = Math.max(10, radius * Math.sqrt(rand()));
-        const a = rand() * Math.PI * 2;
-        return { x: Math.cos(a) * r, y: Math.sin(a) * r, rotate: rand() * 360 };
+/** A smooth, irregular closed outline around (0,0): melted cheese, crumbs, crust. */
+function blob(rand, r, points = 9, wobble = 0.22) {
+    const pts = Array.from({ length: points }, (_, i) => {
+        const a = (i / points) * Math.PI * 2;
+        const rr = r * (1 - wobble / 2 + rand() * wobble);
+        return [Math.cos(a) * rr, Math.sin(a) * rr];
     });
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const start = mid(pts[points - 1], pts[0]);
+    let d = `M${start[0].toFixed(1)} ${start[1].toFixed(1)}`;
+    pts.forEach((p, i) => {
+        const m = mid(p, pts[(i + 1) % points]);
+        d += ` Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
+    });
+    return `${d}Z`;
 }
 
-function Piece({ shape, index }) {
+/** Spread pieces evenly but naturally: random spots, never piled on each other. */
+function layout(shape, radius) {
+    const rand = seeded(shape);
+    const spec = SPEC[shape] || { count: 7, gap: 16, size: [0.9, 1.1] };
+    if (DRIZZLE.has(shape)) {
+        const n = spec.count;
+        return Array.from({ length: n }, (_, i) => {
+            const y = -radius * 0.78 + (i * radius * 1.56) / (n - 1) + (rand() - 0.5) * 6;
+            return {
+                x: (rand() - 0.5) * 10,
+                y,
+                rotate: -20 + (rand() - 0.5) * 12,
+                half: Math.sqrt(Math.max(radius * radius - y * y, 200)) * (0.85 + rand() * 0.1),
+                seed: i,
+            };
+        });
+    }
+    const placed = [];
+    for (let i = 0; i < spec.count; i++) {
+        let best = null;
+        for (let tries = 0; tries < 30; tries++) {
+            const r = radius * Math.sqrt(rand());
+            const a = rand() * Math.PI * 2;
+            const cand = { x: Math.cos(a) * r, y: Math.sin(a) * r };
+            const near = placed.reduce((m, p) => Math.min(m, Math.hypot(p.x - cand.x, p.y - cand.y)), Infinity);
+            if (!best || near > best.near) best = { ...cand, near };
+            if (near >= spec.gap) break;
+        }
+        placed.push({
+            x: best.x,
+            y: best.y,
+            rotate: rand() * 360,
+            scale: spec.size[0] + rand() * (spec.size[1] - spec.size[0]),
+            seed: i,
+        });
+    }
+    return placed;
+}
+
+function Piece({ shape, seed, uid, half }) {
+    const rand = seeded(`${shape}-${seed}`);
+    const g = (name) => `url(#${uid}-${name})`;
     switch (shape) {
         case 'cheese':
-            return <ellipse rx="12" ry="7.5" fill="#fff4c8" stroke="#f0d47e" strokeWidth="1" />;
+            return (
+                <g>
+                    <path d={blob(rand, 13, 10, 0.35)} fill={g('mozz')} />
+                    <ellipse cx={-3 + rand() * 6} cy={-2 + rand() * 4} rx="3" ry="2" fill="#d9a24a" opacity="0.45" />
+                    <ellipse cx="-4" cy="-4" rx="4" ry="2" fill="#fff" opacity="0.35" />
+                </g>
+            );
         case 'cheddar':
-            return <ellipse rx="9" ry="6" fill="#f39a2e" stroke="#d97b14" strokeWidth="0.8" />;
+            return (
+                <g>
+                    <path d={blob(rand, 10, 9, 0.35)} fill={g('cheddar')} />
+                    <ellipse cx="-3" cy="-3" rx="3" ry="1.6" fill="#ffe1a8" opacity="0.5" />
+                </g>
+            );
         case 'pepperoni':
             return (
                 <g>
-                    <circle r="10" fill="#b8312a" stroke="#8c1f19" strokeWidth="1.5" />
-                    <circle cx="-3" cy="-2" r="1.4" fill="#7a1612" />
-                    <circle cx="3" cy="1" r="1.2" fill="#7a1612" />
-                    <circle cx="-1" cy="4" r="1.1" fill="#7a1612" />
+                    <circle r="11" fill={g('pepperoni')} />
+                    {/* the rim curls up and chars in the oven */}
+                    <circle r="10.2" fill="none" stroke="#5e130d" strokeWidth="1.6" opacity="0.8" />
+                    {Array.from({ length: 6 }, (_, i) => (
+                        <circle
+                            key={i}
+                            cx={(rand() - 0.5) * 13}
+                            cy={(rand() - 0.5) * 13}
+                            r={0.7 + rand() * 0.9}
+                            fill="#f0a08a"
+                            opacity="0.7"
+                        />
+                    ))}
+                    <ellipse cx="-3.5" cy="-4" rx="4" ry="2" fill="#fff" opacity="0.28" transform="rotate(-30)" />
                 </g>
             );
         case 'sausage':
             return (
                 <g>
-                    <rect x="-8" y="-4.5" width="16" height="9" rx="4.5" fill="#8b4a2b" />
-                    <path d="M-4 -2 L-2 2 M1 -2 L3 2" stroke="#5e2d17" strokeWidth="1" />
+                    <path d={blob(rand, 6.8, 7, 0.5)} fill={g('sausage')} />
+                    <circle cx={(rand() - 0.5) * 4} cy={(rand() - 0.5) * 4} r="1" fill="#4a230f" opacity="0.7" />
+                    <circle cx="-1.6" cy="-1.8" r="1.2" fill="#c98a5f" opacity="0.6" />
                 </g>
             );
         case 'mushroom':
             return (
                 <g>
-                    <rect x="-2.6" y="-1" width="5.2" height="7" rx="1.5" fill="#efdcbf" />
-                    <path d="M-9 1 A9 8 0 0 1 9 1 Z" fill="#c9a27e" stroke="#a37c58" strokeWidth="0.8" />
+                    <path
+                        d="M-11 1 C-11 -9 11 -9 11 1 C8 2.4 5 2.4 3.4 2.2 L4 8.5 C4 11 -4 11 -4 8.5 L-3.4 2.2 C-5 2.4 -8 2.4 -11 1Z"
+                        fill={g('mushroom')}
+                        stroke="#8a6440"
+                        strokeWidth="1.1"
+                    />
+                    <path d="M-8 0 Q-4 -3 0 -1 M0 -1 Q4 -3 8 0 M-6 1 Q0 -4 6 1" fill="none" stroke="#b5946c" strokeWidth="0.6" />
+                    <path d="M-10.4 -1 C-9 -7.6 9 -7.6 10.4 -1" fill="none" stroke="#6e4c2c" strokeWidth="1.6" opacity="0.7" />
                 </g>
             );
         case 'olive':
             return (
                 <g>
-                    <circle r="5.5" fill="#1f1f1f" />
-                    <circle r="2.2" fill="#7a3324" />
+                    <circle r="5.6" fill="none" stroke="#2b1c2a" strokeWidth="3.6" />
+                    <path d="M-4.5 -2.5 A5.4 5.4 0 0 1 1 -5.4" fill="none" stroke="#fff" strokeWidth="0.9" opacity="0.4" strokeLinecap="round" />
                 </g>
             );
-        case 'pepper':
+        case 'pepper': {
+            const colour = ['#2f8f3a', '#d33a26', '#f0b81e'][seed % 3];
             return (
-                <path
-                    d="M-9 3 Q0 -8 9 3"
-                    fill="none"
-                    stroke={index % 2 ? '#e0452b' : '#2e9e4f'}
-                    strokeWidth="3.6"
-                    strokeLinecap="round"
-                />
+                <g>
+                    <path d="M-12 3.5 Q0 -11 12 3.5 Q0 -1.5 -12 3.5Z" fill={colour} stroke="rgba(0,0,0,0.35)" strokeWidth="0.7" />
+                    <path d="M-9 0.6 Q0 -7.4 9 0.6" fill="none" stroke="#fff" strokeWidth="0.8" opacity="0.4" strokeLinecap="round" />
+                </g>
             );
+        }
         case 'tomato':
             return (
                 <g>
-                    <circle r="8.5" fill="#e2412f" />
-                    <circle r="5.5" fill="#f37b5f" />
-                    <circle cx="-2" cy="-1" r="1" fill="#ffe2a8" />
-                    <circle cx="2" cy="1.5" r="1" fill="#ffe2a8" />
+                    <circle r="9.5" fill="#c92e1d" />
+                    <circle r="8.2" fill="#ec5a43" />
+                    {[0, 1, 2, 3].map((k) => {
+                        const a = (k / 4) * Math.PI * 2 + 0.4;
+                        return (
+                            <g key={k} transform={`translate(${(Math.cos(a) * 4.4).toFixed(1)} ${(Math.sin(a) * 4.4).toFixed(1)}) rotate(${((a * 180) / Math.PI).toFixed(0)})`}>
+                                <ellipse rx="2.8" ry="1.9" fill="#f9957a" />
+                                <ellipse cx="-0.6" rx="0.7" ry="0.45" fill="#f7e6a6" />
+                                <ellipse cx="0.9" cy="0.4" rx="0.7" ry="0.45" fill="#f7e6a6" />
+                            </g>
+                        );
+                    })}
+                    <circle r="1.8" fill="#f6b09c" />
+                    <ellipse cx="-3.5" cy="-5" rx="3" ry="1.3" fill="#fff" opacity="0.3" transform="rotate(-25)" />
                 </g>
             );
         case 'onion':
             return (
-                <path d="M-9 3 A9 9 0 0 1 9 3" fill="none" stroke="#c58ad1" strokeWidth="2.2" strokeLinecap="round" />
+                <g fill="none" strokeLinecap="round">
+                    <path d="M-9.5 2 A9.5 9.5 0 1 1 6 7.4" stroke="#b86fbf" strokeWidth="1.3" />
+                    <path d="M-8.3 2 A8.3 8.3 0 1 1 5.2 6.5" stroke="rgba(245,236,248,0.85)" strokeWidth="1.6" />
+                    <path d="M-5.6 1 A5.6 5.6 0 1 1 3.4 4.4" stroke="#c98bd0" strokeWidth="1" />
+                    <path d="M-4.6 1 A4.6 4.6 0 1 1 2.8 3.6" stroke="rgba(245,236,248,0.75)" strokeWidth="1.3" />
+                </g>
             );
         case 'corn':
-            return <circle r="2.8" fill="#ffd23f" stroke="#e0a800" strokeWidth="0.6" />;
+            return (
+                <g>
+                    <path d="M-2.8 -2.4 Q0 -4 2.8 -2.4 L2.4 2.4 Q0 3.6 -2.4 2.4Z" fill={g('corn')} stroke="#d39a00" strokeWidth="0.5" />
+                    <ellipse cx="-0.8" cy="-1.4" rx="1" ry="0.6" fill="#fff" opacity="0.55" />
+                </g>
+            );
         case 'jalapeno':
             return (
                 <g>
-                    <circle r="5.5" fill="#bfe3a0" stroke="#3a8a2e" strokeWidth="2.4" />
-                    <circle cx="-1.2" cy="0" r="0.9" fill="#f7f1d0" />
-                    <circle cx="1.4" cy="0.6" r="0.9" fill="#f7f1d0" />
+                    <circle r="6.2" fill="#c7e29b" stroke="#2c7426" strokeWidth="2" />
+                    <circle r="2.8" fill="#f2efd6" />
+                    {[0, 1, 2, 3].map((k) => {
+                        const a = (k / 4) * Math.PI * 2 + rand();
+                        return <ellipse key={k} cx={Math.cos(a) * 1.5} cy={Math.sin(a) * 1.5} rx="0.8" ry="0.5" fill="#e3d79a" />;
+                    })}
+                    <path d="M-4.6 -3 A6 6 0 0 1 0 -5.6" fill="none" stroke="#fff" strokeWidth="0.7" opacity="0.45" />
                 </g>
             );
         case 'nutella':
+        case 'honey': {
+            const choc = shape === 'nutella';
+            let d = `M${(-half).toFixed(1)} 0`;
+            const steps = Math.max(4, Math.round((half * 2) / 11));
+            const step = (half * 2) / steps;
+            // A hand-poured line: uneven loops that wander a little off the
+            // straight path instead of a regular wave.
+            let drift = 0;
+            for (let k = 0; k < steps; k++) {
+                const amp = (choc ? 5.5 : 4.5) * (0.35 + rand() * 1.1) * (k % 2 ? 1 : -1);
+                const nextDrift = Math.max(-4, Math.min(4, drift + (rand() - 0.5) * 3));
+                const len = step * (0.8 + rand() * 0.4);
+                d += ` q${(len / 2).toFixed(1)} ${amp.toFixed(1)} ${len.toFixed(1)} ${(nextDrift - drift).toFixed(1)}`;
+                drift = nextDrift;
+            }
             return (
-                <path
-                    d="M-44 0 q5.5 -7 11 0 t11 0 t11 0 t11 0 t11 0 t11 0 t11 0 t11 0"
-                    fill="none"
-                    stroke="#4a2716"
-                    strokeWidth="5"
-                    strokeLinecap="round"
-                />
+                <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={d} stroke={choc ? '#3a1d0e' : '#e5a21f'} strokeWidth={choc ? 4 : 2.8} opacity={choc ? 1 : 0.85} />
+                    <path
+                        d={d}
+                        stroke={choc ? '#8b5a3a' : '#fff1b8'}
+                        strokeWidth={choc ? 1.1 : 0.9}
+                        opacity={choc ? 0.7 : 0.8}
+                        transform="translate(-0.6 -1)"
+                    />
+                </g>
             );
-        case 'honey':
-            return (
-                <path
-                    d="M-44 0 q5.5 6 11 0 t11 0 t11 0 t11 0 t11 0 t11 0 t11 0 t11 0"
-                    fill="none"
-                    stroke="#f2b632"
-                    strokeOpacity="0.9"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                />
-            );
+        }
         case 'lotus':
-            return <rect x="-3.2" y="-3.2" width="6.4" height="6.4" rx="1" fill="#b9763c" stroke="#8e5424" strokeWidth="0.6" />;
-        case 'nuts':
-            return <ellipse rx="4.2" ry="2.8" fill="#d9a86c" stroke="#a8743a" strokeWidth="0.7" />;
+            return (
+                <g>
+                    <path d={blob(rand, 3.6, 6, 0.6)} fill="#b8743a" />
+                    <circle cx="-0.8" cy="-0.8" r="0.9" fill="#d9a066" />
+                    <circle cx="1" cy="0.8" r="0.5" fill="#7d4a1f" />
+                </g>
+            );
+        case 'nuts': {
+            const pistachio = seed % 4 === 0;
+            return (
+                <g>
+                    <path d={blob(rand, 3.4, 5, 0.6)} fill={pistachio ? '#8fb34e' : '#cf9a5a'} stroke={pistachio ? '#5f7f2c' : '#8f5d2a'} strokeWidth="0.5" />
+                    <path d={blob(rand, 1.6, 5, 0.5)} fill={pistachio ? '#b8d77a' : '#ecc58f'} />
+                </g>
+            );
+        }
         case 'cream':
             return (
                 <g>
-                    <circle cx="1" cy="1.5" r="6.5" fill="rgba(0,0,0,0.12)" />
-                    <circle r="6.5" fill="#fffaf0" />
+                    <path d={blob(rand, 8, 8, 0.3)} fill={g('cream')} />
+                    <path d="M-4 1 Q-2 -4 2 -2 Q5 0 2 3 Q0 4 -1 2" fill="none" stroke="#efe2c6" strokeWidth="1" strokeLinecap="round" />
                 </g>
             );
         case 'banana':
             return (
                 <g>
-                    <circle r="6.5" fill="#fbeaa0" stroke="#e6c75a" strokeWidth="1" />
-                    <circle r="1.6" fill="#d8b44a" />
+                    <circle r="7.4" fill={g('banana')} stroke="#e3c55c" strokeWidth="0.9" />
+                    {Array.from({ length: 7 }, (_, k) => {
+                        const a = (k / 7) * Math.PI * 2;
+                        return <circle key={k} cx={Math.cos(a) * 2.1} cy={Math.sin(a) * 2.1} r="0.45" fill="#9c7e34" />;
+                    })}
+                    <circle r="1" fill="#e9d48a" />
                 </g>
             );
         default:
@@ -158,28 +296,80 @@ function Piece({ shape, index }) {
 }
 
 function PizzaBase({ uid }) {
+    const rand = seeded('pizza-base');
+    const crust = blob(rand, 100, 26, 0.06);
+    const sauce = blob(rand, 87, 22, 0.05);
+    const cheese = blob(rand, 81, 20, 0.09);
+    // Leopard spotting on the crust and browned bubbles on the cheese.
+    const char = Array.from({ length: 22 }, () => {
+        const a = rand() * Math.PI * 2;
+        const r = 89 + rand() * 9;
+        return { x: Math.cos(a) * r, y: Math.sin(a) * r, rx: 1.5 + rand() * 3, ry: 1 + rand() * 1.6, rot: rand() * 180 };
+    });
+    const browned = Array.from({ length: 14 }, () => {
+        const a = rand() * Math.PI * 2;
+        const r = 75 * Math.sqrt(rand());
+        return { x: Math.cos(a) * r, y: Math.sin(a) * r, r: 2.5 + rand() * 5 };
+    });
+    const sauceSpots = Array.from({ length: 7 }, () => {
+        const a = rand() * Math.PI * 2;
+        const r = 70 * Math.sqrt(rand());
+        return { x: Math.cos(a) * r, y: Math.sin(a) * r, r: 1.6 + rand() * 2.4 };
+    });
     return (
         <g>
-            <circle r="100" fill={`url(#${uid}-crust)`} />
-            <circle r="87" fill="#c4372a" />
-            <circle r="82" fill="#f7d57a" />
-            {[
-                [-40, -22, 7], [28, -46, 5], [50, 18, 6], [-18, 44, 5], [8, 4, 4], [-56, 20, 4], [36, 52, 4],
-            ].map(([cx, cy, r]) => (
-                <circle key={`${cx}${cy}`} cx={cx} cy={cy} r={r} fill="#e9b552" opacity="0.7" />
+            <path d={crust} fill={`url(#${uid}-crust)`} />
+            {char.map((c, i) => (
+                <ellipse
+                    key={i}
+                    cx={c.x}
+                    cy={c.y}
+                    rx={c.rx}
+                    ry={c.ry}
+                    transform={`rotate(${c.rot.toFixed(0)} ${c.x.toFixed(1)} ${c.y.toFixed(1)})`}
+                    fill="#4a240f"
+                    opacity="0.45"
+                />
+            ))}
+            <path d={sauce} fill="#b02c1c" />
+            <path d={cheese} fill={`url(#${uid}-cheese)`} />
+            {sauceSpots.map((s, i) => (
+                <circle key={`s${i}`} cx={s.x} cy={s.y} r={s.r} fill="#c4412a" opacity="0.7" />
+            ))}
+            {browned.map((b, i) => (
+                <circle key={`b${i}`} cx={b.x} cy={b.y} r={b.r} fill="#d39a45" opacity="0.4" />
             ))}
         </g>
     );
 }
 
 function FeteerBase({ sweet, uid }) {
+    const rand = seeded('feteer-base');
+    const edge = blob(rand, 100, 40, 0.025);
+    // Flaky layers: broken golden arcs at a few radii.
+    const flakes = Array.from({ length: 26 }, () => {
+        const r = 25 + rand() * 70;
+        const a = rand() * Math.PI * 2;
+        const len = 0.25 + rand() * 0.5;
+        const p = (t) => [Math.cos(t) * r, Math.sin(t) * r];
+        const [x1, y1] = p(a);
+        const [x2, y2] = p(a + len);
+        return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${r.toFixed(1)} ${r.toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    });
     return (
         <g>
-            <circle r="100" fill={`url(#${uid}-feteer)`} />
-            {[86, 70, 52, 34].map((r) => (
-                <circle key={r} r={r} fill="none" stroke="rgba(150,90,30,0.3)" strokeWidth="2" />
+            <path d={edge} fill={`url(#${uid}-feteer)`} />
+            {flakes.map((d, i) => (
+                <path
+                    key={i}
+                    d={d}
+                    fill="none"
+                    stroke={i % 3 ? 'rgba(140,80,24,0.35)' : 'rgba(255,236,180,0.55)'}
+                    strokeWidth={i % 3 ? 1.6 : 1.1}
+                    strokeLinecap="round"
+                />
             ))}
-            <g clipPath={`url(#${uid}-clip)`} stroke="rgba(110,62,18,0.45)" strokeWidth="2.2">
+            <g clipPath={`url(#${uid}-clip)`} stroke="rgba(110,62,18,0.4)" strokeWidth="2">
                 {[-50, 0, 50].map((p) => (
                     <g key={p}>
                         <line x1={p} y1="-100" x2={p} y2="100" />
@@ -189,7 +379,7 @@ function FeteerBase({ sweet, uid }) {
             </g>
             {sweet &&
                 layout('sugar', 88).map((p, i) => (
-                    <circle key={i} cx={p.x} cy={p.y} r="1.6" fill="#fff" opacity="0.85" />
+                    <circle key={i} cx={p.x} cy={p.y} r={1 + (i % 3) * 0.5} fill="#fff" opacity="0.8" />
                 ))}
         </g>
     );
@@ -219,19 +409,58 @@ export default function PizzaBuilder({ base = 'pizza', toppings = [], scale = 1,
         >
             <defs>
                 <radialGradient id={`${uid}-crust`}>
-                    <stop offset="80%" stopColor="#d98d3f" />
-                    <stop offset="100%" stopColor="#b4672a" />
+                    <stop offset="78%" stopColor="#e7a85c" />
+                    <stop offset="92%" stopColor="#c9813c" />
+                    <stop offset="100%" stopColor="#9c5a22" />
+                </radialGradient>
+                <radialGradient id={`${uid}-cheese`} cx="45%" cy="40%">
+                    <stop offset="0%" stopColor="#fdf0bf" />
+                    <stop offset="70%" stopColor="#f6da86" />
+                    <stop offset="100%" stopColor="#e9bb55" />
                 </radialGradient>
                 <radialGradient id={`${uid}-feteer`}>
-                    <stop offset="0%" stopColor="#f6d27a" />
-                    <stop offset="85%" stopColor="#e2a548" />
-                    <stop offset="100%" stopColor="#bf7a2e" />
+                    <stop offset="0%" stopColor="#f8dc8c" />
+                    <stop offset="80%" stopColor="#e6aa4e" />
+                    <stop offset="100%" stopColor="#b87228" />
+                </radialGradient>
+                <radialGradient id={`${uid}-mozz`} cx="40%" cy="35%">
+                    <stop offset="0%" stopColor="#fffbe8" />
+                    <stop offset="100%" stopColor="#f3d68a" />
+                </radialGradient>
+                <radialGradient id={`${uid}-cheddar`} cx="40%" cy="35%">
+                    <stop offset="0%" stopColor="#ffc35c" />
+                    <stop offset="100%" stopColor="#e07d12" />
+                </radialGradient>
+                <radialGradient id={`${uid}-pepperoni`} cx="45%" cy="40%">
+                    <stop offset="0%" stopColor="#d8503a" />
+                    <stop offset="75%" stopColor="#b02e20" />
+                    <stop offset="100%" stopColor="#7a1a12" />
+                </radialGradient>
+                <radialGradient id={`${uid}-sausage`} cx="40%" cy="35%">
+                    <stop offset="0%" stopColor="#a8683f" />
+                    <stop offset="100%" stopColor="#5e2e15" />
+                </radialGradient>
+                <linearGradient id={`${uid}-mushroom`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#efe0c4" />
+                    <stop offset="100%" stopColor="#d9c09a" />
+                </linearGradient>
+                <radialGradient id={`${uid}-corn`} cx="40%" cy="35%">
+                    <stop offset="0%" stopColor="#ffe680" />
+                    <stop offset="100%" stopColor="#f0b000" />
+                </radialGradient>
+                <radialGradient id={`${uid}-cream`} cx="40%" cy="35%">
+                    <stop offset="0%" stopColor="#ffffff" />
+                    <stop offset="100%" stopColor="#f6ecd6" />
+                </radialGradient>
+                <radialGradient id={`${uid}-banana`}>
+                    <stop offset="0%" stopColor="#fff6cc" />
+                    <stop offset="100%" stopColor="#f3dc84" />
                 </radialGradient>
                 <clipPath id={`${uid}-clip`}>
                     <circle r="96" />
                 </clipPath>
                 <filter id={`${uid}-shadow`} x="-20%" y="-20%" width="140%" height="140%">
-                    <feDropShadow dx="0" dy="1.5" stdDeviation="1.2" floodOpacity="0.35" />
+                    <feDropShadow dx="0" dy="1.2" stdDeviation="1" floodOpacity="0.4" />
                 </filter>
             </defs>
 
@@ -242,12 +471,17 @@ export default function PizzaBuilder({ base = 'pizza', toppings = [], scale = 1,
                 {layers.map((t) => (
                     <g key={t.id} data-topping={t.id}>
                         {t.pieces.map((p, i) => (
-                            <g key={i} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.rotate.toFixed(0)})`}>
+                            <g
+                                key={i}
+                                transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.rotate.toFixed(0)})${
+                                    p.scale ? ` scale(${p.scale.toFixed(2)})` : ''
+                                }`}
+                            >
                                 <g
                                     className={animate ? 'pz-drop' : undefined}
                                     style={animate ? { animationDelay: `${i * 45}ms` } : undefined}
                                 >
-                                    <Piece shape={t.shape} index={i} />
+                                    <Piece shape={t.shape} seed={p.seed} uid={uid} half={p.half} />
                                 </g>
                             </g>
                         ))}

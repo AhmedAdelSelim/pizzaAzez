@@ -210,7 +210,7 @@ export default function FoodDetailPage() {
                         className="size-full object-cover animate-hero-zoom"
                     />
                 ) : (
-                    <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_45%,rgba(232,93,44,0.35),#232946_65%)] text-[110px]">
+                    <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_45%,color-mix(in_srgb,var(--color-primary)_35%,transparent),var(--color-surface)_65%)] text-[110px]">
                         <span className="animate-float drop-shadow-[0_18px_30px_rgba(0,0,0,0.5)]">{itemEmoji(item)}</span>
                     </div>
                 )}
@@ -226,7 +226,7 @@ export default function FoodDetailPage() {
                 </button>
 
                 {(item.is_special || item.isSpecial) && (
-                    <span className="absolute start-5 top-5 rounded-full bg-gradient-to-l from-secondary to-primary px-3 py-1 text-xs font-bold text-white shadow-[0_6px_16px_rgba(232,93,44,0.5)]">
+                    <span className="absolute start-5 top-5 rounded-full bg-gradient-to-l from-secondary to-primary px-3 py-1 text-xs font-bold text-white shadow-[0_6px_16px_color-mix(in_srgb,var(--color-primary)_50%,transparent)]">
                         🔥 عرض خاص
                     </span>
                 )}
@@ -282,7 +282,7 @@ export default function FoodDetailPage() {
                                         className={cx(
                                             'relative rounded-xl border-[1.5px] p-3 text-center transition duration-200 active:scale-95',
                                             isSelected
-                                                ? 'border-primary bg-primary/15 shadow-[0_0_0_4px_rgba(232,93,44,0.12),0_8px_20px_rgba(232,93,44,0.25)]'
+                                                ? 'border-primary bg-primary/15 shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-primary)_12%,transparent),0_8px_20px_color-mix(in_srgb,var(--color-primary)_25%,transparent)]'
                                                 : 'border-border bg-surface hover:-translate-y-0.5 hover:border-primary/50'
                                         )}
                                     >
@@ -324,7 +324,7 @@ export default function FoodDetailPage() {
                                 </span>
                             )}
                         </div>
-                        <div className="overflow-hidden rounded-3xl border border-border bg-[radial-gradient(circle_at_50%_40%,rgba(232,93,44,0.18),transparent_70%)] p-4">
+                        <div className="overflow-hidden rounded-3xl border border-border bg-[radial-gradient(circle_at_50%_40%,color-mix(in_srgb,var(--color-primary)_18%,transparent),transparent_70%)] p-4">
                             <div className="mx-auto mb-4 aspect-square w-full max-w-60">
                                 <PizzaBuilder
                                     base={builder.base}

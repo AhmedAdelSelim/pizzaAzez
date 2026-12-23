@@ -146,7 +146,7 @@ body {
 }
 
 @utility glow-primary {
-  box-shadow: 0 4px 12px rgba(232, 93, 44, 0.4);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 /* ── Animations (replacements for RN Animated) ───────────────────────────── */
@@ -433,14 +433,14 @@ body {
      transparent; the body paints the base colour. */
   z-index: -1;
   background:
-    radial-gradient(60% 55% at 85% 0%, rgba(232, 93, 44, 0.22), transparent 70%),
-    radial-gradient(45% 45% at 10% 10%, rgba(244, 164, 66, 0.12), transparent 70%),
+    radial-gradient(60% 55% at 85% 0%, color-mix(in srgb, var(--color-primary) 22%, transparent), transparent 70%),
+    radial-gradient(45% 45% at 10% 10%, color-mix(in srgb, var(--color-secondary) 12%, transparent), transparent 70%),
     radial-gradient(40% 40% at 50% 40%, rgba(123, 47, 190, 0.08), transparent 70%);
 }
 
 /* Orange → amber text, for the few words we want to glow. */
 .text-gradient-warm {
-  background: linear-gradient(100deg, #ffb95e 0%, #ff7b4f 45%, #e85d2c 100%);
+  background: linear-gradient(100deg, var(--color-secondary-light) 0%, var(--color-primary-light) 45%, var(--color-primary) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -448,7 +448,7 @@ body {
 
 /* Frosted bar or chip over moving content. */
 .az-glass {
-  background: rgba(35, 41, 70, 0.72);
+  background: color-mix(in srgb, var(--color-surface) 72%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
 }
@@ -474,7 +474,7 @@ body {
   border: 1px solid transparent;
   background:
     linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
-    linear-gradient(135deg, rgba(255, 123, 79, 0.55), rgba(58, 63, 92, 0.6) 40%, rgba(58, 63, 92, 0.6) 70%, rgba(244, 164, 66, 0.45)) border-box;
+    linear-gradient(135deg, color-mix(in srgb, var(--color-primary-light) 55%, transparent), color-mix(in srgb, var(--color-border) 60%, transparent) 40%, color-mix(in srgb, var(--color-border) 60%, transparent) 70%, color-mix(in srgb, var(--color-secondary) 45%, transparent)) border-box;
 }
 
 /* Pizza loader (components/PizzaLoader.jsx). The pizza turns on the peel; one
@@ -705,10 +705,10 @@ body {
 @keyframes az-breathe {
   0%,
   100% {
-    box-shadow: 0 6px 18px rgba(232, 93, 44, 0.35);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--color-primary) 35%, transparent);
   }
   50% {
-    box-shadow: 0 8px 28px rgba(232, 93, 44, 0.6);
+    box-shadow: 0 8px 28px color-mix(in srgb, var(--color-primary) 60%, transparent);
   }
 }
 .animate-breathe {

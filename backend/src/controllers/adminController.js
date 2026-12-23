@@ -29,6 +29,14 @@ const adminController = {
         }
     },
 
+    async setTheme(request, reply) {
+        try {
+            return await require('../services/storeHoursService').setTheme(request.body?.theme);
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
+    },
+
     async setUserBirthday(request, reply) {
         try {
             return await adminService.setUserBirthday(request.params.id, request.body?.birthday);

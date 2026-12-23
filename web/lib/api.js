@@ -282,6 +282,15 @@ const api = {
         });
     },
 
+    setAdminTheme(theme, token) {
+        return request('/admin/theme', {
+            method: 'PUT',
+            body: { theme },
+            token,
+            fallback: 'معرفناش نغيّر الثيم',
+        });
+    },
+
     setUserBirthday(userId, birthday, token) {
         return request(`/admin/users/${userId}/birthday`, {
             method: 'PUT',

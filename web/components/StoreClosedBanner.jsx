@@ -11,7 +11,7 @@ export default function StoreClosedBanner() {
         <div
             role="status"
             data-testid="store-closed-banner"
-            className="mx-4 mt-3 flex items-center gap-3 rounded-2xl border border-star/30 bg-[linear-gradient(135deg,rgba(35,41,70,0.95),rgba(26,26,46,0.95))] px-4 py-3 shadow-md-soft"
+            className="mx-4 mt-3 flex items-center gap-3 rounded-2xl border border-star/30 bg-[linear-gradient(135deg,var(--color-surface),var(--color-background))] px-4 py-3 shadow-md-soft"
         >
             <span className="text-2xl animate-bob" aria-hidden>
                 🌙

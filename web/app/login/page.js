@@ -76,7 +76,7 @@ export default function LoginPage() {
 
                 <div className="mb-6 flex flex-col gap-3.5">
                     <label
-                        className="rise-in flex items-center gap-3 rounded-xl border border-border bg-background-light px-4 py-3.5 transition duration-200 focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgba(232,93,44,0.14)] focus-within:-translate-y-0.5"
+                        className="rise-in flex items-center gap-3 rounded-xl border border-border bg-background-light px-4 py-3.5 transition duration-200 focus-within:border-primary focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-primary)_14%,transparent)] focus-within:-translate-y-0.5"
                         style={{ '--d': '320ms' }}
                     >
                         <Icon name="call-outline" size={20} className="text-muted" />
@@ -92,7 +92,7 @@ export default function LoginPage() {
                     </label>
 
                     <label
-                        className="rise-in flex items-center gap-3 rounded-xl border border-border bg-background-light px-4 py-3.5 transition duration-200 focus-within:border-primary focus-within:shadow-[0_0_0_4px_rgba(232,93,44,0.14)] focus-within:-translate-y-0.5"
+                        className="rise-in flex items-center gap-3 rounded-xl border border-border bg-background-light px-4 py-3.5 transition duration-200 focus-within:border-primary focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-primary)_14%,transparent)] focus-within:-translate-y-0.5"
                         style={{ '--d': '380ms' }}
                     >
                         <Icon name="lock-closed-outline" size={20} className="text-muted" />

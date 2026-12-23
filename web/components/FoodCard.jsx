@@ -17,7 +17,7 @@ export default function FoodCard({ item, onAddToCart }) {
     return (
         <article
             onClick={() => router.push(`/item/${item.id}`)}
-            className="az-gradient-border group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl shadow-md-soft transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(232,93,44,0.22)] active:scale-[0.98]"
+            className="az-gradient-border group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl shadow-md-soft transition duration-300 hover:-translate-y-1 hover:shadow-[0_14px_30px_color-mix(in_srgb,var(--color-primary)_22%,transparent)] active:scale-[0.98]"
         >
             <div className="relative h-36 shrink-0 overflow-hidden">
                 {item.image ? (
@@ -29,7 +29,7 @@ export default function FoodCard({ item, onAddToCart }) {
                         loading="lazy"
                     />
                 ) : (
-                    <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_40%,#3a4170,#232946)] text-5xl">
+                    <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_40%,var(--color-surface-light),var(--color-surface))] text-5xl">
                         <span className="drop-shadow-[0_8px_14px_rgba(0,0,0,0.4)] transition duration-500 group-hover:scale-110 group-hover:-rotate-6">
                             {itemEmoji(item)}
                         </span>
@@ -38,7 +38,7 @@ export default function FoodCard({ item, onAddToCart }) {
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-surface to-transparent" />
 
                 {(item.is_special || item.isSpecial) && (
-                    <span className="absolute start-2 top-2 rounded-full bg-gradient-to-l from-secondary to-primary px-2.5 py-0.5 text-[10px] font-bold text-white shadow-[0_4px_12px_rgba(232,93,44,0.5)]">
+                    <span className="absolute start-2 top-2 rounded-full bg-gradient-to-l from-secondary to-primary px-2.5 py-0.5 text-[10px] font-bold text-white shadow-[0_4px_12px_color-mix(in_srgb,var(--color-primary)_50%,transparent)]">
                         🔥 عرض
                     </span>
                 )}

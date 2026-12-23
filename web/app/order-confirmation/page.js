@@ -164,7 +164,7 @@ function FoodShower() {
 /** The order on its way: a scooter riding a moving road, with a ✓ stamped on. */
 function DeliveryScene() {
     return (
-        <div aria-hidden className="relative mx-auto mb-8 h-36 w-full max-w-sm overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(120%_100%_at_50%_0%,rgba(232,93,44,0.25),#232946_70%)] shadow-lg-soft">
+        <div aria-hidden className="relative mx-auto mb-8 h-36 w-full max-w-sm overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(120%_100%_at_50%_0%,color-mix(in_srgb,var(--color-primary)_25%,transparent),var(--color-surface)_70%)] shadow-lg-soft">
             {/* Skyline of little houses drifting slowly behind. */}
             <div className="absolute inset-x-0 bottom-9 flex w-[200%] gap-6 text-2xl opacity-40 animate-road-slow">
                 {Array.from({ length: 2 }, (_, k) => (
@@ -176,7 +176,7 @@ function DeliveryScene() {
 
             {/* Road with lane dashes rushing past. */}
             <div className="absolute inset-x-0 bottom-0 h-9 bg-[#1b1f36]">
-                <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 animate-road bg-[linear-gradient(to_left,#F4A442_0_18px,transparent_18px_36px)]" />
+                <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 animate-road bg-[linear-gradient(to_left,var(--color-secondary)_0_18px,transparent_18px_36px)]" />
             </div>
 
             {/* Speed lines trailing the scooter. */}
@@ -199,7 +199,7 @@ function DeliveryScene() {
             </div>
 
             {/* Confirmation stamp. */}
-            <span className="absolute end-4 top-4 grid size-12 place-items-center rounded-full bg-accent shadow-[0_0_0_5px_rgba(0,201,167,0.2)] animate-stamp" style={{ animationDelay: '0.6s' }}>
+            <span className="absolute end-4 top-4 grid size-12 place-items-center rounded-full bg-accent shadow-[0_0_0_5px_color-mix(in_srgb,var(--color-accent)_20%,transparent)] animate-stamp" style={{ animationDelay: '0.6s' }}>
                 <Icon name="checkmark" size={28} className="text-white" />
             </span>
         </div>

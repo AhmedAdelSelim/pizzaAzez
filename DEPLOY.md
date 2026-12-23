@@ -238,3 +238,5 @@ appearing and the ticket prints straight away. No code change.
   **before** deploying the API that uses them (without it the lockout and coupon limits silently do nothing).
   `014_store_hours.sql` adds the one-row `app_settings` table for opening
   hours (without it the shop simply counts as always open).
+  `015_app_theme.sql` adds the admin-chosen site theme (without it the
+  customer site stays on the classic colours).

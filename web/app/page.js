@@ -27,7 +27,7 @@ const BANNERS = [
         subtitle: 'يومياً من الفرن 🍕',
         buttonText: 'اطلب دلوقتي',
         emoji: '🍕',
-        gradient: 'linear-gradient(135deg, #E85D2C, #C44A1E)',
+        gradient: 'linear-gradient(135deg, var(--color-primary), var(--color-primary-dark))',
     },
     {
         id: '2',
@@ -144,7 +144,7 @@ export default function HomePage() {
                     );
                 }}
             >
-                <div className="az-glass flex items-center gap-2.5 rounded-2xl border border-white/10 px-4 py-3.5 shadow-lg-soft transition focus-within:border-primary/70 focus-within:shadow-[0_0_0_4px_rgba(232,93,44,0.15)]">
+                <div className="az-glass flex items-center gap-2.5 rounded-2xl border border-white/10 px-4 py-3.5 shadow-lg-soft transition focus-within:border-primary/70 focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-primary)_15%,transparent)]">
                     <Icon name="search-outline" size={20} className="text-primary" />
                     <input
                         type="search"

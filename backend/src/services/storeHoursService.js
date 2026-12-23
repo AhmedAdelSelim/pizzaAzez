@@ -13,7 +13,10 @@ const toMinutes = (hhmm) => {
     return m ? Number(m[1]) * 60 + Number(m[2]) : null;
 };
 
-const DEFAULTS = { opens_at: null, closes_at: null, force_closed: false };
+const DEFAULTS = { opens_at: null, closes_at: null, force_closed: false, theme: 'classic' };
+
+// Keep in step with web/lib/themes.js.
+const THEME_IDS = ['classic', 'ramadan', 'italian', 'ember', 'sea'];
 
 class StoreHoursService {
     async getSettings() {
@@ -41,6 +44,8 @@ class StoreHoursService {
             forceClosed: Boolean(settings.force_closed),
             opensAt: hasHours ? settings.opens_at : null,
             closesAt: hasHours ? settings.closes_at : null,
+            // The customer site's colours ride along, so one request covers both.
+            theme: THEME_IDS.includes(settings.theme) ? settings.theme : 'classic',
         };
     }
 
@@ -70,6 +75,20 @@ class StoreHoursService {
 
         const status = this.statusFrom(data);
         // Every open page updates its banner and checkout button right away.
+        sseService.sendToAll('store_status', status);
+        return { settings: data, status };
+    }
+
+    async setTheme(theme) {
+        if (!THEME_IDS.includes(theme)) throw new Error('الثيم ده مش موجود');
+        const { data, error } = await getDb()
+            .from('app_settings')
+            .upsert({ id: 1, theme, updated_at: new Date().toISOString() })
+            .select('*')
+            .single();
+        if (error) throw new Error(error.message);
+        const status = this.statusFrom(data);
+        // Open customer pages repaint straight away.
         sseService.sendToAll('store_status', status);
         return { settings: data, status };
     }
