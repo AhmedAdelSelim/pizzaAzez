@@ -13,10 +13,16 @@ import { welcomeGuide } from '@/lib/welcomeGuide';
  * Shown once; "إزاي تستخدم الموقع" on the profile brings it back.
  */
 export default function WelcomeGuide() {
-    const { user } = useAuth();
+    const { user, markWelcomeSeen } = useAuth();
     const router = useRouter();
     const pending = useSyncExternalStore(welcomeGuide.subscribe, welcomeGuide.pendingFor, welcomeGuide.serverSnapshot);
-    const open = Boolean(user?.id) && user.role !== 'admin' && pending === String(user.id);
+    // New accounts carry welcome_seen = false from the server, so the guide
+    // shows on whichever device they open first, even after a reload or a
+    // fresh login. The local mark covers re-opening it from the profile.
+    const open =
+        Boolean(user?.id) &&
+        user.role !== 'admin' &&
+        (user.welcome_seen === false || pending === String(user.id));
 
     const [step, setStep] = useState(0);
     const [touchX, setTouchX] = useState(null);
@@ -109,10 +115,11 @@ export default function WelcomeGuide() {
     const finish = useCallback(
         (href) => {
             welcomeGuide.close();
+            markWelcomeSeen();
             setStep(0);
             if (href) router.push(href);
         },
-        [router]
+        [router, markWelcomeSeen]
     );
 
     const next = useCallback(() => setStep((s) => Math.min(s + 1, steps.length - 1)), [steps.length]);

@@ -184,6 +184,16 @@ export function AuthProvider({ children }) {
         }
     };
 
+    /** The welcome guide was closed: remember it here and on the server. */
+    const markWelcomeSeen = () => {
+        if (!state.token || !state.user || state.user.welcome_seen !== false) return;
+        const user = { ...state.user, welcome_seen: true };
+        storage.setJSON(AUTH_STORAGE_KEY, { user, token: state.token });
+        dispatch({ type: 'UPDATE_PROFILE', payload: { welcome_seen: true } });
+        // If this fails the guide may show once more next time; nothing worse.
+        api.markWelcomeSeen(state.token).catch(() => {});
+    };
+
     const refreshProfile = async () => {
         if (!state.token) return;
         try {
@@ -206,6 +216,7 @@ export function AuthProvider({ children }) {
                 logout,
                 updateProfile,
                 refreshProfile,
+                markWelcomeSeen,
                 isAdmin: state.user?.role === 'admin',
             }}
         >

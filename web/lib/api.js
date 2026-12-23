@@ -291,6 +291,10 @@ const api = {
         });
     },
 
+    markWelcomeSeen(token) {
+        return request('/profile/welcome-seen', { method: 'POST', token, fallback: 'معرفناش نحفظ' });
+    },
+
     getAdminPrinters(token) {
         return request('/admin/printers', { token, fallback: 'معرفناش نحمّل الطابعات' });
     },

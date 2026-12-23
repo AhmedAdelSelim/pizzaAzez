@@ -112,7 +112,15 @@ const profileController = {
         } catch (error) {
             return reply.status(400).send({ message: error.message });
         }
-    }
+    },
+
+    async markWelcomeSeen(request, reply) {
+        try {
+            return await profileService.markWelcomeSeen(request.user.id);
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
+    },
 };
 
 const miscController = {

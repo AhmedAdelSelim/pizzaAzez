@@ -406,6 +406,12 @@ class ProfileService {
         return sanitizeUser(await userRepository.findOne({ id: userId }));
     }
 
+    /** The customer closed the welcome guide; don't show it again anywhere. */
+    async markWelcomeSeen(userId) {
+        await userRepository.update({ id: userId }, { welcome_seen: true });
+        return { ok: true };
+    }
+
     async updateProfile(userId, updates) {
         // Allow-list: role, phone, points, VIP state and username are not the
         // client's to set.

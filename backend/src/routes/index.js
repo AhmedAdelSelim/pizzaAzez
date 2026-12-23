@@ -153,6 +153,7 @@ async function routes(fastify, options) {
         // Profile
         protectedFastify.get('/api/profile', profileController.getProfile);
         protectedFastify.put('/api/profile', profileController.updateProfile);
+        protectedFastify.post('/api/profile/welcome-seen', profileController.markWelcomeSeen);
 
         // Coupons
         protectedFastify.post('/api/coupons/validate', couponController.validateCoupon);
