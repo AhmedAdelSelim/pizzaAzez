@@ -18,8 +18,9 @@ const ORDER = {
     birthdayDiscount: true,
 };
 
-// The API compares dates in its own clock (UTC on Vercel).
-const todayUTC = () => new Date().toISOString().slice(0, 10);
+// The API compares birthdays with today's date in Egypt.
+const todayCairo = () =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
 
 test('the birthday discount is good for one order per birthday', async () => {
     const reg = await api('/auth/register', {
@@ -30,7 +31,7 @@ test('the birthday discount is good for one order per birthday', async () => {
             phone: uniquePhone(),
             password: 'Test1234',
             address: 'اختبار',
-            birthday: todayUTC(),
+            birthday: todayCairo(),
         },
     });
     expect(reg.status).toBe(200);

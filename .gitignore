@@ -52,3 +52,6 @@ serviceAccountKey.json
 .env*
 # ...but the template carries no secrets and documents the required vars.
 !.env.example
+
+# Supabase CLI working folder (temporary, created by `supabase db query`)
+supabase/

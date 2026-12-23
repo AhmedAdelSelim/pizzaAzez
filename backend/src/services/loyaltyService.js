@@ -1,5 +1,6 @@
 const { userRepository } = require('../repositories');
 const { getDb } = require('../config/db');
+const { cairoToday } = require('../utils/cairoDate');
 
 class LoyaltyService {
     // 1 point per EGP spent; every 100 points redeem for 1 EGP off.
@@ -109,9 +110,10 @@ class LoyaltyService {
 
     _isBirthdayToday(user) {
         if (!user?.birthday) return false;
-        const today = new Date();
-        const bday = new Date(user.birthday);
-        return bday.getMonth() === today.getMonth() && bday.getDate() === today.getDate();
+        // Stored as YYYY-MM-DD; compared with the date in Egypt, not on the server.
+        const [, month, day] = String(user.birthday).slice(0, 10).split('-').map(Number);
+        const today = cairoToday();
+        return month === today.month && day === today.day;
     }
 
     /** Today is their birthday and this year's discount is still unused. */
@@ -119,7 +121,7 @@ class LoyaltyService {
         const user = await userRepository.findOne({ id: userId });
         const eligible =
             this._isBirthdayToday(user) &&
-            user.birthday_discount_year !== new Date().getFullYear();
+            user.birthday_discount_year !== cairoToday().year;
         return { has_discount: eligible, discount_percent: eligible ? this.BIRTHDAY_DISCOUNT_PERCENT : 0 };
     }
 
@@ -135,7 +137,7 @@ class LoyaltyService {
         if (!this._isBirthdayToday(user)) {
             throw new Error('خصم عيد الميلاد متاح يوم عيد ميلادك بس');
         }
-        const year = new Date().getFullYear();
+        const year = cairoToday().year;
         const previous = user.birthday_discount_year ?? null;
         const { data, error } = await getDb()
             .from('users')

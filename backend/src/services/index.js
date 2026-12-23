@@ -34,7 +34,9 @@ async function isUsernameTaken(username) {
     const { data, error } = await getDb()
         .from('users')
         .select('id')
-        .ilike('username', username)
+        // ilike treats % and _ as wildcards: escape them so "a_b" only
+        // matches "a_b" (any case), not "axb".
+        .ilike('username', username.replace(/[\\%_]/g, (c) => `\\${c}`))
         .limit(1);
     if (error) throw new Error(error.message);
     return (data || []).length > 0;
@@ -92,12 +94,22 @@ class AuthService {
             throw new Error('اسم المستخدم ده محجوز');
         }
 
-        const savedUser = await userRepository.create({
-            ...pickFields(userData, REGISTER_FIELDS),
-            username: username.value,
-            id: newId('user_'),
-            password: await hashPassword(userData.password),
-        });
+        let savedUser;
+        try {
+            savedUser = await userRepository.create({
+                ...pickFields(userData, REGISTER_FIELDS),
+                username: username.value,
+                id: newId('user_'),
+                password: await hashPassword(userData.password),
+            });
+        } catch (error) {
+            // Lost a race with a sign-up sent at the same moment: the unique
+            // indexes refused it. Say which in words, not as a Postgres error.
+            const message = String(error?.message || '');
+            if (message.includes('users_phone_key')) throw new Error('رقم التليفون ده متسجّل قبل كده');
+            if (message.includes('users_username_lower_key')) throw new Error('اسم المستخدم ده محجوز');
+            throw error;
+        }
 
         if (savedUser.phone === (process.env.ADMIN_PHONE || '01021317616')) {
             savedUser.role = 'admin';

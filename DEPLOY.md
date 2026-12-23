@@ -231,3 +231,5 @@ appearing and the ticket prints straight away. No code change.
   `011_points_credit.sql` keeps redeemed loyalty points as credit on the
   account; run it **before** deploying the API that prices orders on the
   server (without the column, redeeming points fails).
+  `012_users_phone_unique.sql` makes the database refuse a second account on
+  the same phone number (the API already checks; this closes the race).
