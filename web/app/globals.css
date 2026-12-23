@@ -456,6 +456,62 @@ body {
     radial-gradient(40% 40% at 50% 40%, rgba(123, 47, 190, 0.08), transparent 70%);
 }
 
+/* ── Ramadan theme decorations (components/RamadanDecor.jsx) ─────────── */
+.rm-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  /* Eight-point star lattice, faded out toward the bottom of the screen. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e8c66a' stroke-width='0.7'%3E%3Crect x='17' y='17' width='22' height='22'/%3E%3Crect x='17' y='17' width='22' height='22' transform='rotate(45 28 28)'/%3E%3Ccircle cx='28' cy='28' r='4'/%3E%3Cpath d='M0 28h6M50 28h6M28 0v6M28 50v6'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 56px;
+  opacity: 0.07;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 65%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 65%);
+}
+.rm-crescent {
+  position: absolute;
+  top: 3.6rem;
+  inset-inline-start: 50%;
+  width: 2.1rem;
+  /* The lattice layer is faint; the crescent should read a little more. */
+  filter: drop-shadow(0 0 6px rgba(232, 198, 106, 0.35));
+}
+.rm-fanous {
+  transform-origin: 50% 0;
+  animation: rm-sway 6.5s ease-in-out infinite;
+}
+.rm-flag {
+  /* Swing each flag from its own top edge, not the SVG's. */
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: rm-flag 4.8s ease-in-out infinite;
+}
+.rm-flicker {
+  animation: rm-flicker 2.6s ease-in-out infinite;
+}
+@keyframes rm-sway {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(3.5deg); }
+}
+@keyframes rm-flag {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes rm-flicker {
+  0%, 100% { opacity: 0.85; }
+  30% { opacity: 1; }
+  55% { opacity: 0.7; }
+  80% { opacity: 0.95; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rm-fanous,
+  .rm-flag,
+  .rm-flicker {
+    animation: none;
+  }
+}
+
 /* Orange → amber text, for the few words we want to glow. */
 .text-gradient-warm {
   background: linear-gradient(100deg, var(--color-secondary-light) 0%, var(--color-primary-light) 45%, var(--color-primary) 100%);

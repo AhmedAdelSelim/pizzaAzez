@@ -69,12 +69,13 @@ export default function AppShell({ children }) {
             {user?.role === 'admin' && <ActivityBar />}
             {showTabs && <div aria-hidden className="az-ambient" />}
             <div className={showTabs ? 'app-width flex min-h-dvh flex-col' : 'app-width flex min-h-dvh flex-col bg-background'}>
+                {/* First, so a theme's top decoration (Ramadan flags) sits above everything. */}
+                <ThemeApplier />
                 {/* In the page flow rather than fixed, so it never covers a control. */}
                 {user?.role === 'admin' && <NewOrderAlarm />}
                 {token && user?.role !== 'admin' && <OrderStatusNotifier />}
                 {token && user?.role !== 'admin' && <VipStatusNotifier />}
                 {token && user?.role !== 'admin' && <StoreClosedBanner />}
-                <ThemeApplier />
                 <div className={showTabs ? 'flex flex-1 flex-col pb-tabbar' : 'flex flex-1 flex-col'}>
                     {children}
                 </div>

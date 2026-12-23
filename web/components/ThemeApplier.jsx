@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { useStoreStatus } from '@/hooks/useStoreStatus';
+import { RamadanBackdrop, RamadanTop } from './RamadanDecor';
 import {
     DEFAULT_THEME,
     THEME_PREVIEW_KEY,
@@ -23,6 +24,17 @@ const read = (store, key) => {
 };
 
 const PREVIEW_EVENT = 'az-theme-preview';
+
+/** The theme actually painted on <html> right now (set by applyTheme / the boot script). */
+function readActive() {
+    return document.documentElement.dataset.theme || null;
+}
+
+function subscribeActive(onChange) {
+    const observer = new MutationObserver(onChange);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+}
 
 function readPreview() {
     const id = read(sessionStorage, THEME_PREVIEW_KEY);
@@ -63,7 +75,17 @@ export default function ThemeApplier() {
         applyTheme(isAdminPath(pathname) ? DEFAULT_THEME : id);
     }, [chosen, preview, pathname]);
 
-    if (!preview || isAdminPath(pathname)) return null;
+    const active = useSyncExternalStore(subscribeActive, readActive, () => null);
+    if (isAdminPath(pathname)) return null;
+
+    const decor =
+        active === 'ramadan' ? (
+            <>
+                <RamadanBackdrop />
+                <RamadanTop />
+            </>
+        ) : null;
+    if (!preview) return decor;
 
     const theme = themeById(preview);
     const exit = () => {
@@ -79,6 +101,8 @@ export default function ThemeApplier() {
     };
 
     return (
+        <>
+        {decor}
         <div
             role="status"
             className="fixed inset-x-0 bottom-[calc(var(--spacing-tabbar)+0.75rem)] z-[60] mx-auto flex w-fit max-w-[92vw] items-center gap-2 rounded-full border border-ink/15 bg-surface/95 py-1.5 ps-4 pe-1.5 text-xs font-semibold text-text shadow-lg-soft backdrop-blur"
@@ -93,5 +117,6 @@ export default function ThemeApplier() {
                 خروج
             </button>
         </div>
+        </>
     );
 }
