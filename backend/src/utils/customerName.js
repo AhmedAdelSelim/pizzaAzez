@@ -11,9 +11,9 @@ const { userRepository } = require('../repositories');
 
 /** One order → the same order with `customer_name` attached. */
 async function attachCustomerName(order) {
-    if (!order?.user_id) return order ? { ...order, customer_name: null } : order;
+    if (!order?.user_id) return order ? { ...order, customer_name: order.customer_name || null } : order;
     const user = await userRepository.findOne({ id: order.user_id });
-    return { ...order, customer_name: user?.name || null };
+    return { ...order, customer_name: user?.name || order.customer_name || null };
 }
 
 /** Many orders, resolved in a single extra query rather than one per order. */
@@ -28,7 +28,8 @@ async function attachCustomerNames(orders) {
 
     return orders.map(order => ({
         ...order,
-        customer_name: (order.user_id && nameById.get(order.user_id)) || null,
+        // An order an admin took by phone carries the name they typed.
+        customer_name: (order.user_id && nameById.get(order.user_id)) || order.customer_name || null,
     }));
 }
 

@@ -11,6 +11,14 @@ const adminController = {
         }
     },
 
+    async placeOrder(request, reply) {
+        try {
+            return await adminService.placeOrder(request.user.id, request.body || {});
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
+    },
+
     async updateOrderStatus(request, reply) {
         try {
             const { id } = request.params;

@@ -16,6 +16,7 @@ const SECTIONS = [
     {
         title: 'إدارة العمليات',
         cards: [
+            { title: 'طلب جديد', subtitle: 'سجّل طلب تليفون أو من المطعم وابعته للمطبخ', icon: 'add-circle-outline', href: '/admin/new-order' },
             { title: 'إدارة الطلبات', subtitle: 'متابعة وتحديث حالة طلبات العملاء', icon: 'list', href: '/admin/orders', badge: 'pendingOrders' },
             { title: 'شكاوي واقتراحات', subtitle: 'متابعة آراء واقتراحات العملاء', icon: 'chatbubbles-outline', href: '/admin/suggestions' },
             { title: 'طلبات الـ VIP', subtitle: 'مراجعة وقبول طلبات العضوية المميزة', icon: 'star-outline', href: '/admin/vip-requests', badge: 'pendingVipRequests' },

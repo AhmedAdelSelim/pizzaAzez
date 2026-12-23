@@ -225,3 +225,6 @@ appearing and the ticket prints straight away. No code change.
   `009_birthday_discount_once.sql` records the year a customer used their
   birthday discount; run it **before** deploying the API that limits the
   discount to one order per birthday (without the column, birthday orders fail).
+  `010_admin_orders.sql` adds `customer_name` and `placed_by` to orders for
+  orders an admin enters from the dashboard; run it **before** deploying the
+  API with `POST /api/admin/orders`.

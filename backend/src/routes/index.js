@@ -190,6 +190,7 @@ async function routes(fastify, options) {
 
             adminFastify.get('/api/admin/suggestions', suggestionController.getAdminSuggestions);
             adminFastify.get('/api/admin/orders', adminController.getOrders);
+            adminFastify.post('/api/admin/orders', adminController.placeOrder);
             adminFastify.put('/api/admin/orders/:id/status', adminController.updateOrderStatus);
             adminFastify.get('/api/admin/menu', adminController.getMenuItems);
             adminFastify.post('/api/admin/menu', adminController.addMenuItem);

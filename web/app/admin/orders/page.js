@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import Button from '@/components/Button';
 import Icon from '@/components/Icon';
 import Ltr from '@/components/Ltr';
@@ -170,14 +171,24 @@ export default function AdminOrdersPage() {
                 title="إدارة الطلبات"
                 backHref="/admin"
                 action={
-                    <button
-                        type="button"
-                        onClick={loadOrders}
-                        aria-label="تحديث"
-                        className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-text"
-                    >
-                        <Icon name="refresh-outline" size={20} />
-                    </button>
+                    <div className="flex items-center gap-1">
+                        <Link
+                            href="/admin/new-order"
+                            data-testid="admin-new-order"
+                            className="flex items-center gap-1 rounded-full bg-primary px-3 py-2 text-xs font-bold text-white transition hover:bg-primary-dark"
+                        >
+                            <Icon name="add" size={16} />
+                            طلب جديد
+                        </Link>
+                        <button
+                            type="button"
+                            onClick={loadOrders}
+                            aria-label="تحديث"
+                            className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-surface hover:text-text"
+                        >
+                            <Icon name="refresh-outline" size={20} />
+                        </button>
+                    </div>
                 }
             />
 
@@ -211,6 +222,11 @@ export default function AdminOrdersPage() {
                                 <div className="mb-3 flex items-center justify-between">
                                     <span className="text-sm font-extrabold text-text">
                                         <Ltr>#{String(order.id).substring(0, 8)}</Ltr>
+                                        {order.placed_by && (
+                                            <span className="ms-2 rounded-full bg-accent/15 px-2 py-0.5 text-[10px] font-semibold text-accent">
+                                                طلب من الإدارة
+                                            </span>
+                                        )}
                                     </span>
                                     <span
                                         className="rounded-full px-3 py-1 text-[11px] font-semibold"

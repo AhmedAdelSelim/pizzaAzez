@@ -114,6 +114,8 @@ function AdminOrderAlarm() {
         if (!sse) return;
         const offNew = sse.on('new_order', (order) => {
             if (!order?.id) return void sync();
+            // An order an admin entered is already accepted: nothing to ring for.
+            if (order.status && order.status !== 'pending') return;
             if (onOrdersPageRef.current) {
                 addSeen([order.id]);
                 chimeOnce();

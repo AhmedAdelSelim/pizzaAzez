@@ -5,10 +5,106 @@ const { attachCustomerNames } = require('../utils/customerName');
 const { runInBackground } = require('../utils/background');
 const { newId } = require('../utils/newId');
 const { newestFirst } = require('../utils/orders');
+const { validatePhone } = require('../utils/phone');
 
 const MAX_REASON_LENGTH = 300;
 
+const MAX_ORDER_LINES = 50;
+const MAX_TEXT = 300;
+const clip = (value, max = MAX_TEXT) => String(value ?? '').trim().slice(0, max);
+
 class AdminService {
+    /**
+     * An order the admin takes by phone or at the counter.
+     *
+     * It starts as `preparing`: the admin has already accepted it, so it must
+     * not ring the new-order alarm. When the phone belongs to a registered
+     * customer the order goes on their account (history, live status, points);
+     * otherwise it is a guest order under the name the admin typed.
+     */
+    async placeOrder(adminId, body = {}) {
+        const pickup = body.orderType === 'pickup';
+        const phoneCheck = validatePhone(body.phone);
+        if (!phoneCheck.ok) throw new Error(phoneCheck.message);
+        const phone = phoneCheck.value;
+        const customerName = clip(body.customerName, 60);
+        const address = pickup ? 'استلام من المطعم' : clip(body.address);
+        if (!address) throw new Error('لازم تكتب العنوان عشان تكمّل الطلب');
+
+        if (!Array.isArray(body.items) || body.items.length === 0) {
+            throw new Error('مفيش أصناف في الطلب');
+        }
+        if (body.items.length > MAX_ORDER_LINES) throw new Error('الطلب فيه أصناف كتير قوي');
+        const items = body.items.map((line) => {
+            const quantity = Math.floor(Number(line?.quantity));
+            const price = Number(line?.price);
+            if (!line?.id || !line?.name || !(quantity >= 1 && quantity <= 99) || !(price >= 0)) {
+                throw new Error('فيه صنف في الطلب بياناته ناقصة');
+            }
+            return {
+                id: String(line.id),
+                name: clip(line.name, 120),
+                price,
+                quantity,
+                selectedSize: line.selectedSize ? clip(line.selectedSize, 20) : null,
+                selectedExtras: Array.isArray(line.selectedExtras)
+                    ? line.selectedExtras.slice(0, 30).map((e) => clip(e, 60))
+                    : [],
+                toppings: Array.isArray(line.toppings) ? line.toppings.slice(0, 30).map((t) => clip(t, 30)) : [],
+                category_id: line.category_id ?? null,
+                image: line.image ? clip(line.image, 500) : null,
+            };
+        });
+        const subtotal = items.reduce((sum, line) => sum + line.price * line.quantity, 0);
+
+        // The fee comes from the zone table, not from the request.
+        let zone = null;
+        if (!pickup) {
+            zone = body.deliveryZoneId
+                ? await deliveryZoneRepository.findOne({ id: body.deliveryZoneId })
+                : null;
+            if (!zone) throw new Error('اختار منطقة التوصيل');
+        }
+        const deliveryFee = zone ? Number(zone.price) || 0 : 0;
+        const discount = Math.min(Math.max(0, Number(body.discount) || 0), subtotal);
+        const total = Math.round((subtotal - discount + deliveryFee) * 100) / 100;
+
+        const customer = await userRepository.findOne({ phone });
+
+        const created = await orderRepository.create({
+            id: 'ORD-' + Math.random().toString(36).substr(2, 9).toUpperCase(),
+            user_id: customer?.id || null,
+            customer_name: customerName || null,
+            placed_by: adminId,
+            date: new Date().toISOString().split('T')[0],
+            status: ORDER_STATUS.PREPARING,
+            total,
+            items,
+            address,
+            phone,
+            notes: clip(body.notes) || null,
+            delivery_zone: zone?.name || null,
+            delivery_fee: deliveryFee,
+            discount,
+        });
+        const [order] = await attachCustomerNames([created]);
+
+        if (customer) {
+            const loyaltyService = require('./loyaltyService');
+            runInBackground(loyaltyService.awardPoints(customer.id, total), 'admin order points');
+            sseService.sendToUser(customer.id, 'order_status', {
+                orderId: order.id,
+                status: order.status,
+                previousStatus: null,
+                reason: null,
+                order,
+            });
+        }
+        // Other admins' lists prepend it; it is not pending, so nothing rings.
+        sseService.sendToAdmins('new_order', order);
+        return order;
+    }
+
     async getOrders() {
         const orders = await orderRepository.find({});
         return newestFirst(await attachCustomerNames(orders));

@@ -72,11 +72,14 @@ export default function OrdersPage() {
         const unsubStatus = sse.on('order_status', (data) => {
             if (!data?.orderId || !data?.status) return;
             setOrders((prev) =>
-                prev.map((o) =>
-                    o.id === data.orderId
-                        ? { ...o, status: data.status, rejection_reason: data.reason ?? o.rejection_reason }
-                        : o
-                )
+                // An order the restaurant entered for this customer arrives new.
+                !prev.some((o) => o.id === data.orderId) && data.order
+                    ? [data.order, ...prev]
+                    : prev.map((o) =>
+                        o.id === data.orderId
+                            ? { ...o, status: data.status, rejection_reason: data.reason ?? o.rejection_reason }
+                            : o
+                    )
             );
         });
         const unsubResync = sse.on('resync', reloadOrders);

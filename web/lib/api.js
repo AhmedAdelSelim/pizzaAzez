@@ -240,6 +240,16 @@ const api = {
         return request('/admin/orders', { token, fallback: 'معرفناش نحمّل طلبات الإدارة' });
     },
 
+    /** An order the admin takes by phone or at the counter. */
+    placeAdminOrder(orderData, token) {
+        return request('/admin/orders', {
+            method: 'POST',
+            body: orderData,
+            token,
+            fallback: 'معرفناش نبعت الطلب',
+        });
+    },
+
     /** `reason` is required by the server when `status` is 'cancelled'. */
     updateOrderStatus(orderId, status, token, reason) {
         return request(`/admin/orders/${orderId}/status`, {
