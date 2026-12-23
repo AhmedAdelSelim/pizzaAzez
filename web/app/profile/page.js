@@ -187,19 +187,42 @@ export default function ProfilePage() {
                                     <Icon name="time-outline" size={12} />
                                     الطلب قيد المراجعة · ادفع {VIP_FEE} للتفعيل
                                 </span>
-                            ) : (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowVipModal(true)}
-                                    className="inline-flex items-center gap-1.5 rounded-full bg-surface-light px-3 py-1.5 text-xs font-bold text-text transition hover:bg-border"
-                                >
-                                    <Icon name="star" size={13} className="text-star" />
-                                    انضم للـ VIP · {VIP_FEE}/شهر
-                                </button>
-                            )}
+                            ) : null}
                         </div>
                     </div>
                 </section>
+
+                {/* Join VIP: a full-width gold card, so the offer can't be missed. */}
+                {!isVip && user?.vip_status !== 'pending' && (
+                    <section
+                        data-testid="vip-join-card"
+                        className="rise-in relative overflow-hidden rounded-3xl border border-star/40 p-5 shadow-lg-soft"
+                        style={{
+                            '--d': '40ms',
+                            background:
+                                'radial-gradient(120% 140% at 0% 0%, rgba(255,215,0,0.28), transparent 55%), linear-gradient(135deg, #3D2800, #1A1A2E)',
+                        }}
+                    >
+                        <span aria-hidden className="az-sheen" />
+                        <div className="relative flex items-center gap-4">
+                            <span className="text-5xl drop-shadow-[0_8px_16px_rgba(255,215,0,0.35)] animate-bob">👑</span>
+                            <div className="min-w-0 flex-1">
+                                <h2 className="text-lg font-extrabold text-star">عضوية VIP</h2>
+                                <p className="mt-0.5 text-xs leading-5 text-text/80">
+                                    خصومات حصرية، توصيل مجاني فوق ١٠٠ ج.م، وتنشر قصص
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setShowVipModal(true)}
+                            className="relative mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[#FFD700] to-[#F4A442] py-3.5 text-sm font-extrabold text-[#2D2000] shadow-[0_10px_30px_-10px_rgba(255,215,0,0.7)] transition hover:brightness-110 animate-breathe"
+                        >
+                            <Icon name="star" size={18} />
+                            انضم للـ VIP · {VIP_FEE}/شهر
+                        </button>
+                    </section>
+                )}
 
                 {/* Loyalty: hold its place while the points load, so the page doesn't jump. */}
                 {!loyaltyTier && !loyaltyFailed && (
