@@ -58,7 +58,7 @@ test.afterAll(async () => {
  */
 async function signInAs(page, session, path = '/') {
     await page.goto('about:blank'); // unload the app, and any redirect it has queued
-    await goto(page, '/favicon.ico');
+    await goto(page, '/login') // any same-origin page; Firefox downloads the .ico instead of opening it;
     await page.evaluate(
         (value) => localStorage.setItem('@pizzaAzez_auth', value),
         JSON.stringify({ user: session.user, token: session.token })

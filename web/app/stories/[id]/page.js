@@ -32,7 +32,9 @@ export default function StoryViewPage() {
                 if (cancelled) return;
                 setStories(data);
                 const idx = data.findIndex((s) => String(s.id) === String(id));
-                setCurrentIndex(idx >= 0 ? idx : 0);
+                // A link to a story that's gone says so, rather than quietly
+                // playing someone else's story in its place.
+                setCurrentIndex(idx);
             })
             .catch((error) => !cancelled && setLoadError(error.message))
             .finally(() => !cancelled && setLoading(false));

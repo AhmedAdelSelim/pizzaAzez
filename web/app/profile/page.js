@@ -10,6 +10,7 @@ import { useUI } from '@/context/UIContext';
 import api from '@/lib/api';
 import { cx, egp } from '@/lib/utils';
 import { LOYALTY_POINTS_PER_POUND, VIP_MONTHLY_FEE } from '@/lib/restaurant';
+import { welcomeGuide } from '@/lib/welcomeGuide';
 
 /**
  * An entry either navigates (`href`) or explains itself (`note`).
@@ -33,6 +34,7 @@ const MENU_ITEMS = [
             message: 'الدفع كاش عند الاستلام هو الطريقة الوحيدة المتاحة دلوقتي.',
         },
     },
+    { icon: 'compass-outline', label: 'إزاي تستخدم الموقع', guide: true },
     { icon: 'help-circle-outline', label: 'المساعدة والدعم', href: '/about' },
     { icon: 'bulb-outline', label: 'الاقتراحات والشكاوي', href: '/suggestions' },
     { icon: 'information-circle-outline', label: 'عن التطبيق', href: '/about' },
@@ -354,7 +356,9 @@ export default function ProfilePage() {
                             <button
                                 key={item.label}
                                 type="button"
-                                onClick={() => alert(item.note.title, item.note.message)}
+                                onClick={() =>
+                                    item.guide ? welcomeGuide.open(user?.id) : alert(item.note.title, item.note.message)
+                                }
                                 className={rowClass}
                             >
                                 {body}

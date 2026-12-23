@@ -11,6 +11,7 @@ import OrderStatusNotifier from './OrderStatusNotifier';
 import StoreClosedBanner from './StoreClosedBanner';
 import ThemeApplier from './ThemeApplier';
 import VipStatusNotifier from './VipStatusNotifier';
+import WelcomeGuide from './WelcomeGuide';
 import { useAuth } from '@/context/AuthContext';
 
 /** Routes reachable without a session. */
@@ -76,6 +77,7 @@ export default function AppShell({ children }) {
                 {token && user?.role !== 'admin' && <OrderStatusNotifier />}
                 {token && user?.role !== 'admin' && <VipStatusNotifier />}
                 {token && user?.role !== 'admin' && <StoreClosedBanner />}
+                {token && user?.role !== 'admin' && <WelcomeGuide />}
                 <div className={showTabs ? 'flex flex-1 flex-col pb-tabbar' : 'flex flex-1 flex-col'}>
                     {children}
                 </div>

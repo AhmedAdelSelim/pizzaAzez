@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import api, { setUnauthorizedHandler } from '@/lib/api';
 import { setSseUnauthorizedHandler } from '@/lib/sseClient';
 import { AUTH_STORAGE_KEY, storage } from '@/lib/storage';
+import { welcomeGuide } from '@/lib/welcomeGuide';
 
 const AuthContext = createContext(null);
 
@@ -116,6 +117,8 @@ export function AuthProvider({ children }) {
                 throw new Error('معرفناش نعمل الحساب، جرّب تاني');
             }
             storage.setJSON(AUTH_STORAGE_KEY, result);
+            // A brand-new customer gets the welcome guide on their first page.
+            if (result.user.role !== 'admin') welcomeGuide.open(result.user.id);
             dispatch({ type: 'LOGIN_SUCCESS', payload: result });
             return result;
         } catch (error) {

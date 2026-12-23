@@ -9,7 +9,8 @@
 import {
     IoAdd, IoAddCircleOutline, IoAlertCircle, IoArrowBack, IoArrowForward,
     IoBanOutline, IoBarChartOutline, IoBicycleOutline, IoBulbOutline,
-    IoCalendarOutline, IoColorPaletteOutline, IoCall, IoCallOutline, IoCamera, IoCarOutline,
+    IoCalendarOutline, IoColorPaletteOutline,
+    IoCompassOutline, IoCall, IoCallOutline, IoCamera, IoCarOutline,
     IoCardOutline, IoCart, IoCartOutline, IoCashOutline, IoChatbubbleOutline,
     IoChatbubblesOutline, IoCheckbox, IoCheckmark, IoCheckmarkCircle,
     IoCheckmarkCircleOutline, IoChevronBack, IoChevronForward, IoClose,
@@ -118,6 +119,7 @@ const ICONS = {
     'text-outline': IoTextOutline,
     'ticket-outline': IoTicketOutline,
     'color-palette-outline': IoColorPaletteOutline,
+    'compass-outline': IoCompassOutline,
     'time-outline': IoTimeOutline,
     'trash': IoTrash,
     'trash-outline': IoTrashOutline,

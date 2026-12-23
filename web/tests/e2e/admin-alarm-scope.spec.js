@@ -35,7 +35,7 @@ test('a customer never gets the new-order alarm, whoever places the order', asyn
             return play.apply(this, args);
         };
     });
-    await goto(page, '/favicon.ico');
+    await goto(page, '/login') // any same-origin page; Firefox downloads the .ico instead of opening it;
     await page.evaluate(
         (v) => localStorage.setItem('@pizzaAzez_auth', v),
         JSON.stringify({ user: customer.user, token: customer.token })
