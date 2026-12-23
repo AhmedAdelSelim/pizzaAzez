@@ -228,3 +228,6 @@ appearing and the ticket prints straight away. No code change.
   `010_admin_orders.sql` adds `customer_name` and `placed_by` to orders for
   orders an admin enters from the dashboard; run it **before** deploying the
   API with `POST /api/admin/orders`.
+  `011_points_credit.sql` keeps redeemed loyalty points as credit on the
+  account; run it **before** deploying the API that prices orders on the
+  server (without the column, redeeming points fails).

@@ -13,6 +13,8 @@ class LoyaltyService {
         return {
             points,
             discount_available: Math.floor(points / this.POINTS_PER_DISCOUNT) * this.DISCOUNT_PER_BLOCK,
+            // Already redeemed, waiting to come off the next order.
+            points_credit: Number(user?.points_credit) || 0,
         };
     }
 
@@ -35,8 +37,44 @@ class LoyaltyService {
         if (current < pointsToRedeem) throw new Error('نقاطك مش كفاية');
 
         const discount = (pointsToRedeem / this.POINTS_PER_DISCOUNT) * this.DISCOUNT_PER_BLOCK;
-        await userRepository.update({ id: userId }, { loyalty_points: current - pointsToRedeem });
-        return { discount, points_used: pointsToRedeem };
+        const credit = (Number(user?.points_credit) || 0) + discount;
+        // Only while the balance is still what was read, so two taps cannot
+        // both spend the same points.
+        const { data, error } = await getDb()
+            .from('users')
+            .update({ loyalty_points: current - pointsToRedeem, points_credit: credit })
+            .eq('id', userId)
+            .eq('loyalty_points', current)
+            .select('id');
+        if (error) throw new Error(error.message);
+        if (!data?.length) throw new Error('رصيد نقاطك اتغير، جرّب تاني');
+        return { discount, points_used: pointsToRedeem, credit };
+    }
+
+    /**
+     * Spend `use` EGP of the customer's points credit on an order, only if the
+     * credit is still `expected` (nothing else spent it meanwhile).
+     */
+    async claimPointsCredit(userId, expected, use) {
+        if (!(use > 0)) return;
+        const { data, error } = await getDb()
+            .from('users')
+            .update({ points_credit: expected - use })
+            .eq('id', userId)
+            .eq('points_credit', expected)
+            .select('id');
+        if (error) throw new Error(error.message);
+        if (!data?.length) throw new Error('رصيد نقاطك اتغير، جرّب تاني');
+    }
+
+    /** Give back credit claimed for an order that then failed to save. */
+    async releasePointsCredit(userId, use) {
+        if (!(use > 0)) return;
+        const user = await userRepository.findOne({ id: userId });
+        await userRepository.update(
+            { id: userId },
+            { points_credit: (Number(user?.points_credit) || 0) + use }
+        );
     }
 
     async applyReferral(referralCode, newUserId) {

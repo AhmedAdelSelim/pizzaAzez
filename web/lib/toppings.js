@@ -2,7 +2,8 @@
  * Toppings a customer can add on top of a pizza or a feteer. Each one is also
  * drawn onto the live preview (components/PizzaBuilder), keyed by `shape`.
  *
- * Prices are per piece, the same for every size. Edit them here.
+ * Prices are per piece, the same for every size. Edit them here AND in
+ * backend/src/utils/pricing.js — the server charges its own copy.
  */
 
 const SAVORY = [

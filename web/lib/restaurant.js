@@ -7,6 +7,17 @@ export const SHOP_NAME = 'بيتزا عزيز';
  */
 export const VIP_MONTHLY_FEE = 30;
 
+/**
+ * "Complete your meal" add-ons on the item page, added to the cart as
+ * `combo-<id>`. KEEP IN SYNC with backend/src/utils/pricing.js (COMBOS).
+ */
+export const COMBO_OPTIONS = [
+    { id: 'drink', label: 'مشروب غازي', price: 15, emoji: '🥤' },
+    { id: 'fries', label: 'بطاطس مقلية', price: 20, emoji: '🍟' },
+    { id: 'coleslaw', label: 'كولسلو', price: 12, emoji: '🥗' },
+    { id: 'dessert', label: 'كيكة الشوكولاتة', price: 25, emoji: '🍰' },
+];
+
 /** Loyalty points: every LOYALTY_POINTS_PER_POUND points redeem for 1 EGP off. */
 export const LOYALTY_POINTS_PER_POUND = 100;
 

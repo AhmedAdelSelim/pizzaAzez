@@ -157,12 +157,13 @@ export async function placeOrder(token, overrides = {}) {
         method: 'POST',
         token,
         body: {
-            items: [{ id: 'pz1', name: 'مارمريتا', price: 125, quantity: 1 }],
+            items: [{ id: 'pz1', name: 'مارمريتا', price: 125, quantity: 1, selectedSize: 'L' }],
             address: 'الزرقا - اختبار',
             phone: '01990000000',
-            total: 140,
+            // L (125) + delivery to الجمال (45). The server prices it itself.
+            total: 170,
             deliveryZone: 'الجمال',
-            deliveryFee: 15,
+            deliveryFee: 45,
             discount: 0,
             paymentMethod: 'cod',
             ...overrides,

@@ -16,15 +16,10 @@ import { pushRecentlyViewed } from '@/hooks/useFavorites';
 import api from '@/lib/api';
 import { flyToCart } from '@/lib/flyToCart';
 import { foodImage } from '@/lib/imageUrl';
+import { COMBO_OPTIONS } from '@/lib/restaurant';
 import { builderFor, toppingById, toppingsTotal } from '@/lib/toppings';
 import { cx, egp, itemEmoji } from '@/lib/utils';
 
-const COMBO_OPTIONS = [
-    { id: 'drink', label: 'مشروب غازي', price: 15, emoji: '🥤' },
-    { id: 'fries', label: 'بطاطس مقلية', price: 20, emoji: '🍟' },
-    { id: 'coleslaw', label: 'كولسلو', price: 12, emoji: '🥗' },
-    { id: 'dessert', label: 'كيكة الشوكولاتة', price: 25, emoji: '🍰' },
-];
 
 export default function FoodDetailPage() {
     const { id } = useParams();

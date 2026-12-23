@@ -1,7 +1,32 @@
 'use client';
 
 import { createContext, useContext, useEffect, useReducer, useRef } from 'react';
+import { useMenu } from '@/context/MenuContext';
+import { COMBO_OPTIONS } from '@/lib/restaurant';
 import { CART_STORAGE_KEY, storage } from '@/lib/storage';
+import { toppingsTotal } from '@/lib/toppings';
+
+/**
+ * A cart line's price from the current menu, or null when the menu no longer
+ * has it (the server then refuses it with a message). Mirrors the server's
+ * pricing in backend/src/utils/pricing.js.
+ */
+function currentPrice(line, menuItems) {
+    const id = String(line.id);
+    if (id.startsWith('combo-')) {
+        return COMBO_OPTIONS.find((c) => `combo-${c.id}` === id)?.price ?? null;
+    }
+    const item = menuItems.find((m) => String(m.id) === id);
+    if (!item) return null;
+    let base = Number(item.price) || 0;
+    if (item.sizes?.length) {
+        const name = typeof line.selectedSize === 'object' ? line.selectedSize?.name : line.selectedSize;
+        const size = item.sizes.find((s) => s.name === name);
+        if (!size) return null;
+        base = Number(size.price) || 0;
+    }
+    return base + toppingsTotal(line.toppings || []);
+}
 
 const CartContext = createContext(null);
 
@@ -58,6 +83,8 @@ function cartReducer(state, action) {
                         : item
                 ),
             };
+        case 'REPRICE':
+            return { ...state, items: action.payload };
         case 'CLEAR_CART':
             return { ...state, items: [] };
         default:
@@ -68,6 +95,21 @@ function cartReducer(state, action) {
 export function CartProvider({ children }) {
     const [state, dispatch] = useReducer(cartReducer, initialState);
     const hydrated = useRef(false);
+    const { menuItems, loaded: menuLoaded } = useMenu();
+
+    // A cart saved days ago keeps the prices of that day; bring them up to
+    // the current menu so the total shown is the total charged.
+    useEffect(() => {
+        if (state.isLoading || !menuLoaded || !state.items.length) return;
+        let changed = false;
+        const repriced = state.items.map((line) => {
+            const price = currentPrice(line, menuItems);
+            if (price == null || price === line.price) return line;
+            changed = true;
+            return { ...line, price };
+        });
+        if (changed) dispatch({ type: 'REPRICE', payload: repriced });
+    }, [state.isLoading, state.items, menuItems, menuLoaded]);
 
     useEffect(() => {
         const stored = storage.getJSON(CART_STORAGE_KEY);
@@ -112,9 +154,11 @@ export function CartProvider({ children }) {
     const getDiscount = () => {
         if (!state.appliedCoupon) return 0;
         const subtotal = getSubtotal();
-        return state.appliedCoupon.type === 'percentage'
+        const discount = state.appliedCoupon.type === 'percentage'
             ? (subtotal * state.appliedCoupon.value) / 100
             : state.appliedCoupon.value;
+        // Same cap as the server: a coupon never takes off more than the food.
+        return Math.min(Math.max(0, Number(discount) || 0), subtotal);
     };
 
     const getTotal = () => getSubtotal() - getDiscount() + getDeliveryFee();

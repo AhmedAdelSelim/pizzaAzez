@@ -44,16 +44,50 @@ test.describe('order validation', () => {
                 method: 'POST',
                 token: customer.token,
                 body: {
-                    items: [{ id: 'pz1', name: 'مارجريتا', price: 125, quantity: 1 }],
+                    items: [{ id: 'pz1', name: 'مارجريتا', price: 125, quantity: 1, selectedSize: 'L' }],
                     address: 'الزرقا - اختبار',
                     phone: '01990000000',
-                    total: 140,
+                    total: 170,
+                    deliveryZone: 'الجمال',
                     ...overrides,
                 },
             });
             expect(res.status).toBe(400);
         });
     }
+
+    test('charges menu prices, not the prices the browser sends', async () => {
+        const order = await placeOrder(customer.token, {
+            items: [
+                { id: 'pz1', name: 'x', price: 1, quantity: 2, selectedSize: 'L', toppings: ['cheese', 'made-up'] },
+            ],
+            total: 999,
+            deliveryFee: 0,
+            discount: 500,
+        });
+        // (L 125 + cheese 20) × 2 + delivery 45; the unknown topping is dropped.
+        expect(order.items[0].price).toBe(145);
+        expect(order.items[0].selectedExtras).toEqual(['موتزاريلا زيادة']);
+        expect(Number(order.total)).toBe(335);
+        expect(Number(order.delivery_fee)).toBe(45);
+        expect(Number(order.discount)).toBe(0);
+    });
+
+    test('refuses an order whose real total is more than the customer was shown', async () => {
+        const res = await api('/orders', {
+            method: 'POST',
+            token: customer.token,
+            body: {
+                items: [{ id: 'pz1', name: 'مارجريتا', price: 1, quantity: 1, selectedSize: 'L' }],
+                address: 'الزرقا - اختبار',
+                phone: '01990000000',
+                deliveryZone: 'الجمال',
+                total: 46,
+            },
+        });
+        expect(res.status).toBe(400);
+        expect(res.json.message).toContain('170');
+    });
 
     test('trims the address and phone it stores', async () => {
         const order = await placeOrder(customer.token, {

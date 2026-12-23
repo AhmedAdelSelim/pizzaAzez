@@ -65,7 +65,11 @@ export default function CheckoutPage() {
         if (!token) return;
 
         api.getLoyaltyPoints(token)
-            .then((data) => setLoyaltyPoints(data.points || 0))
+            .then((data) => {
+                setLoyaltyPoints(data.points || 0);
+                // Points already redeemed come off this order automatically.
+                setPointsDiscount(Number(data.points_credit) || 0);
+            })
             .catch(() => { });
 
         api.checkBirthdayDiscount(token)
@@ -93,7 +97,9 @@ export default function CheckoutPage() {
         try {
             const result = await api.redeemLoyaltyPoints(pointsToRedeem, token);
             const discount = result.discount || Math.floor(pointsToRedeem / LOYALTY_POINTS_PER_POUND);
-            setPointsDiscount(discount);
+            setPointsDiscount((prev) => (Number.isFinite(result.credit) ? result.credit : prev + discount));
+            setLoyaltyPoints((prev) => Math.max(0, prev - (result.points_used || pointsToRedeem)));
+            setPointsToRedeem(0);
             toast(`اتخصم ${discount} ج.م من نقاطك`, 'success');
         } catch (error) {
             alert('خطأ', error.message);
@@ -103,7 +109,11 @@ export default function CheckoutPage() {
     };
 
     const birthdayDiscountAmount = Math.floor((getSubtotal() * birthdayDiscount) / 100);
-    const finalTotal = Math.max(0, getTotal() - pointsDiscount - birthdayDiscountAmount);
+    // Same order as the server: coupon and delivery, then birthday, then the
+    // points credit (never more than what is left to pay).
+    const beforePoints = Math.max(0, getTotal() - birthdayDiscountAmount);
+    const pointsUsed = Math.min(pointsDiscount, beforePoints);
+    const finalTotal = beforePoints - pointsUsed;
 
     const handlePlaceOrder = async () => {
         if (!selectedZone) return alert('لازم تختار المنطقة', 'اختار منطقة التوصيل.');
@@ -120,7 +130,7 @@ export default function CheckoutPage() {
                     notes: notes.trim(),
                     deliveryZone: selectedZone.name,
                     deliveryFee: getDeliveryFee(),
-                    discount: getDiscount() + pointsDiscount + birthdayDiscountAmount,
+                    discount: getDiscount() + pointsUsed + birthdayDiscountAmount,
                     total: finalTotal,
                     couponCode: appliedCoupon?.code || null,
                     // The API allows the birthday discount once per birthday.
@@ -264,7 +274,7 @@ export default function CheckoutPage() {
                 </section>
 
                 {/* Loyalty */}
-                {loyaltyPoints >= 100 && (
+                {(loyaltyPoints >= LOYALTY_POINTS_PER_POUND || pointsDiscount > 0) && (
                     <section>
                         <div className="mb-3 flex items-center gap-2">
                             <Icon name="gift-outline" size={20} className="text-star" />
@@ -282,18 +292,8 @@ export default function CheckoutPage() {
                                 <div className="flex items-center gap-2">
                                     <Icon name="checkmark-circle" size={20} className="text-[#4CAF50]" />
                                     <span className="flex-1 text-xs font-semibold text-[#4CAF50]">
-                                        اتخصم {pointsDiscount} ج.م من نقاطك
+                                        هيتخصم {egp(pointsUsed)} من نقاطك على الطلب ده
                                     </span>
-                                    <button
-                                        type="button"
-                                        aria-label="شيل الخصم"
-                                        onClick={() => {
-                                            setPointsDiscount(0);
-                                            setPointsToRedeem(0);
-                                        }}
-                                    >
-                                        <Icon name="close-circle" size={20} className="text-muted" />
-                                    </button>
                                 </div>
                             ) : (
                                 <div className="flex gap-2.5">
@@ -364,8 +364,8 @@ export default function CheckoutPage() {
                                 accent
                             />
                         )}
-                        {pointsDiscount > 0 && (
-                            <SummaryRow label="خصم النقاط ⭐" value={`- ${egp(pointsDiscount)}`} accent />
+                        {pointsUsed > 0 && (
+                            <SummaryRow label="خصم النقاط ⭐" value={`- ${egp(pointsUsed)}`} accent />
                         )}
                         {birthdayDiscountAmount > 0 && (
                             <SummaryRow

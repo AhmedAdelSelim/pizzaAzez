@@ -18,6 +18,7 @@ const { newestFirst } = require('../utils/orders');
 const loyaltyService = require('./loyaltyService');
 const { validateUsername } = require('../utils/username');
 const { validatePhone } = require('../utils/phone');
+const { priceLines, couponDiscount, deliveryFeeFor, round2 } = require('../utils/pricing');
 
 /**
  * Case-insensitive username lookup.
@@ -138,6 +139,51 @@ class OrderService {
         orderData.address = address;
         orderData.phone = phone;
 
+        // Every amount is worked out here from the menu, the zone table, the
+        // coupon and the customer's own discounts. What the browser sent is
+        // only used to make sure the customer is not charged more than the
+        // total they were shown.
+        const menuRows = await menuItemRepository.findIn(
+            'id',
+            orderData.items.map((line) => String(line?.id ?? '')).filter((id) => !id.startsWith('combo-'))
+        );
+        const { items, subtotal } = priceLines(orderData.items, new Map(menuRows.map((m) => [String(m.id), m])));
+
+        const zone = orderData.deliveryZone
+            ? await deliveryZoneRepository.findOne({ name: String(orderData.deliveryZone) })
+            : null;
+        if (!zone) throw new Error('اختار منطقة توصيل من القايمة');
+
+        const coupon = orderData.couponCode
+            ? await new CouponService().validateCoupon(String(orderData.couponCode))
+            : null;
+
+        const customer = await userRepository.findOne({ id: orderData.user_id });
+        const usesBirthday = orderData.birthdayDiscount === true;
+        const birthdayAmount = usesBirthday
+            ? Math.floor((subtotal * loyaltyService.BIRTHDAY_DISCOUNT_PERCENT) / 100)
+            : 0;
+        const couponAmount = couponDiscount(coupon, subtotal);
+        const deliveryFee = deliveryFeeFor(zone, subtotal);
+        const beforePoints = Math.max(0, subtotal - couponAmount + deliveryFee - birthdayAmount);
+        const credit = Number(customer?.points_credit) || 0;
+        const pointsAmount = Math.min(credit, beforePoints);
+        const total = round2(beforePoints - pointsAmount);
+
+        const shown = Number(orderData.total);
+        if (Number.isFinite(shown) && total > shown + 0.5) {
+            throw new Error(
+                `الأسعار اتحدّثت — إجمالي طلبك دلوقتي ${total} ج.م. ارجع للسلة وراجعها وجرّب تاني.`
+            );
+        }
+
+        orderData.items = items;
+        orderData.total = total;
+        orderData.deliveryZone = zone.name;
+        orderData.deliveryFee = deliveryFee;
+        orderData.discount = round2(couponAmount + birthdayAmount + pointsAmount);
+        orderData.couponCode = coupon ? coupon.code : null;
+
         orderData.id = 'ORD-' + Math.random().toString(36).substr(2, 9).toUpperCase();
         orderData.date = new Date().toISOString().split('T')[0];
         // A new order starts as received. Only an admin moves it forward from
@@ -145,10 +191,19 @@ class OrderService {
         orderData.status = ORDER_STATUS.RECEIVED;
 
         // The birthday discount is good for one order per birthday.
-        const usesBirthday = orderData.birthdayDiscount === true;
         let birthdayBefore;
         if (usesBirthday) {
             birthdayBefore = await loyaltyService.claimBirthdayDiscount(orderData.user_id);
+        }
+        try {
+            await loyaltyService.claimPointsCredit(orderData.user_id, credit, pointsAmount);
+        } catch (error) {
+            if (usesBirthday) {
+                await loyaltyService
+                    .releaseBirthdayDiscount(orderData.user_id, birthdayBefore)
+                    .catch((e) => console.error('birthday discount release failed:', e));
+            }
+            throw error;
         }
 
         const paymentMethod = orderData.paymentMethod || 'cod';
@@ -172,7 +227,10 @@ class OrderService {
         try {
             created = await orderRepository.create(dbData);
         } catch (error) {
-            // The order never existed, so the discount was not spent.
+            // The order never existed, so the discounts were not spent.
+            await loyaltyService
+                .releasePointsCredit(orderData.user_id, pointsAmount)
+                .catch((e) => console.error('points credit release failed:', e));
             if (usesBirthday) {
                 await loyaltyService
                     .releaseBirthdayDiscount(orderData.user_id, birthdayBefore)
