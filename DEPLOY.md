@@ -233,3 +233,6 @@ appearing and the ticket prints straight away. No code change.
   server (without the column, redeeming points fails).
   `012_users_phone_unique.sql` makes the database refuse a second account on
   the same phone number (the API already checks; this closes the race).
+  `013_coupon_limits_login_lock.sql` adds coupon usage limits (existing
+  coupons become once per customer) and the login lockout columns; run it
+  **before** deploying the API that uses them (without it the lockout and coupon limits silently do nothing).

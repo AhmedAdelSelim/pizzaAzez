@@ -1,8 +1,9 @@
 'use client';
 
 import { createContext, useContext, useEffect, useReducer, useRef } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { useMenu } from '@/context/MenuContext';
-import { COMBO_OPTIONS } from '@/lib/restaurant';
+import { COMBO_OPTIONS, FREE_DELIVERY_OVER, VIP_FREE_DELIVERY_OVER, isVipActive } from '@/lib/restaurant';
 import { CART_STORAGE_KEY, storage } from '@/lib/storage';
 import { toppingsTotal } from '@/lib/toppings';
 
@@ -96,6 +97,9 @@ export function CartProvider({ children }) {
     const [state, dispatch] = useReducer(cartReducer, initialState);
     const hydrated = useRef(false);
     const { menuItems, loaded: menuLoaded } = useMenu();
+    const { user } = useAuth();
+    const isVip = isVipActive(user);
+    const freeDeliveryThreshold = isVip ? VIP_FREE_DELIVERY_OVER : FREE_DELIVERY_OVER;
 
     // A cart saved days ago keeps the prices of that day; bring them up to
     // the current menu so the total shown is the total charged.
@@ -147,8 +151,8 @@ export function CartProvider({ children }) {
 
     const getDeliveryFee = () => {
         if (!state.selectedZone) return 0;
-        // Keep the "free over 1000" rule, applied to the zone price
-        return getSubtotal() > 1000 ? 0 : state.selectedZone.price;
+        // Free once the food reaches the threshold (much lower for VIP).
+        return getSubtotal() >= freeDeliveryThreshold ? 0 : state.selectedZone.price;
     };
 
     const getDiscount = () => {
@@ -178,6 +182,8 @@ export function CartProvider({ children }) {
                 removeCoupon,
                 getSubtotal,
                 getDeliveryFee,
+                freeDeliveryThreshold,
+                isVip,
                 getDiscount,
                 getTotal,
                 getItemCount,

@@ -14,7 +14,7 @@ const authController = {
             const token = reply.server.jwt.sign({ id: user.id });
             return { user, token };
         } catch (error) {
-            return reply.status(401).send({ message: error.message });
+            return reply.status(error.statusCode === 429 ? 429 : 401).send({ message: error.message });
         }
     },
 
@@ -200,7 +200,7 @@ const couponController = {
     async validateCoupon(request, reply) {
         try {
             const { code } = request.body;
-            const coupon = await couponService.validateCoupon(code);
+            const coupon = await couponService.validateCoupon(code, request.user.id);
             return coupon;
         } catch (error) {
             return reply.status(400).send({ message: error.message });

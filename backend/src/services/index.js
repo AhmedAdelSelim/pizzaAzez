@@ -44,6 +44,10 @@ async function isUsernameTaken(username) {
 const { attachCustomerName } = require('../utils/customerName');
 const { newId } = require('../utils/newId');
 
+/** Wrong passwords in a row before the account is locked for LOGIN_LOCK_MS. */
+const MAX_FAILED_LOGINS = 5;
+const LOGIN_LOCK_MS = 15 * 60 * 1000;
+
 class AuthService {
     async login(phone, password) {
         const user = await userRepository.findOne({ phone });
@@ -53,14 +57,40 @@ class AuthService {
         const invalid = new Error('رقم التليفون أو كلمة السر غلط');
         if (!user) throw invalid;
 
+        // Too many wrong passwords: refuse for a while without even checking,
+        // so the password cannot be guessed by brute force.
+        const lockedUntil = user.login_locked_until ? new Date(user.login_locked_until) : null;
+        if (lockedUntil && lockedUntil > new Date()) {
+            const minutes = Math.max(1, Math.ceil((lockedUntil - Date.now()) / 60000));
+            const locked = new Error(`جربت كلمة سر غلط كتير. استنى ${minutes} دقيقة وجرّب تاني.`);
+            locked.statusCode = 429;
+            throw locked;
+        }
+
         const { ok, needsUpgrade } = await verifyPassword(password, user.password);
-        if (!ok) throw invalid;
+        if (!ok) {
+            const failed = (Number(user.failed_logins) || 0) + 1;
+            const lock = failed >= MAX_FAILED_LOGINS;
+            await userRepository
+                .update(
+                    { id: user.id },
+                    lock
+                        ? { failed_logins: 0, login_locked_until: new Date(Date.now() + LOGIN_LOCK_MS).toISOString() }
+                        : { failed_logins: failed }
+                )
+                .catch((e) => console.error('failed-login count not saved:', e));
+            throw invalid;
+        }
 
         // Checked after the password so a wrong guess can't reveal that an
         // account exists but is suspended.
         if (user.is_active === false) throw new Error('حسابك اتوقف. كلّم الإدارة.');
 
         const updates = {};
+        if (user.failed_logins || user.login_locked_until) {
+            updates.failed_logins = 0;
+            updates.login_locked_until = null;
+        }
 
         // Quietly replace a legacy plaintext password with a real hash now that
         // we have the cleartext in hand and know it is correct.
@@ -167,7 +197,7 @@ class OrderService {
         if (!zone) throw new Error('اختار منطقة توصيل من القايمة');
 
         const coupon = orderData.couponCode
-            ? await new CouponService().validateCoupon(String(orderData.couponCode))
+            ? await new CouponService().validateCoupon(String(orderData.couponCode), orderData.user_id)
             : null;
 
         const customer = await userRepository.findOne({ id: orderData.user_id });
@@ -176,7 +206,8 @@ class OrderService {
             ? Math.floor((subtotal * loyaltyService.BIRTHDAY_DISCOUNT_PERCENT) / 100)
             : 0;
         const couponAmount = couponDiscount(coupon, subtotal);
-        const deliveryFee = deliveryFeeFor(zone, subtotal);
+        const storyQuotaService = require('./storyQuotaService');
+        const deliveryFee = deliveryFeeFor(zone, subtotal, { vip: storyQuotaService.isVipActive(customer) });
         const beforePoints = Math.max(0, subtotal - couponAmount + deliveryFee - birthdayAmount);
         const credit = Number(customer?.points_credit) || 0;
         const pointsAmount = Math.min(credit, beforePoints);
@@ -395,8 +426,23 @@ class MiscService {
     }
 }
 
+/** Orders a coupon has been used on (cancelled ones give the use back). */
+async function couponUses(code, userId = null) {
+    const { getDb } = require('../config/db');
+    let query = getDb()
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .eq('coupon_code', code)
+        .neq('status', ORDER_STATUS.CANCELLED);
+    if (userId) query = query.eq('user_id', userId);
+    const { count, error } = await query;
+    if (error) throw new Error(error.message);
+    return count || 0;
+}
+
 class CouponService {
-    async validateCoupon(code) {
+    /** `userId` is the customer about to use it, for the per-customer limit. */
+    async validateCoupon(code, userId = null) {
         const coupon = await couponRepository.findOne({ code: code.toUpperCase() });
         if (!coupon) throw new Error('كود الخصم غلط');
         if (!coupon.is_active) throw new Error('كود الخصم مش شغال');
@@ -407,6 +453,20 @@ class CouponService {
         }
         if (coupon.valid_to && new Date(coupon.valid_to) < now) {
             throw new Error('كود الخصم خلص');
+        }
+
+        if (coupon.max_uses != null && (await couponUses(coupon.code)) >= coupon.max_uses) {
+            throw new Error('كود الخصم ده خلص، اتستخدم لآخر مرة');
+        }
+        if (userId && coupon.per_user_limit != null) {
+            const mine = await couponUses(coupon.code, userId);
+            if (mine >= coupon.per_user_limit) {
+                throw new Error(
+                    coupon.per_user_limit === 1
+                        ? 'إنت استخدمت كود الخصم ده قبل كده'
+                        : `إنت استخدمت كود الخصم ده ${coupon.per_user_limit} مرات قبل كده`
+                );
+            }
         }
 
         return coupon;

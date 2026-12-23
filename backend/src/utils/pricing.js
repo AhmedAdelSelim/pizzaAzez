@@ -6,8 +6,8 @@
  * KEEP IN SYNC with the website:
  *   - toppings  → web/lib/toppings.js
  *   - combos    → web/lib/restaurant.js (COMBO_OPTIONS)
- *   - free delivery threshold and birthday percent → web/context/CartContext.jsx
- *     and backend/src/services/loyaltyService.js
+ *   - free delivery thresholds → web/lib/restaurant.js
+ *   - birthday percent → backend/src/services/loyaltyService.js
  */
 
 const SAVORY = {
@@ -44,7 +44,9 @@ const COMBOS = {
     dessert: { label: 'كيكة الشوكولاتة', price: 25 },
 };
 
+/** Delivery is free once the food reaches this; VIP members much sooner. */
 const FREE_DELIVERY_OVER = 1000;
+const VIP_FREE_DELIVERY_OVER = 100;
 const MAX_LINES = 50;
 const MAX_QUANTITY = 99;
 
@@ -122,9 +124,10 @@ function couponDiscount(coupon, subtotal) {
     return Math.min(Math.max(0, raw), subtotal);
 }
 
-function deliveryFeeFor(zone, subtotal) {
+function deliveryFeeFor(zone, subtotal, { vip = false } = {}) {
     if (!zone) return 0;
-    return subtotal > FREE_DELIVERY_OVER ? 0 : Number(zone.price) || 0;
+    const freeFrom = vip ? VIP_FREE_DELIVERY_OVER : FREE_DELIVERY_OVER;
+    return subtotal >= freeFrom ? 0 : Number(zone.price) || 0;
 }
 
 const round2 = (n) => Math.round(n * 100) / 100;

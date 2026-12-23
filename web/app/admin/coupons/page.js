@@ -25,6 +25,9 @@ export default function AdminCouponsPage() {
     const [discountType, setDiscountType] = useState('percentage');
     const [discountValue, setDiscountValue] = useState('');
     const [isActive, setIsActive] = useState(true);
+    // Blank = no limit.
+    const [maxUses, setMaxUses] = useState('');
+    const [perUserLimit, setPerUserLimit] = useState('1');
 
     const fetchCoupons = useCallback(() => api.getAdminCoupons(token), [token]);
     const {
@@ -42,6 +45,8 @@ export default function AdminCouponsPage() {
         setDiscountType('percentage');
         setDiscountValue('');
         setIsActive(true);
+        setMaxUses('');
+        setPerUserLimit('1');
     };
 
     const handleAddCoupon = async () => {
@@ -58,6 +63,8 @@ export default function AdminCouponsPage() {
                     type: discountType,
                     value: parseFloat(discountValue),
                     is_active: isActive,
+                    max_uses: maxUses ? parseInt(maxUses, 10) : null,
+                    per_user_limit: perUserLimit ? parseInt(perUserLimit, 10) : null,
                 },
                 token
             );
@@ -134,9 +141,19 @@ export default function AdminCouponsPage() {
                                 </span>
                             </div>
                             <div className="flex items-center justify-between">
-                                <span className="text-xs text-muted">
-                                    الخصم: {coupon.value}
-                                    {coupon.type === 'percentage' ? '%' : ' ج.م'}
+                                <span className="flex flex-col gap-0.5 text-xs text-muted">
+                                    <span>
+                                        الخصم: {coupon.value}
+                                        {coupon.type === 'percentage' ? '%' : ' ج.م'}
+                                    </span>
+                                    <span data-testid="coupon-usage">
+                                        اتستخدم {coupon.uses ?? 0}
+                                        {coupon.max_uses ? ` من ${coupon.max_uses}` : ''} مرة
+                                        {' · '}
+                                        {coupon.per_user_limit
+                                            ? `${coupon.per_user_limit === 1 ? 'مرة واحدة' : `${coupon.per_user_limit} مرات`} لكل عميل`
+                                            : 'مفتوح لكل عميل'}
+                                    </span>
                                 </span>
                                 <button
                                     type="button"
@@ -204,6 +221,33 @@ export default function AdminCouponsPage() {
                         onChange={(e) => setDiscountValue(e.target.value)}
                     />
                 </label>
+
+                <div className="mb-3 grid grid-cols-2 gap-3">
+                    <label className="block">
+                        <span className="mb-2 block text-sm font-semibold text-text">أقصى عدد مرات</span>
+                        <input
+                            type="number"
+                            min="1"
+                            inputMode="numeric"
+                            className="az-input"
+                            placeholder="فاضي = مفتوح"
+                            value={maxUses}
+                            onChange={(e) => setMaxUses(e.target.value)}
+                        />
+                    </label>
+                    <label className="block">
+                        <span className="mb-2 block text-sm font-semibold text-text">مرات لكل عميل</span>
+                        <input
+                            type="number"
+                            min="1"
+                            inputMode="numeric"
+                            className="az-input"
+                            placeholder="فاضي = مفتوح"
+                            value={perUserLimit}
+                            onChange={(e) => setPerUserLimit(e.target.value)}
+                        />
+                    </label>
+                </div>
 
                 <button
                     type="button"

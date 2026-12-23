@@ -6,6 +6,7 @@ const { runInBackground } = require('../utils/background');
 const { newId } = require('../utils/newId');
 const { newestFirst } = require('../utils/orders');
 const { validatePhone } = require('../utils/phone');
+const { deliveryFeeFor } = require('../utils/pricing');
 
 const MAX_REASON_LENGTH = 300;
 
@@ -65,11 +66,13 @@ class AdminService {
                 : null;
             if (!zone) throw new Error('اختار منطقة التوصيل');
         }
-        const deliveryFee = zone ? Number(zone.price) || 0 : 0;
+        const customer = await userRepository.findOne({ phone });
+        // Same free-delivery rules as a customer's own order, VIP included.
+        const deliveryFee = deliveryFeeFor(zone, subtotal, {
+            vip: require('./storyQuotaService').isVipActive(customer),
+        });
         const discount = Math.min(Math.max(0, Number(body.discount) || 0), subtotal);
         const total = Math.round((subtotal - discount + deliveryFee) * 100) / 100;
-
-        const customer = await userRepository.findOne({ phone });
 
         const created = await orderRepository.create({
             id: 'ORD-' + Math.random().toString(36).substr(2, 9).toUpperCase(),
@@ -258,14 +261,32 @@ class AdminService {
     }
 
     // Coupons
+    /** Each coupon with `uses`: the orders it has been used on, cancelled ones aside. */
     async getCoupons() {
-        return await couponRepository.find({});
+        const coupons = await couponRepository.find({});
+        const { getDb } = require('../config/db');
+        const { data, error } = await getDb()
+            .from('orders')
+            .select('coupon_code')
+            .not('coupon_code', 'is', null)
+            .neq('status', ORDER_STATUS.CANCELLED);
+        if (error) throw new Error(error.message);
+        const uses = new Map();
+        (data || []).forEach(({ coupon_code: c }) => uses.set(c, (uses.get(c) || 0) + 1));
+        return coupons.map((c) => ({ ...c, uses: uses.get(c.code) || 0 }));
     }
     async addCoupon(data) {
+        // Blank or 0 means "no limit".
+        const limit = (v) => {
+            const n = Math.floor(Number(v));
+            return Number.isFinite(n) && n > 0 ? n : null;
+        };
         return await couponRepository.create({
             ...data,
             id: newId('Coupon_'),
             code: data.code.toUpperCase(),
+            max_uses: limit(data.max_uses),
+            per_user_limit: limit(data.per_user_limit),
         });
     }
     async deleteCoupon(id) {

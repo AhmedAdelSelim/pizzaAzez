@@ -13,7 +13,6 @@ import { useUI } from '@/context/UIContext';
 import api from '@/lib/api';
 import { egp } from '@/lib/utils';
 
-const FREE_DELIVERY_THRESHOLD = 1000;
 
 export default function CartPage() {
     const router = useRouter();
@@ -27,6 +26,8 @@ export default function CartPage() {
         appliedCoupon,
         applyCoupon,
         removeCoupon,
+        freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD,
+        isVip,
     } = useCart();
     const { token } = useAuth();
     const { alert, toast } = useUI();
@@ -110,7 +111,7 @@ export default function CartPage() {
                                 <Icon name="bicycle-outline" size={18} className="text-accent" />
                                 <p className="text-xs text-text">
                                     أضف <span className="font-bold text-accent">{egp(remaining)}</span>{' '}
-                                    للحصول على توصيل مجاني 🎁
+                                    للحصول على توصيل مجاني {isVip ? '👑' : '🎁'}
                                 </p>
                             </div>
                             <div className="h-2 overflow-hidden rounded-full bg-background-light">
@@ -127,7 +128,7 @@ export default function CartPage() {
                         <div className="flex items-center gap-2">
                             <Icon name="checkmark-circle" size={20} className="text-accent" />
                             <p className="text-xs font-semibold text-accent">
-                                مبروك! خدت توصيل مجاني 🎉
+                                {isVip ? 'توصيل مجاني لأعضاء الـ VIP 👑' : 'مبروك! خدت توصيل مجاني 🎉'}
                             </p>
                         </div>
                     )}

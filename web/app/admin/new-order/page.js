@@ -16,6 +16,7 @@ import { useMenu } from '@/context/MenuContext';
 import { useUI } from '@/context/UIContext';
 import api from '@/lib/api';
 import { printOrderReceipt } from '@/lib/printReceipt';
+import { FREE_DELIVERY_OVER, VIP_FREE_DELIVERY_OVER, isVipActive } from '@/lib/restaurant';
 import { builderFor, toppingById, toppingsTotal } from '@/lib/toppings';
 import { cx, egp, englishDigits, itemEmoji, searchFilter } from '@/lib/utils';
 
@@ -89,7 +90,11 @@ export default function AdminNewOrderPage() {
 
     const subtotal = lines.reduce((sum, l) => sum + l.price * l.quantity, 0);
     const zone = zones.find((z) => String(z.id) === String(zoneId));
-    const deliveryFee = orderType === 'delivery' && zone ? Number(zone.price) || 0 : 0;
+    // Same rules as the server: free from 1000, or from 100 for an active VIP.
+    const customerIsVip = isVipActive(knownCustomer);
+    const freeFrom = customerIsVip ? VIP_FREE_DELIVERY_OVER : FREE_DELIVERY_OVER;
+    const deliveryFee =
+        orderType === 'delivery' && zone && subtotal < freeFrom ? Number(zone.price) || 0 : 0;
     const discountValue = Math.min(Math.max(0, Number(discount) || 0), subtotal);
     const total = subtotal - discountValue + deliveryFee;
     const itemCount = lines.reduce((n, l) => n + l.quantity, 0);
@@ -335,7 +340,8 @@ export default function AdminNewOrderPage() {
                     {knownCustomer && (
                         <p className="flex items-center gap-1.5 rounded-xl bg-success/10 px-3 py-2 text-xs font-semibold text-success">
                             <Icon name="person" size={14} />
-                            عميل مسجّل: {knownCustomer.name} — الطلب هيظهر عنده وهياخد نقاطه
+                            عميل مسجّل: {knownCustomer.name}
+                            {customerIsVip && ' 👑 VIP'} — الطلب هيظهر عنده وهياخد نقاطه
                         </p>
                     )}
                     <input
@@ -416,7 +422,7 @@ export default function AdminNewOrderPage() {
                     {orderType === 'delivery' && (
                         <div className="flex justify-between py-1 text-muted">
                             <span>التوصيل</span>
-                            <span>{zone ? egp(deliveryFee) : '—'}</span>
+                            <span>{zone ? (deliveryFee === 0 ? 'مجاناً' : egp(deliveryFee)) : '—'}</span>
                         </div>
                     )}
                     {discountValue > 0 && (

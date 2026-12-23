@@ -18,6 +18,20 @@ export const COMBO_OPTIONS = [
     { id: 'dessert', label: 'كيكة الشوكولاتة', price: 25, emoji: '🍰' },
 ];
 
+/**
+ * Delivery is free once the food reaches FREE_DELIVERY_OVER; for an active VIP
+ * member from VIP_FREE_DELIVERY_OVER. KEEP IN SYNC with
+ * backend/src/utils/pricing.js.
+ */
+export const FREE_DELIVERY_OVER = 1000;
+export const VIP_FREE_DELIVERY_OVER = 100;
+
+/** VIP and the paid month still running (no expiry = granted before tracking). */
+export function isVipActive(user) {
+    if (user?.vip_status !== 'vip') return false;
+    return !user.vip_expires_at || new Date(user.vip_expires_at) > new Date();
+}
+
 /** Loyalty points: every LOYALTY_POINTS_PER_POUND points redeem for 1 EGP off. */
 export const LOYALTY_POINTS_PER_POUND = 100;
 

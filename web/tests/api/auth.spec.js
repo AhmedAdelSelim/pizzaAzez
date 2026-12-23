@@ -19,10 +19,20 @@ test.afterAll(async () => {
 });
 
 test.describe('authentication', () => {
+    // Wrong passwords now count towards a lockout, so they are tried against a
+    // throwaway account, never the real admin.
+    let victim;
+    test.beforeAll(async () => {
+        victim = await createTestUser();
+    });
+    test.afterAll(async () => {
+        await deleteTestUser(victim?.user?.id);
+    });
+
     test('rejects a wrong password', async () => {
         const { status } = await api('/auth/login', {
             method: 'POST',
-            body: { phone: ADMIN.phone, password: 'definitely-not-the-password' },
+            body: { phone: victim.phone, password: 'definitely-not-the-password' },
         });
         expect(status).toBe(401);
     });
@@ -32,7 +42,7 @@ test.describe('authentication', () => {
         // password at all, so any string — including '' — signed you in.
         const { status } = await api('/auth/login', {
             method: 'POST',
-            body: { phone: ADMIN.phone, password: '' },
+            body: { phone: victim.phone, password: '' },
         });
         expect(status).toBe(401);
     });
@@ -54,10 +64,32 @@ test.describe('authentication', () => {
         });
         const wrongPassword = await api('/auth/login', {
             method: 'POST',
-            body: { phone: ADMIN.phone, password: 'whatever' },
+            body: { phone: victim.phone, password: 'whatever' },
         });
         expect(unknown.status).toBe(wrongPassword.status);
         expect(unknown.json.message).toBe(wrongPassword.json.message);
+    });
+
+    test('locks an account for a while after 5 wrong passwords', async () => {
+        const target = await createTestUser();
+        try {
+            for (let i = 0; i < 5; i++) {
+                const { status } = await api('/auth/login', {
+                    method: 'POST',
+                    body: { phone: target.phone, password: `wrong-${i}` },
+                });
+                expect(status).toBe(401);
+            }
+            // Even the right password is refused until the lock runs out.
+            const locked = await api('/auth/login', {
+                method: 'POST',
+                body: { phone: target.phone, password: target.password },
+            });
+            expect(locked.status).toBe(429);
+            expect(locked.json.message).toContain('استنى');
+        } finally {
+            await deleteTestUser(target.user.id);
+        }
     });
 
     test('never returns the password field', async () => {
