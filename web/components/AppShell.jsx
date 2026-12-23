@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import BottomTabs from './BottomTabs';
 import Logo from './Logo';
 import NetworkGuard from './NetworkGuard';
+import ActivityBar from './admin/ActivityBar';
 import NewOrderAlarm from './admin/NewOrderAlarm';
 import OrderStatusNotifier from './OrderStatusNotifier';
 import VipStatusNotifier from './VipStatusNotifier';
@@ -63,6 +64,7 @@ export default function AppShell({ children }) {
     return (
         <>
             <NetworkGuard />
+            {user?.role === 'admin' && <ActivityBar />}
             {showTabs && <div aria-hidden className="az-ambient" />}
             <div className={showTabs ? 'app-width flex min-h-dvh flex-col' : 'app-width flex min-h-dvh flex-col bg-background'}>
                 {/* In the page flow rather than fixed, so it never covers a control. */}

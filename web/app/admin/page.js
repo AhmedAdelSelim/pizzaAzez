@@ -285,7 +285,15 @@ function StatCard({ title, value, icon, color, loading }) {
                 <p className="truncate text-lg font-extrabold text-text">
                     {/* No figure until a real one arrives: a 0 here would read as a fact. */}
                     {value == null ? (
-                        <span className={loading ? 'inline-block animate-pulse' : undefined}>—</span>
+                        loading ? (
+                            <span
+                                data-testid="stat-skeleton"
+                                aria-label="بنحمّل"
+                                className="az-skeleton my-1 block h-5 w-16 rounded-md"
+                            />
+                        ) : (
+                            <span>—</span>
+                        )
                     ) : (
                         value
                     )}

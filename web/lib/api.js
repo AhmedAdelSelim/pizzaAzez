@@ -14,7 +14,32 @@ export function setUnauthorizedHandler(handler) {
     onUnauthorized = handler;
 }
 
-async function request(path, { method = 'GET', body, token, fallback = 'حصلت مشكلة مش متوقعة' } = {}) {
+/**
+ * How many API requests are in flight right now, for the admin loading bar
+ * (components/admin/ActivityBar). Listeners get the new count on every change.
+ */
+let inFlight = 0;
+const activityListeners = new Set();
+function setInFlight(next) {
+    inFlight = next;
+    activityListeners.forEach((listener) => listener(inFlight));
+}
+export function onNetworkActivity(listener) {
+    activityListeners.add(listener);
+    listener(inFlight);
+    return () => activityListeners.delete(listener);
+}
+
+async function request(path, options) {
+    setInFlight(inFlight + 1);
+    try {
+        return await send(path, options);
+    } finally {
+        setInFlight(inFlight - 1);
+    }
+}
+
+async function send(path, { method = 'GET', body, token, fallback = 'حصلت مشكلة مش متوقعة' } = {}) {
     const headers = {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers['Authorization'] = `Bearer ${token}`;
