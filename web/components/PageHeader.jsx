@@ -18,7 +18,7 @@ export default function PageHeader({ title, back = true, backHref, action, class
     return (
         <header
             className={cx(
-                'sticky top-0 z-30 flex items-center gap-4 border-b border-white/5 bg-background/70 px-5 py-4 backdrop-blur-xl backdrop-saturate-150',
+                'sticky top-0 z-30 flex items-center gap-4 border-b border-ink/5 bg-background/70 px-5 py-4 backdrop-blur-xl backdrop-saturate-150',
                 className
             )}
         >
@@ -27,7 +27,7 @@ export default function PageHeader({ title, back = true, backHref, action, class
                     type="button"
                     onClick={goBack}
                     aria-label="رجوع"
-                    className="grid size-10 shrink-0 place-items-center rounded-full border border-white/10 bg-surface/80 text-text transition hover:border-primary/50 hover:text-primary active:scale-90"
+                    className="grid size-10 shrink-0 place-items-center rounded-full border border-ink/10 bg-surface/80 text-text transition hover:border-primary/50 hover:text-primary active:scale-90"
                 >
                     <Icon name="arrow-forward" size={22} />
                 </button>

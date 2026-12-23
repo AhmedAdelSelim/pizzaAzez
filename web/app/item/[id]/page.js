@@ -543,7 +543,7 @@ export default function FoodDetailPage() {
                 </section>
             </div>
 
-            <div className="az-glass fixed inset-x-0 bottom-tabbar z-40 border-t border-white/5">
+            <div className="az-glass fixed inset-x-0 bottom-tabbar z-40 border-t border-ink/5">
                 <div className="app-width flex items-center gap-4 px-6 py-4">
                     {/* Before a size is picked there is no total to show, so say
                         what is missing instead of printing a placeholder dash. */}

@@ -21,7 +21,7 @@ export default function BottomTabs() {
     const cartCount = getItemCount();
 
     return (
-        <nav className="az-glass safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-white/5 shadow-[0_-10px_30px_rgba(0,0,0,0.35)]">
+        <nav className="az-glass safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-ink/5 shadow-[0_-10px_30px_rgba(0,0,0,0.35)]">
             <div className="app-width flex h-tabbar items-stretch">
                 {TABS.map((tab) => {
                     const active = pathname === tab.href;

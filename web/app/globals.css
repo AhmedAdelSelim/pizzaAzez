@@ -21,6 +21,8 @@
   --color-warning: #f4a442;
   --color-border: #3a3f5c;
   --color-star: #ffd700;
+  /* Faint edges and tints on cards: white on dark themes, dark on light ones. */
+  --color-ink: #ffffff;
 
   --radius-sm: 8px;
   --radius-md: 12px;
@@ -40,11 +42,27 @@
   --spacing-tabbar: 4.75rem;
 }
 
+/* Colours cross-fade when the admin switches theme (lib/themes.js). */
+html.theme-fading,
+html.theme-fading *,
+html.theme-fading *::before,
+html.theme-fading *::after {
+  transition:
+    background-color 0.6s ease,
+    border-color 0.6s ease,
+    color 0.6s ease,
+    fill 0.6s ease !important;
+}
+
 html,
 body {
   height: 100%;
-  /* Tells the browser to draw native controls (date picker, calendar icon,
-     dropdowns) for a dark UI — without it the date icon renders near-black. */
+}
+
+/* Tells the browser to draw native controls (date picker, calendar icon,
+   dropdowns) for a dark UI — without it the date icon renders near-black.
+   Light themes override it on <html> (lib/themes.js); body inherits. */
+html {
   color-scheme: dark;
 }
 

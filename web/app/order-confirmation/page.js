@@ -164,7 +164,7 @@ function FoodShower() {
 /** The order on its way: a scooter riding a moving road, with a ✓ stamped on. */
 function DeliveryScene() {
     return (
-        <div aria-hidden className="relative mx-auto mb-8 h-36 w-full max-w-sm overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(120%_100%_at_50%_0%,color-mix(in_srgb,var(--color-primary)_25%,transparent),var(--color-surface)_70%)] shadow-lg-soft">
+        <div aria-hidden className="relative mx-auto mb-8 h-36 w-full max-w-sm overflow-hidden rounded-3xl border border-ink/10 bg-[radial-gradient(120%_100%_at_50%_0%,color-mix(in_srgb,var(--color-primary)_25%,transparent),var(--color-surface)_70%)] shadow-lg-soft">
             {/* Skyline of little houses drifting slowly behind. */}
             <div className="absolute inset-x-0 bottom-9 flex w-[200%] gap-6 text-2xl opacity-40 animate-road-slow">
                 {Array.from({ length: 2 }, (_, k) => (
@@ -184,7 +184,7 @@ function DeliveryScene() {
                 {[28, 40, 22].map((w, i) => (
                     <span
                         key={i}
-                        className="h-0.5 rounded-full bg-white/50 animate-speed-line"
+                        className="h-0.5 rounded-full bg-ink/50 animate-speed-line"
                         style={{ width: w, animationDelay: `${i * 0.15}s` }}
                     />
                 ))}

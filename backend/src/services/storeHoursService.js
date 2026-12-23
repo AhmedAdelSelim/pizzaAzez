@@ -16,7 +16,10 @@ const toMinutes = (hhmm) => {
 const DEFAULTS = { opens_at: null, closes_at: null, force_closed: false, theme: 'classic' };
 
 // Keep in step with web/lib/themes.js.
-const THEME_IDS = ['classic', 'ramadan', 'italian', 'ember', 'sea'];
+const THEME_IDS = [
+    'classic', 'ramadan', 'italian', 'ember', 'sea', 'choco', 'neon',
+    'cream', 'mint', 'summer', 'berry',
+];
 
 class StoreHoursService {
     async getSettings() {

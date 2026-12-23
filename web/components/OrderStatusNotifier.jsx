@@ -199,7 +199,7 @@ export default function OrderStatusNotifier() {
                 key={card.key}
                 role="status"
                 data-testid="order-status-card"
-                className="az-glass pointer-events-auto relative flex w-full max-w-md items-center overflow-hidden rounded-2xl border border-white/10 p-3 pe-10 animate-drop-in"
+                className="az-glass pointer-events-auto relative flex w-full max-w-md items-center overflow-hidden rounded-2xl border border-ink/10 p-3 pe-10 animate-drop-in"
                 style={{ boxShadow: `0 18px 40px rgba(0,0,0,0.45), 0 0 0 1px ${card.color}66` }}
             >
                 {/* Tapping the card opens the order. */}
