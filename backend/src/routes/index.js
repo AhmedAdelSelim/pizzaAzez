@@ -55,6 +55,7 @@ async function routes(fastify, options) {
     fastify.get('/api/delivery-zones', miscController.getDeliveryZones);
     fastify.get('/api/stories', miscController.getStories);
     fastify.get('/api/flash-deals', flashDealController.getActiveDeals);
+    fastify.get('/api/store-status', async () => require('../services/storeHoursService').getStatus());
 
     // Vercel Cron calls this daily; server.js runs the same job on a timer.
     fastify.get('/api/cron/cleanup', async (request, reply) => {
@@ -191,6 +192,9 @@ async function routes(fastify, options) {
             adminFastify.get('/api/admin/suggestions', suggestionController.getAdminSuggestions);
             adminFastify.get('/api/admin/orders', adminController.getOrders);
             adminFastify.post('/api/admin/orders', adminController.placeOrder);
+            adminFastify.get('/api/admin/store-hours', adminController.getStoreHours);
+            adminFastify.put('/api/admin/store-hours', adminController.updateStoreHours);
+            adminFastify.put('/api/admin/users/:id/birthday', adminController.setUserBirthday);
             adminFastify.put('/api/admin/orders/:id/status', adminController.updateOrderStatus);
             adminFastify.get('/api/admin/menu', adminController.getMenuItems);
             adminFastify.post('/api/admin/menu', adminController.addMenuItem);

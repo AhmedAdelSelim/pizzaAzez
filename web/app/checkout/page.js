@@ -11,6 +11,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
+import { formatTime, useStoreStatus } from '@/hooks/useStoreStatus';
 import api from '@/lib/api';
 import { LAST_ORDER_KEY } from '@/lib/storage';
 import { cx, egp } from '@/lib/utils';
@@ -40,6 +41,9 @@ export default function CheckoutPage() {
     } = useCart();
     const { user, token } = useAuth();
     const { alert, toast } = useUI();
+    // Unknown (still loading) counts as open; the server checks again anyway.
+    const storeStatus = useStoreStatus();
+    const storeClosed = storeStatus?.open === false;
 
     // AppShell holds rendering until auth is restored, so `user` is ready here.
     const [address, setAddress] = useState(user?.address || '');
@@ -393,9 +397,16 @@ export default function CheckoutPage() {
             <div className="fixed inset-x-0 bottom-tabbar z-40 border-t border-border bg-surface/95 backdrop-blur">
                 <div className="app-width px-6 py-4">
                     <Button
-                        title={`تأكيد الطلب  •  ${egp(finalTotal)}`}
+                        title={
+                            storeClosed
+                                ? storeStatus.opensAt && !storeStatus.forceClosed
+                                    ? `مقفولين — بنفتح ${formatTime(storeStatus.opensAt)} 🌙`
+                                    : 'المطعم مش بياخد طلبات دلوقتي 🌙'
+                                : `تأكيد الطلب  •  ${egp(finalTotal)}`
+                        }
                         onClick={handlePlaceOrder}
                         loading={loading}
+                        disabled={storeClosed}
                         size="large"
                     />
                 </div>

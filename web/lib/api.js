@@ -176,6 +176,10 @@ const api = {
         return request('/delivery-zones', { fallback: 'معرفناش نحمّل مناطق التوصيل' });
     },
 
+    getStoreStatus() {
+        return request('/store-status', { fallback: 'معرفناش نعرف مواعيد المطعم' });
+    },
+
     getStories() {
         return request('/stories', { fallback: 'معرفناش نحمّل القصص' });
     },
@@ -263,6 +267,28 @@ const api = {
     // ── Admin: orders & stats ─────────────────────────────────────────────
     getAdminOrders(token) {
         return request('/admin/orders', { token, fallback: 'معرفناش نحمّل طلبات الإدارة' });
+    },
+
+    getAdminStoreHours(token) {
+        return request('/admin/store-hours', { token, fallback: 'معرفناش نحمّل مواعيد العمل' });
+    },
+
+    updateAdminStoreHours(hours, token) {
+        return request('/admin/store-hours', {
+            method: 'PUT',
+            body: hours,
+            token,
+            fallback: 'معرفناش نحفظ مواعيد العمل',
+        });
+    },
+
+    setUserBirthday(userId, birthday, token) {
+        return request(`/admin/users/${userId}/birthday`, {
+            method: 'PUT',
+            body: { birthday },
+            token,
+            fallback: 'معرفناش نعدّل تاريخ الميلاد',
+        });
     },
 
     /** An order the admin takes by phone or at the counter. */

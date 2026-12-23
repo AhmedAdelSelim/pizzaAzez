@@ -107,7 +107,11 @@ const profileController = {
     },
 
     async updateProfile(request, reply) {
-        return await profileService.updateProfile(request.user.id, request.body);
+        try {
+            return await profileService.updateProfile(request.user.id, request.body);
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
     }
 };
 

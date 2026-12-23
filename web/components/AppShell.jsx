@@ -8,6 +8,7 @@ import NetworkGuard from './NetworkGuard';
 import ActivityBar from './admin/ActivityBar';
 import NewOrderAlarm from './admin/NewOrderAlarm';
 import OrderStatusNotifier from './OrderStatusNotifier';
+import StoreClosedBanner from './StoreClosedBanner';
 import VipStatusNotifier from './VipStatusNotifier';
 import { useAuth } from '@/context/AuthContext';
 
@@ -71,6 +72,7 @@ export default function AppShell({ children }) {
                 {user?.role === 'admin' && <NewOrderAlarm />}
                 {token && user?.role !== 'admin' && <OrderStatusNotifier />}
                 {token && user?.role !== 'admin' && <VipStatusNotifier />}
+                {token && user?.role !== 'admin' && <StoreClosedBanner />}
                 <div className={showTabs ? 'flex flex-1 flex-col pb-tabbar' : 'flex flex-1 flex-col'}>
                     {children}
                 </div>

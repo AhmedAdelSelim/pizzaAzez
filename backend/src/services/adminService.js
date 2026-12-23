@@ -240,6 +240,16 @@ class AdminService {
         }));
     }
 
+    /** The only way to change a birthday once it is set (see updateProfile). */
+    async setUserBirthday(userId, birthday) {
+        const value = birthday ? String(birthday).slice(0, 10) : null;
+        if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value)))) {
+            throw new Error('التاريخ مش صحيح');
+        }
+        const { sanitizeUser } = require('../utils/sanitizeUser');
+        return sanitizeUser(await userRepository.update({ id: userId }, { birthday: value }));
+    }
+
     async updateUserStatus(userId, isActive) {
         const result = await userRepository.update({ id: userId }, { is_active: isActive });
         // Sign out any tab the customer has open right now, not just their next

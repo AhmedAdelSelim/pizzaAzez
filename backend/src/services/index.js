@@ -209,6 +209,8 @@ class OrderService {
         orderData.address = address;
         orderData.phone = phone;
 
+        await require('./storeHoursService').assertOpen();
+
         // Every amount is worked out here from the menu, the zone table, the
         // coupon and the customer's own discounts. What the browser sent is
         // only used to make sure the customer is not charged more than the
@@ -408,6 +410,17 @@ class ProfileService {
         // Allow-list: role, phone, points, VIP state and username are not the
         // client's to set.
         const safeUpdates = pickFields(updates, PROFILE_FIELDS);
+
+        // The birthday is set once; after that only an admin can change it,
+        // or it could be moved to "today" to get the birthday discount.
+        if ('birthday' in safeUpdates) {
+            const current = await userRepository.findOne({ id: userId });
+            const day = (v) => (v ? String(v).slice(0, 10) : null);
+            if (current?.birthday && day(safeUpdates.birthday) !== day(current.birthday)) {
+                throw new Error('تاريخ الميلاد مينفعش يتغير بعد ما اتسجل. كلّم الإدارة لو محتاج تعدّله.');
+            }
+            if (current?.birthday) delete safeUpdates.birthday;
+        }
 
         if (safeUpdates.password) {
             safeUpdates.password = await hashPassword(safeUpdates.password);

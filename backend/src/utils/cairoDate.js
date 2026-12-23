@@ -16,4 +16,17 @@ function cairoToday(now = new Date()) {
     return { year: Number(parts.year), month: Number(parts.month), day: Number(parts.day) };
 }
 
-module.exports = { cairoToday };
+const CLOCK = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+});
+
+/** Minutes since midnight in Egypt right now (0–1439). */
+function cairoMinutes(now = new Date()) {
+    const parts = Object.fromEntries(CLOCK.formatToParts(now).map((p) => [p.type, p.value]));
+    return (Number(parts.hour) % 24) * 60 + Number(parts.minute);
+}
+
+module.exports = { cairoToday, cairoMinutes };

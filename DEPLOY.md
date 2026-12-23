@@ -236,3 +236,5 @@ appearing and the ticket prints straight away. No code change.
   `013_coupon_limits_login_lock.sql` adds coupon usage limits (existing
   coupons become once per customer) and the login lockout columns; run it
   **before** deploying the API that uses them (without it the lockout and coupon limits silently do nothing).
+  `014_store_hours.sql` adds the one-row `app_settings` table for opening
+  hours (without it the shop simply counts as always open).

@@ -22,7 +22,9 @@ export default function EditProfilePage() {
     // AppShell holds rendering until auth is restored, so `user` is ready here.
     const [name, setName] = useState(user?.name || '');
     const [address, setAddress] = useState(user?.address || '');
-    const [birthday, setBirthday] = useState(user?.birthday || '');
+    const [birthday, setBirthday] = useState(user?.birthday ? String(user.birthday).slice(0, 10) : '');
+    // Set once; after that only an admin can change it (the server enforces it).
+    const birthdayLocked = Boolean(user?.birthday);
     const [imageUrl, setImageUrl] = useState(user?.image || null);
     const [isSaving, setIsSaving] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
@@ -62,12 +64,13 @@ export default function EditProfilePage() {
             await updateProfile({
                 name: name.trim(),
                 address: address.trim() || null,
-                birthday: birthday.trim() || null,
+                // A locked birthday is not sent at all.
+                ...(birthdayLocked ? {} : { birthday: birthday.trim() || null }),
             });
             toast('البيانات اتحدّثت', 'success');
             router.back();
-        } catch {
-            alert('خطأ', 'حصلت مشكلة وإحنا بنحدّث');
+        } catch (error) {
+            alert('خطأ', error?.message || 'حصلت مشكلة وإحنا بنحدّث');
         } finally {
             setIsSaving(false);
         }
@@ -159,17 +162,23 @@ export default function EditProfilePage() {
 
                 <label className="block">
                     <span className="mb-2 block text-sm font-semibold text-text">
-                        تاريخ الميلاد (اختياري)
+                        تاريخ الميلاد {birthdayLocked ? '' : '(اختياري)'}
                     </span>
                     <input
                         type="date"
                         dir="ltr"
-                        className="az-input"
+                        className={birthdayLocked ? 'az-input opacity-60' : 'az-input'}
                         value={birthday}
                         min={MIN_BIRTHDAY}
                         max={today || undefined}
+                        disabled={birthdayLocked}
                         onChange={(e) => setBirthday(e.target.value)}
                     />
+                    <span className="mt-1 block text-[11px] text-muted">
+                        {birthdayLocked
+                            ? '🔒 تاريخ الميلاد بيتسجل مرة واحدة. لو محتاج تعدّله كلّم الإدارة.'
+                            : 'خد بالك: بيتسجل مرة واحدة ومش هتقدر تغيّره بعد كده.'}
+                    </span>
                 </label>
 
                 <Button type="submit" title="حفظ التغييرات" loading={isSaving} size="large" />

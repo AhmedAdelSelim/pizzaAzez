@@ -11,6 +11,32 @@ const adminController = {
         }
     },
 
+    async getStoreHours(request, reply) {
+        try {
+            const storeHoursService = require('../services/storeHoursService');
+            const settings = await storeHoursService.getSettings();
+            return { settings, status: storeHoursService.statusFrom(settings) };
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
+    },
+
+    async updateStoreHours(request, reply) {
+        try {
+            return await require('../services/storeHoursService').updateSettings(request.body || {});
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
+    },
+
+    async setUserBirthday(request, reply) {
+        try {
+            return await adminService.setUserBirthday(request.params.id, request.body?.birthday);
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
+    },
+
     async placeOrder(request, reply) {
         try {
             return await adminService.placeOrder(request.user.id, request.body || {});

@@ -76,3 +76,43 @@ test('the birthday discount is refused on any other day', async () => {
         await deleteTestUser(reg.json.user?.id);
     }
 });
+
+test('a customer cannot change their birthday once it is set', async () => {
+    const reg = await api('/auth/register', {
+        method: 'POST',
+        body: {
+            name: `${NAME_PREFIX}birthday-lock`,
+            username: uniqueUsername(),
+            phone: uniquePhone(),
+            password: 'Test1234',
+            address: 'اختبار',
+            birthday: '1995-03-14',
+        },
+    });
+    expect(reg.status).toBe(200);
+    try {
+        const moved = await api('/profile', {
+            method: 'PUT',
+            token: reg.json.token,
+            body: { birthday: todayCairo() },
+        });
+        expect(moved.status).toBe(400);
+        expect(moved.json.message).toContain('تاريخ الميلاد');
+
+        // Sending the same date (or leaving it out) is fine.
+        const same = await api('/profile', {
+            method: 'PUT',
+            token: reg.json.token,
+            body: { name: `${NAME_PREFIX}birthday-lock`, birthday: '1995-03-14' },
+        });
+        expect(same.status).toBe(200);
+    } finally {
+        await deleteTestUser(reg.json.user?.id);
+    }
+});
+
+test('the store status endpoint says whether orders are being taken', async () => {
+    const res = await api('/store-status');
+    expect(res.status).toBe(200);
+    expect(typeof res.json.open).toBe('boolean');
+});
