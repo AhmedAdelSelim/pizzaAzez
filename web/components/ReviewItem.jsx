@@ -1,7 +1,13 @@
+'use client';
+
 import Icon from './Icon';
+import { useNow } from '@/hooks/useNow';
+import { fullDateTime, timeAgo } from '@/lib/utils';
 
 export default function ReviewItem({ review }) {
     const name = review.userName || review.user_name || 'مستخدم';
+    const now = useNow();
+    const when = review.created_at || review.date;
 
     return (
         <div className="mb-3 rounded-xl border border-border bg-surface p-3">
@@ -12,7 +18,11 @@ export default function ReviewItem({ review }) {
                     </span>
                     <div>
                         <p className="text-xs font-semibold text-text">{name}</p>
-                        <p className="text-[10px] text-muted">{review.date || review.created_at}</p>
+                        {when && (
+                            <time dateTime={when} title={fullDateTime(when)} className="block text-[10px] text-muted">
+                                {timeAgo(when, now)}
+                            </time>
+                        )}
                     </div>
                 </div>
                 <div className="flex items-center gap-1 rounded-xl bg-star/10 px-2 py-1">

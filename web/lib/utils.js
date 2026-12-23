@@ -107,3 +107,55 @@ export function newestFirst(orders) {
     const when = (o) => Date.parse(o?.created_at || o?.date) || 0;
     return [...(orders || [])].sort((a, b) => when(b) - when(a));
 }
+
+/**
+ * Egyptian Arabic count + noun: 1 → "ساعة", 2 → "ساعتين", 3–10 → "3 ساعات",
+ * 11+ → "11 ساعة". `forms` = [one, two, plural].
+ */
+function countWord(n, [one, two, plural]) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    return `${n} ${n >= 3 && n <= 10 ? plural : one}`;
+}
+
+const CAIRO_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' });
+const cairoDayNumber = (d) => Math.floor(Date.parse(CAIRO_DAY.format(d)) / 86400000);
+
+/**
+ * How long ago, the way people say it: "دلوقتي", "من 5 دقايق", "من ساعتين",
+ * "امبارح", "من 3 أيام", "من أسبوعين", "من شهرين", "من سنة". Days are counted
+ * on the Cairo calendar, so "امبارح" means yesterday in Egypt.
+ */
+export function timeAgo(value, now = Date.now()) {
+    const then = new Date(value);
+    if (Number.isNaN(then.getTime())) return '';
+    const seconds = Math.max(0, (now - then.getTime()) / 1000);
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+
+    if (minutes < 1) return 'دلوقتي';
+    if (minutes < 60) return `من ${countWord(minutes, ['دقيقة', 'دقيقتين', 'دقايق'])}`;
+    if (hours < 24) return `من ${countWord(hours, ['ساعة', 'ساعتين', 'ساعات'])}`;
+
+    const days = Math.max(1, cairoDayNumber(new Date(now)) - cairoDayNumber(then));
+    if (days === 1) return 'امبارح';
+    if (days < 7) return `من ${countWord(days, ['يوم', 'يومين', 'أيام'])}`;
+    if (days < 30) return `من ${countWord(Math.floor(days / 7), ['أسبوع', 'أسبوعين', 'أسابيع'])}`;
+    if (days < 365) return `من ${countWord(Math.floor(days / 30), ['شهر', 'شهرين', 'شهور'])}`;
+    return `من ${countWord(Math.floor(days / 365), ['سنة', 'سنتين', 'سنين'])}`;
+}
+
+/** The full date and time in Egypt, for a tooltip next to timeAgo(). */
+export function fullDateTime(value) {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('ar-EG-u-nu-latn', {
+        timeZone: 'Africa/Cairo',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+    });
+}
