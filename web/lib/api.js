@@ -295,6 +295,11 @@ const api = {
         return request('/profile/welcome-seen', { method: 'POST', token, fallback: 'معرفناش نحفظ' });
     },
 
+    getAdminDayReport(date, token) {
+        const q = date ? `?date=${encodeURIComponent(date)}` : '';
+        return request(`/admin/reports/day${q}`, { token, fallback: 'معرفناش نحمّل التقرير' });
+    },
+
     getAdminPrinters(token) {
         return request('/admin/printers', { token, fallback: 'معرفناش نحمّل الطابعات' });
     },

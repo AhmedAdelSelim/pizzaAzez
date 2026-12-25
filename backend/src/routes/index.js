@@ -228,6 +228,7 @@ async function routes(fastify, options) {
 
             adminFastify.get('/api/admin/stats', adminController.getStats);
             adminFastify.get('/api/admin/stats/daily', adminController.getDailyStats);
+            adminFastify.get('/api/admin/reports/day', adminController.getDayReport);
 
             // VIP Requests
             adminFastify.get('/api/admin/vip-requests', vipController.getAdminVipRequests);

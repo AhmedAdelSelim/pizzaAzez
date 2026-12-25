@@ -158,6 +158,10 @@ class AdminService {
         }
         // Notify all connected admins so their list refreshes too
         sseService.sendToAdmins('order_updated', { orderId: result.id, status });
+        // A referred customer's first delivered order pays their referrer.
+        if (status === ORDER_STATUS.DELIVERED && result.user_id) {
+            runInBackground(require('./loyaltyService').rewardReferrer(result.user_id), 'referral reward');
+        }
         return result;
     }
 
@@ -387,6 +391,101 @@ class AdminService {
         const pushService = require('./pushService');
         await pushService.sendNotification(tokens, title, body, {});
         return { sent: tokens.length };
+    }
+
+    /**
+     * One business day's takings, for the end-of-day report. The shop works
+     * past midnight, so a "day" runs 05:00 → 05:00 Cairo time: an order at
+     * 1 am counts for the evening before.
+     * @param {string} day YYYY-MM-DD; defaults to the current business day.
+     */
+    async getDayReport(day) {
+        const { cairoToday, cairoWallToUtc, cairoMinutes } = require('../utils/cairoDate');
+        const { getDb } = require('../config/db');
+        const DAY_START_HOUR = 5;
+        let y, m, d;
+        if (day) {
+            const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(day));
+            if (!match) throw new Error('التاريخ لازم يكون بالشكل ده: 2026-12-25');
+            [y, m, d] = match.slice(1).map(Number);
+        } else {
+            // Before 5 am it's still yesterday's business day.
+            const now = new Date();
+            const ref = cairoMinutes(now) < DAY_START_HOUR * 60 ? new Date(now.getTime() - 86400000) : now;
+            ({ year: y, month: m, day: d } = cairoToday(ref));
+        }
+        const start = cairoWallToUtc(y, m, d, DAY_START_HOUR);
+        const next = new Date(Date.UTC(y, m - 1, d) + 86400000);
+        const end = cairoWallToUtc(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), DAY_START_HOUR);
+
+        const { data: orders, error } = await getDb()
+            .from('orders')
+            .select('*')
+            .gte('created_at', start.toISOString())
+            .lt('created_at', end.toISOString());
+        if (error) throw new Error(error.message);
+
+        const money = (v) => Math.round((Number(v) || 0) * 100) / 100;
+        const blank = () => ({ orders: 0, revenue: 0 });
+        const report = {
+            date: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+            from: start.toISOString(),
+            to: end.toISOString(),
+            orders: { total: orders.length, delivered: 0, cancelled: 0, open: 0 },
+            // Money counts delivered orders only: that's what was collected.
+            revenue: 0,
+            food: 0,
+            deliveryFees: 0,
+            discounts: 0,
+            averageOrder: 0,
+            bySource: { customer: blank(), admin: blank() },
+            byZone: {},
+            items: {},
+            byHour: {},
+        };
+
+        for (const order of orders) {
+            if (order.status === 'cancelled') { report.orders.cancelled++; continue; }
+            if (order.status !== 'delivered') { report.orders.open++; continue; }
+            report.orders.delivered++;
+            const total = money(order.total);
+            report.revenue += total;
+            report.deliveryFees += money(order.delivery_fee);
+            report.discounts += money(order.discount);
+            const source = order.placed_by ? 'admin' : 'customer';
+            report.bySource[source].orders++;
+            report.bySource[source].revenue += total;
+            const zone = order.delivery_zone || 'استلام من المحل';
+            report.byZone[zone] = report.byZone[zone] || blank();
+            report.byZone[zone].orders++;
+            report.byZone[zone].revenue += total;
+            const hour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hourCycle: 'h23' })
+                .format(new Date(order.created_at));
+            report.byHour[hour] = (report.byHour[hour] || 0) + 1;
+            for (const line of Array.isArray(order.items) ? order.items : []) {
+                const qty = Number(line.quantity) || 1;
+                const key = line.selectedSize ? `${line.name} (${line.selectedSize})` : line.name;
+                report.items[key] = report.items[key] || { name: key, quantity: 0, revenue: 0 };
+                report.items[key].quantity += qty;
+                report.items[key].revenue += money((Number(line.price) || 0) * qty);
+                report.food += money((Number(line.price) || 0) * qty);
+            }
+        }
+
+        report.revenue = money(report.revenue);
+        report.food = money(report.food);
+        report.deliveryFees = money(report.deliveryFees);
+        report.discounts = money(report.discounts);
+        report.averageOrder = report.orders.delivered ? money(report.revenue / report.orders.delivered) : 0;
+        report.byZone = Object.entries(report.byZone)
+            .map(([name, v]) => ({ name, ...v, revenue: money(v.revenue) }))
+            .sort((a, b) => b.revenue - a.revenue);
+        report.items = Object.values(report.items)
+            .map((v) => ({ ...v, revenue: money(v.revenue) }))
+            .sort((a, b) => b.quantity - a.quantity || b.revenue - a.revenue);
+        report.bySource.customer.revenue = money(report.bySource.customer.revenue);
+        report.bySource.admin.revenue = money(report.bySource.admin.revenue);
+        return report;
     }
 
     async getDailyStats() {

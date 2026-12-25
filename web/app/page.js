@@ -7,6 +7,7 @@ import CategoryCard from '@/components/CategoryCard';
 import Ltr from '@/components/Ltr';
 import CraveRecommendations from '@/components/CraveRecommendations';
 import FoodCard from '@/components/FoodCard';
+import LastOrderCard from '@/components/LastOrderCard';
 import Icon from '@/components/Icon';
 import LoadError from '@/components/LoadError';
 import PageLoading from '@/components/PageLoading';
@@ -281,6 +282,8 @@ export default function HomePage() {
                     ))}
                 </div>
             </section>
+
+            <LastOrderCard />
 
             {recentlyViewed.length > 0 && (
                 <section className="mb-6">

@@ -26,7 +26,7 @@ import { OWNER_INFO, SHOP_NAME } from './restaurant';
 const RECEIPT_MAX_WIDTH = '80mm';
 
 /** Paper a printer is set up with (see /admin/printers) → widest ticket. */
-const PAPER_WIDTH = { 58: '58mm', 80: '80mm', a4: '120mm' };
+export const PAPER_WIDTH = { 58: '58mm', 80: '80mm', a4: '120mm' };
 
 /** Longest we wait for one print dialog before moving to the next printer. */
 const DIALOG_TIMEOUT = 120_000;
@@ -51,7 +51,7 @@ const STATUS_LABELS = {
  * Address, notes and item names are customer-typed. They are interpolated into
  * a document on our own origin, so they get escaped rather than trusted.
  */
-function esc(value) {
+export function esc(value) {
     return String(value ?? '').replace(
         /[&<>"']/g,
         (char) =>
@@ -315,13 +315,18 @@ ${tickets}
  * describes has already been updated server-side by the time this runs.
  */
 export function printOrderReceipt(order, options = {}) {
+    if (!order?.id) return Promise.reject(new Error('مفيش طلب للطباعة'));
+    return printHtml(receiptHtml(order, options));
+}
+
+/**
+ * Print a complete HTML document from a hidden same-origin iframe. Resolves
+ * once that print dialog has closed (or after DIALOG_TIMEOUT).
+ */
+export function printHtml(html) {
     return new Promise((resolve, reject) => {
         if (typeof document === 'undefined') {
             reject(new Error('الطباعة مش متاحة'));
-            return;
-        }
-        if (!order?.id) {
-            reject(new Error('مفيش طلب للطباعة'));
             return;
         }
 
@@ -367,7 +372,7 @@ export function printOrderReceipt(order, options = {}) {
         };
         frame.onerror = () => finish(new Error('مقدرناش نجهّز الفاتورة للطباعة'));
 
-        frame.srcdoc = receiptHtml(order, options);
+        frame.srcdoc = html;
         document.body.appendChild(frame);
     });
 }

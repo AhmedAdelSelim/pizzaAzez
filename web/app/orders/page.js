@@ -11,10 +11,9 @@ import PageHeader from '@/components/PageHeader';
 import LoadError from '@/components/LoadError';
 import PageLoading from '@/components/PageLoading';
 import { useAuth } from '@/context/AuthContext';
-import { useCart } from '@/context/CartContext';
 import { useSSE } from '@/context/SSEContext';
-import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
+import { useReorder } from '@/hooks/useReorder';
 import api from '@/lib/api';
 import { cx, egp, newestFirst } from '@/lib/utils';
 
@@ -32,9 +31,7 @@ const ACTIVE_STATUSES = ['pending', 'preparing', 'baking', 'shipping'];
 export default function OrdersPage() {
     const router = useRouter();
     const { token } = useAuth();
-    const { addItem, clearCart } = useCart();
     const sse = useSSE();
-    const { alert, confirm, toast } = useUI();
 
     const fetchOrders = useCallback(async () => {
         return newestFirst(await api.getOrders(token));
@@ -89,30 +86,7 @@ export default function OrdersPage() {
         };
     }, [sse, setOrders, reloadOrders]);
 
-    const handleReorder = async (order) => {
-        if (!order.items?.length) return;
-        const ok = await confirm('اطلبه تاني', 'عايز تضيف نفس الحاجات للسلة؟', {
-            confirmText: 'آه، ضيفهم للسلة',
-        });
-        if (!ok) return;
-
-        clearCart();
-        order.items.forEach((item) => {
-            addItem({
-                id: item.id,
-                name: item.name,
-                price: item.price,
-                quantity: item.quantity,
-                selectedSize: item.selectedSize || item.size || null,
-                selectedExtras: Array.isArray(item.selectedExtras) ? item.selectedExtras : [],
-                toppings: Array.isArray(item.toppings) ? item.toppings : [],
-                category_id: item.category_id ?? item.categoryId,
-                image: item.image || null,
-            });
-        });
-        toast('🛒 الطلب اتضاف للسلة تاني', 'success');
-        router.push('/cart');
-    };
+    const handleReorder = useReorder();
 
     if (loading || loadError) {
         return (

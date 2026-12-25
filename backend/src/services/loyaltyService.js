@@ -78,31 +78,117 @@ class LoyaltyService {
         );
     }
 
-    async applyReferral(referralCode, newUserId) {
-        const suffix = referralCode.toUpperCase().replace('AZEZ', '');
-        const { data } = await getDb().from('users').select('*').ilike('phone', `%${suffix}`);
-        if (!data || data.length === 0) throw new Error('كود الإحالة غلط');
+    /** Points each side gets: 500 = 5 EGP at 100 points to the pound. */
+    REFERRAL_POINTS = 500;
 
-        const referrer = data[0];
-        if (referrer.id === newUserId) throw new Error('مينفعش تستخدم الكود بتاعك');
+    /**
+     * Add points without losing a concurrent change: the update only lands
+     * while the balance is still what was read, retrying a few times.
+     */
+    async addPoints(userId, points) {
+        for (let attempt = 0; attempt < 5; attempt++) {
+            const user = await userRepository.findOne({ id: userId });
+            if (!user) return 0;
+            const current = Number(user.loyalty_points) || 0;
+            const { data, error } = await getDb()
+                .from('users')
+                .update({ loyalty_points: current + points })
+                .eq('id', userId)
+                .eq('loyalty_points', current)
+                .select('id');
+            if (error) throw new Error(error.message);
+            if (data?.length) return points;
+        }
+        throw new Error('معرفناش نضيف النقاط، جرّب تاني');
+    }
 
-        const REFERRAL_POINTS = 500; // 5 EGP at 100 points = 1 EGP
-        await this.awardPoints(referrer.id, REFERRAL_POINTS);
-        await this.awardPoints(newUserId, REFERRAL_POINTS);
+    /** A fresh, unused code: AZ + 6 characters that can't be misread. */
+    async newReferralCode() {
+        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        for (let attempt = 0; attempt < 10; attempt++) {
+            const bytes = require('crypto').randomBytes(6);
+            const code = 'AZ' + Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+            const taken = await userRepository.findOne({ referral_code: code });
+            if (!taken) return code;
+        }
+        throw new Error('معرفناش نعمل كود إحالة، جرّب تاني');
+    }
 
-        // Track referral count
-        const currentCount = referrer.referral_count || 0;
-        await userRepository.update({ id: referrer.id }, { referral_count: currentCount + 1 });
+    /** The customer a code belongs to, or throws the message a customer sees. */
+    async findReferrer(code) {
+        const clean = String(code || '').trim().toUpperCase();
+        if (!/^AZ[A-Z0-9]{6}$/.test(clean)) throw new Error('كود الإحالة غلط — اتأكد منه أو سيبه فاضي');
+        const referrer = await userRepository.findOne({ referral_code: clean });
+        if (!referrer) throw new Error('كود الإحالة غلط — اتأكد منه أو سيبه فاضي');
+        return referrer;
+    }
 
-        return { success: true, points_awarded: REFERRAL_POINTS };
+    /**
+     * Link a customer to whoever referred them and give the customer their
+     * points. Only once per account (the update needs referred_by still
+     * empty) and only before their first order; the referrer is paid later,
+     * when that first order is delivered.
+     */
+    async applyReferral(code, userId) {
+        const referrer = await this.findReferrer(code);
+        if (referrer.id === userId) throw new Error('مينفعش تستخدم الكود بتاعك');
+
+        const { data: orders } = await getDb().from('orders').select('id').eq('user_id', userId).limit(1);
+        if (orders?.length) throw new Error('كود الإحالة بيتكتب قبل أول طلب بس');
+
+        const { data, error } = await getDb()
+            .from('users')
+            .update({ referred_by: referrer.id })
+            .eq('id', userId)
+            .is('referred_by', null)
+            .select('id');
+        if (error) throw new Error(error.message);
+        if (!data?.length) throw new Error('إنت استخدمت كود إحالة قبل كده');
+
+        await this.addPoints(userId, this.REFERRAL_POINTS);
+        return { success: true, points_awarded: this.REFERRAL_POINTS };
+    }
+
+    /**
+     * Called when an order is delivered: if it's the first delivered order of
+     * someone who signed up with a code, pay the referrer, once.
+     */
+    async rewardReferrer(userId) {
+        if (!userId) return;
+        const { data, error } = await getDb()
+            .from('users')
+            .update({ referral_rewarded: true })
+            .eq('id', userId)
+            .eq('referral_rewarded', false)
+            .not('referred_by', 'is', null)
+            .select('referred_by');
+        if (error) throw new Error(error.message);
+        const referrerId = data?.[0]?.referred_by;
+        if (!referrerId) return;
+        await this.addPoints(referrerId, this.REFERRAL_POINTS);
+        const referrer = await userRepository.findOne({ id: referrerId });
+        await userRepository.update(
+            { id: referrerId },
+            { referral_count: (Number(referrer?.referral_count) || 0) + 1 }
+        );
     }
 
     async getReferralStats(userId) {
         const user = await userRepository.findOne({ id: userId });
+        const { count: waiting } = await getDb()
+            .from('users')
+            .select('id', { count: 'exact', head: true })
+            .eq('referred_by', userId)
+            .eq('referral_rewarded', false);
         return {
+            referral_code: user?.referral_code || null,
+            // Friends whose first order arrived, so the points were paid.
             referral_count: user?.referral_count || 0,
-            points_from_referrals: (user?.referral_count || 0) * 50,
-            referral_code: user?.phone ? `AZEZ${user.phone.slice(-4)}` : null,
+            points_from_referrals: (user?.referral_count || 0) * this.REFERRAL_POINTS,
+            // Signed up with the code, first order not delivered yet.
+            referrals_waiting: waiting || 0,
+            referral_points: this.REFERRAL_POINTS,
+            referred: Boolean(user?.referred_by),
         };
     }
 

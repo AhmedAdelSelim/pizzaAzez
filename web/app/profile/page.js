@@ -82,11 +82,31 @@ export default function ProfilePage() {
     const loyaltyTier = loyaltyPoints !== null ? getLoyaltyTier(loyaltyPoints) : null;
     // First letter of the name, skipping punctuation such as a leading "_".
     const initial = user?.name?.match(/\p{L}/u)?.[0]?.toUpperCase() || '؟';
-    const referralCode = user?.phone ? `AZEZ${user.phone.slice(-4)}` : null;
+    const referralCode = referralStats?.referral_code || user?.referral_code || null;
+    const [friendCode, setFriendCode] = useState('');
+    const [applyingCode, setApplyingCode] = useState(false);
+
+    const applyFriendCode = async () => {
+        if (!friendCode.trim()) return;
+        setApplyingCode(true);
+        try {
+            await api.applyReferral(friendCode.trim(), token);
+            toast('🎉 خدت 500 نقطة! صاحبك هياخد نقطه لما أول طلب ليك يوصل', 'success');
+            setFriendCode('');
+            refreshProfile();
+            api.getReferralStats(token).then(setReferralStats).catch(() => {});
+            api.getLoyaltyPoints(token).then((d) => setLoyaltyPoints(d.points || 0)).catch(() => {});
+        } catch (e) {
+            alert('كود الإحالة', e.message);
+        } finally {
+            setApplyingCode(false);
+        }
+    };
 
     const handleShareReferral = async () => {
         if (!referralCode) return;
-        const message = `استخدم كود الإحالة بتاعي ${referralCode} في تطبيق بيتزا عزيز وخد 500 نقطة (5 ج.م) ببلاش! 🍕`;
+        const link = `${window.location.origin}/register?ref=${referralCode}`;
+        const message = `اعمل حساب على بيتزا عزيز بالكود بتاعي ${referralCode} وخد 500 نقطة ببلاش 🍕\n${link}`;
         // Browsers differ here: phones and Safari have a share sheet, desktop
         // Firefox does not, and some in-app browsers block the clipboard. Try
         // each in turn so every browser ends with something the customer sees.
@@ -278,9 +298,15 @@ export default function ProfilePage() {
                             <Icon name="people-outline" size={20} className="text-accent" />
                             <h2 className="text-base font-bold text-text">كود الإحالة</h2>
                         </div>
-                        <p className="mb-3 text-xs text-muted">
-                            شارك كودك وخد 500 نقطة (5 ج.م) على كل صاحب
+                        <p className="mb-3 text-xs leading-5 text-muted">
+                            صاحبك ياخد 500 نقطة أول ما يعمل حساب بكودك، وإنت تاخد 500 نقطة لما أول طلب ليه يوصل.
                         </p>
+                        {referralStats?.referrals_waiting > 0 && (
+                            <p className="mb-3 rounded-xl bg-star/10 px-3 py-2 text-[11px] font-semibold text-star">
+                                ⏳ {referralStats.referrals_waiting === 1 ? 'صاحب واحد' : `${referralStats.referrals_waiting} صحاب`} سجّلوا
+                                بكودك — نقطك هتنزل أول ما أول طلب ليهم يوصل
+                            </p>
+                        )}
 
                         {referralStats?.referral_count > 0 && (
                             <div className="mb-3 flex items-center rounded-xl bg-background-light py-3">
@@ -313,6 +339,33 @@ export default function ProfilePage() {
                                 شارك
                             </button>
                         </div>
+
+                        {/* Signed up without a friend's code: can still add one before the first order */}
+                        {referralStats && !referralStats.referred && (
+                            <div className="mt-4 border-t border-border pt-4">
+                                <p className="mb-2 text-xs font-semibold text-text">عندك كود من صاحبك؟</p>
+                                <div className="flex gap-2">
+                                    <input
+                                        dir="ltr"
+                                        value={friendCode}
+                                        onChange={(e) => setFriendCode(e.target.value.toUpperCase().replace(/\s+/g, ''))}
+                                        placeholder="AZ..."
+                                        maxLength={12}
+                                        aria-label="كود صاحبك"
+                                        className="az-input min-w-0 flex-1 !py-2 text-center font-bold tracking-widest"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={applyFriendCode}
+                                        disabled={applyingCode || !friendCode.trim()}
+                                        className="rounded-xl border border-primary px-4 text-sm font-bold text-primary transition hover:bg-primary/10 disabled:opacity-50"
+                                    >
+                                        {applyingCode ? '...' : 'استخدمه'}
+                                    </button>
+                                </div>
+                                <p className="mt-1.5 text-[10px] text-muted">بيتكتب قبل أول طلب بس.</p>
+                            </div>
+                        )}
                     </section>
                 )}
 

@@ -14,7 +14,7 @@ let customer;
 
 test.beforeEach(async ({ page }) => {
     customer = await createTestUser({ name: 'revoked' });
-    await goto(page, '/login') // any same-origin page; Firefox downloads the .ico instead of opening it;
+    await goto(page, '/robots.txt') // a plain same-origin file: /login would redirect once signed in, and Firefox downloads /favicon.ico;
     await page.evaluate(
         (value) => localStorage.setItem('@pizzaAzez_auth', value),
         JSON.stringify({ user: customer.user, token: customer.token })

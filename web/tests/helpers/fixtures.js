@@ -137,7 +137,10 @@ export async function createTestUser({ name = 'tester', password = 'Test1234' } 
         body: { name: `${NAME_PREFIX}${name}`, username, phone, password, address: 'اختبار' },
     });
     if (status !== 200) throw new Error(`register failed: ${json?.message}`);
-    return { ...json, phone, password, username };
+    // A new account would get the welcome guide over every page; tests that
+    // want it open it themselves.
+    await api('/profile/welcome-seen', { method: 'POST', token: json.token });
+    return { ...json, user: { ...json.user, welcome_seen: true }, phone, password, username };
 }
 
 /** Grant VIP through the admin API so expiry is set the way production sets it. */

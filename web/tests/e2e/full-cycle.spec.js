@@ -28,6 +28,14 @@ test.beforeEach(async ({ page }) => hideOrderAlarmWhenItPops(page));
  */
 
 const goto = (page, path) => page.goto(path, { waitUntil: 'domcontentloaded' });
+
+/** Accepting an order asks whether to print; these tests answer no. */
+async function skipPrinting(page) {
+    const prompt = page.getByTestId('print-prompt');
+    await expect(prompt).toBeVisible();
+    await page.getByRole('button', { name: 'لا، من غير طباعة' }).click();
+    await expect(prompt).toBeHidden();
+}
 const stamp = () => `${Date.now()}`.slice(-7);
 
 let admin;
@@ -58,7 +66,7 @@ test.afterAll(async () => {
  */
 async function signInAs(page, session, path = '/') {
     await page.goto('about:blank'); // unload the app, and any redirect it has queued
-    await goto(page, '/login') // any same-origin page; Firefox downloads the .ico instead of opening it;
+    await goto(page, '/robots.txt') // a plain same-origin file: /login would redirect once signed in, and Firefox downloads /favicon.ico;
     await page.evaluate(
         (value) => localStorage.setItem('@pizzaAzez_auth', value),
         JSON.stringify({ user: session.user, token: session.token })
@@ -85,6 +93,7 @@ test('admin walks an order through every status from the orders screen', async (
 
     // A new order is accepted with its own button…
     await row.getByRole('button', { name: 'قبول' }).click();
+    await skipPrinting(page);
     await expect(row.getByText('بيتحضّر', { exact: true })).toBeVisible();
     await expect(row.getByRole('button', { name: 'رفض' })).toHaveCount(0);
     expect((await as(admin, 'GET', '/admin/orders')).json.find((o) => o.id === order.id).status).toBe('preparing');
@@ -164,6 +173,7 @@ test('accepting a new order tells the customer', async ({ page, browser }) => {
         await signInAs(page, admin, '/admin/orders');
         await page.getByPlaceholder(/دوّر بالاسم/).fill(order.id);
         await card(page, 'article', String(order.id).substring(0, 8)).getByRole('button', { name: 'قبول' }).click();
+        await skipPrinting(page);
         await expect(shopper.page.getByText(/طلبك اتقبل/)).toBeVisible();
     } finally {
         await shopper.close();

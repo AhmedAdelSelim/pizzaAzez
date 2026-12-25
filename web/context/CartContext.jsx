@@ -12,7 +12,7 @@ import { toppingsTotal } from '@/lib/toppings';
  * has it (the server then refuses it with a message). Mirrors the server's
  * pricing in backend/src/utils/pricing.js.
  */
-function currentPrice(line, menuItems) {
+export function currentPrice(line, menuItems) {
     const id = String(line.id);
     if (id.startsWith('combo-')) {
         return COMBO_OPTIONS.find((c) => `combo-${c.id}` === id)?.price ?? null;

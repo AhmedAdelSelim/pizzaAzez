@@ -148,6 +148,11 @@ class AuthService {
 
         const username = validateUsername(userData.username);
         if (!username.ok) throw new Error(username.message);
+
+        // A wrong code stops the sign-up with a clear message rather than
+        // quietly losing the points the customer expected.
+        const referralCode = String(userData.referralCode || '').trim();
+        const referrer = referralCode ? await loyaltyService.findReferrer(referralCode) : null;
         if (await isUsernameTaken(username.value)) {
             throw new Error('اسم المستخدم ده محجوز');
         }
@@ -159,6 +164,8 @@ class AuthService {
                 username: username.value,
                 id: newId('user_'),
                 password: await hashPassword(userData.password),
+                referral_code: await loyaltyService.newReferralCode(),
+                referred_by: referrer?.id ?? null,
             });
         } catch (error) {
             // Lost a race with a sign-up sent at the same moment: the unique
@@ -171,6 +178,14 @@ class AuthService {
 
         if (savedUser.phone === (process.env.ADMIN_PHONE || '01021317616')) {
             savedUser.role = 'admin';
+        }
+        if (referrer) {
+            // The new customer's welcome points; the referrer's come with
+            // this customer's first delivered order.
+            await loyaltyService.addPoints(savedUser.id, loyaltyService.REFERRAL_POINTS).catch((e) =>
+                console.error('referral points:', e.message)
+            );
+            savedUser.loyalty_points = (Number(savedUser.loyalty_points) || 0) + loyaltyService.REFERRAL_POINTS;
         }
         return sanitizeUser(savedUser);
     }

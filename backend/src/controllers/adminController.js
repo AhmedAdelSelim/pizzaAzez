@@ -37,6 +37,14 @@ const adminController = {
         }
     },
 
+    async getDayReport(request, reply) {
+        try {
+            return await adminService.getDayReport(request.query?.date);
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
+    },
+
     async getPrinters(request, reply) {
         try {
             return { printers: await require('../services/storeHoursService').getPrinters() };

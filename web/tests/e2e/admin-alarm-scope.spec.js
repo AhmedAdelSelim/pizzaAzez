@@ -35,7 +35,7 @@ test('a customer never gets the new-order alarm, whoever places the order', asyn
             return play.apply(this, args);
         };
     });
-    await goto(page, '/login') // any same-origin page; Firefox downloads the .ico instead of opening it;
+    await goto(page, '/robots.txt') // a plain same-origin file: /login would redirect once signed in, and Firefox downloads /favicon.ico;
     await page.evaluate(
         (v) => localStorage.setItem('@pizzaAzez_auth', v),
         JSON.stringify({ user: customer.user, token: customer.token })

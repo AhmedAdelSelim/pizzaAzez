@@ -10,11 +10,21 @@ import { useAuth } from '@/context/AuthContext';
 import { useClientSnapshot } from '@/lib/localStore';
 import { MIN_BIRTHDAY, USERNAME_PATTERN, englishDigits, todayISO } from '@/lib/utils';
 
+function readRefParam() {
+    try {
+        return (new URLSearchParams(window.location.search).get('ref') || '').toUpperCase().slice(0, 12);
+    } catch {
+        return '';
+    }
+}
+
 export default function RegisterPage() {
     const { register, error, isLoading } = useAuth();
     // Resolved on the client so the server-rendered `max` can't disagree with
     // the browser's date and trip a hydration warning.
     const today = useClientSnapshot(todayISO, '');
+    // A shared link (/register?ref=AZ7K2Q9P) fills in the friend's code.
+    const codeFromLink = useClientSnapshot(readRefParam, '');
     const [form, setForm] = useState({
         name: '',
         username: '',
@@ -23,13 +33,21 @@ export default function RegisterPage() {
         address: '',
         birthday: '',
         password: '',
+        // null until typed in, so the code from a shared link shows instead.
+        referralCode: null,
     });
+    const referralCode = form.referralCode ?? codeFromLink;
     const [showPassword, setShowPassword] = useState(false);
     const [localError, setLocalError] = useState('');
 
     // The phone keeps English digits only, converting Arabic ones as they're typed.
     const set = (key) => (e) => {
-        const value = key === 'phone' ? englishDigits(e.target.value) : e.target.value;
+        const value =
+            key === 'phone'
+                ? englishDigits(e.target.value)
+                : key === 'referralCode'
+                  ? englishDigits(e.target.value).toUpperCase().replace(/\s+/g, '')
+                  : e.target.value;
         setForm((prev) => ({ ...prev, [key]: value }));
     };
 
@@ -55,6 +73,14 @@ export default function RegisterPage() {
         { key: 'address', icon: 'location-outline', placeholder: 'عنوان التوصيل', type: 'text', autoComplete: 'street-address' },
         // A date input ignores `placeholder`, so it carries a visible label instead.
         { key: 'birthday', icon: 'gift-outline', label: 'تاريخ الميلاد (اختياري)', type: 'date' },
+        {
+            key: 'referralCode',
+            icon: 'people-outline',
+            placeholder: 'كود صاحبك لو معاك (اختياري) — وخد 500 نقطة',
+            type: 'text',
+            autoComplete: 'off',
+            dir: 'ltr',
+        },
     ];
 
     const handleRegister = async (e) => {
@@ -84,6 +110,7 @@ export default function RegisterPage() {
                 phone: form.phone.trim(),
                 address: form.address.trim(),
                 birthday: form.birthday.trim() || null,
+                referralCode: referralCode.trim() || undefined,
             });
         } catch (err) {
             setLocalError(err.message);
@@ -145,7 +172,7 @@ export default function RegisterPage() {
                                 min={field.type === 'date' ? MIN_BIRTHDAY : undefined}
                                 className="min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-muted"
                                 placeholder={field.placeholder}
-                                value={form[field.key]}
+                                value={field.key === 'referralCode' ? referralCode : form[field.key]}
                                 onChange={set(field.key)}
                             />
                         </label>

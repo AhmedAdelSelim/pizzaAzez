@@ -23,6 +23,7 @@ const SECTIONS = [
             { title: 'أنشط العملاء', subtitle: 'عرض وترتيب العملاء حسب عدد الطلبات', icon: 'people-outline', href: '/admin/active-users' },
             { title: 'إدارة العملاء', subtitle: 'إيقاف وتفعيل حسابات المستخدمين', icon: 'people-circle-outline', href: '/admin/users' },
             { title: 'إحصائيات الأيام', subtitle: 'متابعة أداء الطلبات اليومي', icon: 'bar-chart-outline', href: '/admin/stats' },
+            { title: 'تقرير اليوم', subtitle: 'الإيراد والأصناف والمناطق — وتطبعه آخر اليوم', icon: 'receipt-outline', href: '/admin/reports' },
         ],
     },
     {
