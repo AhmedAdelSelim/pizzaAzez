@@ -254,7 +254,8 @@ function AdminOrderAlarm() {
             {armedMarker}
             <div
                 data-testid="new-order-alarm-dialog"
-                className="fixed inset-0 z-[90] grid place-items-center bg-black/65 p-6 backdrop-blur-sm animate-fade-in"
+                // Above admin choice windows (z-100) so it can always be dismissed; below toasts.
+                className="fixed inset-0 z-[105] grid place-items-center bg-black/65 p-6 backdrop-blur-sm animate-fade-in"
             >
                 <div
                     role="alertdialog"

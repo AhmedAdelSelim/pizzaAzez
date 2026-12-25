@@ -39,7 +39,7 @@ async function request(path, options) {
     }
 }
 
-async function send(path, { method = 'GET', body, token, fallback = 'حصلت مشكلة مش متوقعة' } = {}) {
+async function send(path, { method = 'GET', body, token, keepalive, fallback = 'حصلت مشكلة مش متوقعة' } = {}) {
     const headers = {};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers['Authorization'] = `Bearer ${token}`;
@@ -50,6 +50,7 @@ async function send(path, { method = 'GET', body, token, fallback = 'حصلت م
             method,
             headers,
             body: body !== undefined ? JSON.stringify(body) : undefined,
+            keepalive,
         });
     } catch {
         throw new Error('مقدرناش نوصل للسيرفر، اتأكد من النت');
@@ -292,7 +293,8 @@ const api = {
     },
 
     markWelcomeSeen(token) {
-        return request('/profile/welcome-seen', { method: 'POST', token, fallback: 'معرفناش نحفظ' });
+        // keepalive: closing the guide and reloading at once must not cancel it.
+        return request('/profile/welcome-seen', { method: 'POST', token, keepalive: true, fallback: 'معرفناش نحفظ' });
     },
 
     getAdminDayReport(date, token) {

@@ -62,6 +62,19 @@ function authReducer(state, action) {
 /** True while `token` is still the saved session — checked after every await. */
 const isCurrentToken = (token) => Boolean(token) && storage.getJSON(AUTH_STORAGE_KEY)?.token === token;
 
+/**
+ * The guide was closed on this phone but the server still says "not seen"
+ * (the save was lost, e.g. the page reloaded mid-request): keep it closed
+ * and send the save again rather than showing the guide a second time.
+ */
+function keepWelcomeSeen(fresh, local, token) {
+    if (fresh?.welcome_seen !== false || local?.welcome_seen !== true || String(fresh.id) !== String(local.id)) {
+        return fresh;
+    }
+    api.markWelcomeSeen(token).catch(() => {});
+    return { ...fresh, welcome_seen: true };
+}
+
 export function AuthProvider({ children }) {
     const [state, dispatch] = useReducer(authReducer, initialState);
     const router = useRouter();
@@ -80,10 +93,11 @@ export function AuthProvider({ children }) {
         dispatch({ type: 'RESTORE_TOKEN', payload: { user: stored.user, token: stored.token } });
 
         api.getProfile(stored.token)
-            .then((user) => {
+            .then((fresh) => {
                 // Signed out (or in as someone else) while this was in flight:
                 // writing it back would silently sign the user in again.
                 if (!isCurrentToken(stored.token)) return;
+                const user = keepWelcomeSeen(fresh, stored.user, stored.token);
                 storage.setJSON(AUTH_STORAGE_KEY, { user, token: stored.token });
                 dispatch({ type: 'RESTORE_TOKEN', payload: { user, token: stored.token } });
             })
@@ -197,8 +211,9 @@ export function AuthProvider({ children }) {
     const refreshProfile = async () => {
         if (!state.token) return;
         try {
-            const updatedUser = await api.getProfile(state.token);
-            if (!isCurrentToken(state.token)) return updatedUser;
+            const fresh = await api.getProfile(state.token);
+            if (!isCurrentToken(state.token)) return fresh;
+            const updatedUser = keepWelcomeSeen(fresh, state.user, state.token);
             storage.setJSON(AUTH_STORAGE_KEY, { user: updatedUser, token: state.token });
             dispatch({ type: 'RESTORE_TOKEN', payload: { user: updatedUser, token: state.token } });
             return updatedUser;
