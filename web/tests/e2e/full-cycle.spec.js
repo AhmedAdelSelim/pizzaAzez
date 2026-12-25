@@ -29,6 +29,23 @@ test.beforeEach(async ({ page }) => hideOrderAlarmWhenItPops(page));
 
 const goto = (page, path) => page.goto(path, { waitUntil: 'domcontentloaded' });
 
+/**
+ * Scroll a control to the middle of the screen, make sure nothing (like a
+ * fixed bar) sits on top of it, then tap it — what a person does.
+ */
+async function tapInOpen(locator) {
+    await locator.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await expect
+        .poll(() =>
+            locator.evaluate((el) => {
+                const r = el.getBoundingClientRect();
+                return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+            })
+        )
+        .toBe(true);
+    await locator.click({ force: true });
+}
+
 /** Accepting an order asks whether to print; these tests answer no. */
 async function skipPrinting(page) {
     const prompt = page.getByTestId('print-prompt');
@@ -489,10 +506,14 @@ test('a customer reviews an item and the review shows on it', async ({ page }) =
     const comment = `ممتاز ${stamp()}`;
 
     await signInAs(page, customer, `/item/${item.json.id}`);
-    await page.getByRole('button', { name: /ضيف تقييم/ }).click();
-    await page.getByRole('button', { name: '4 نجوم' }).click();
+    // Wait for the reviews to load, then tap each control only once it's in
+    // the open: on the Pixel 7 profile Playwright scrolls targets to the very
+    // bottom edge, under the fixed add-to-cart bar and tab bar.
+    await expect(page.getByText(/مفيش تقييمات لسه/)).toBeVisible();
+    await tapInOpen(page.getByRole('button', { name: /ضيف تقييم/ }));
+    await tapInOpen(page.getByRole('button', { name: '4 نجوم' }));
     await page.getByPlaceholder('اكتب رأيك هنا...').fill(comment);
-    await page.getByRole('button', { name: /ابعت التقييم/ }).click();
+    await tapInOpen(page.getByRole('button', { name: /ابعت التقييم/ }));
     await expect(page.getByText('تقييمك وصل، شكراً!')).toBeVisible();
     await expect(page.getByText(comment)).toBeVisible();
 
