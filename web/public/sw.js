@@ -13,7 +13,8 @@ self.addEventListener('push', (event) => {
     } catch {
         data = { title: 'بيتزا عزيز', body: event.data ? event.data.text() : '' };
     }
-    const url = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/';
+    // Only a page of this site: '/orders' yes, '//elsewhere' or 'https://…' no.
+    const url = typeof data.url === 'string' && /^\/(?![\/\\])/.test(data.url) ? data.url : '/';
     event.waitUntil(
         self.registration.showNotification(data.title || 'بيتزا عزيز', {
             body: data.body || '',
@@ -31,7 +32,9 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
-    const url = new URL(event.notification.data?.url || '/', self.location.origin).href;
+    let url = new URL(event.notification.data?.url || '/', self.location.origin);
+    if (url.origin !== self.location.origin) url = new URL('/', self.location.origin);
+    url = url.href;
     event.waitUntil(
         self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
             // Reuse an open tab of the site if there is one.
