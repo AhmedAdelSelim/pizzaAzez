@@ -1,5 +1,13 @@
 import { expect, test } from '@playwright/test';
-import { cleanupAll, NAME_PREFIX, uniquePhone, uniqueUsername } from '../helpers/fixtures.js';
+import {
+    api,
+    cleanupAll,
+    createTestUser,
+    deleteTestUser,
+    NAME_PREFIX,
+    uniquePhone,
+    uniqueUsername,
+} from '../helpers/fixtures.js';
 
 test.afterAll(async () => {
     await cleanupAll();
@@ -28,4 +36,27 @@ test('a new customer signs up through the form and lands signed in', async ({ pa
 
     await page.goto('/profile', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText(phone).first()).toBeVisible();
+});
+
+test('signing up from a friend\'s link carries their code, and there is no email field', async ({ page }) => {
+    const referrer = await createTestUser({ name: 'linkref' });
+    const code = (await api('/loyalty/referral-stats', { token: referrer.token })).json.referral_code;
+
+    await page.goto(`/register?ref=${code}`, { waitUntil: 'domcontentloaded' });
+    await expect(page.getByPlaceholder(/الإيميل/)).toHaveCount(0);
+    await expect(page.getByPlaceholder(/كود صاحبك/)).toHaveValue(code);
+
+    const phone = uniquePhone();
+    await page.getByPlaceholder('الاسم الكامل').fill(`${NAME_PREFIX}linksignup`);
+    await page.getByPlaceholder('اسم المستخدم').fill(uniqueUsername());
+    await page.getByPlaceholder('رقم التليفون (أرقام إنجليزي)').fill(phone);
+    await page.getByPlaceholder('عنوان التوصيل').fill('الزرقا - اختبار');
+    await page.getByPlaceholder('كلمة السر (٦ حروف على الأقل)').fill('Test1234');
+    await page.getByRole('button', { name: 'اعمل حساب' }).click();
+    await expect(page).toHaveURL('/', { timeout: 20_000 });
+
+    // The code reached the server: the friend now has one sign-up waiting.
+    const stats = (await api('/loyalty/referral-stats', { token: referrer.token })).json;
+    expect(stats.referrals_waiting).toBe(1);
+    await deleteTestUser(referrer.user.id);
 });

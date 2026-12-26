@@ -92,10 +92,10 @@ const api = {
         });
     },
 
-    register({ name, username, phone, password, address, email, birthday }) {
+    register({ name, username, phone, password, address, birthday, referralCode }) {
         return request('/auth/register', {
             method: 'POST',
-            body: { name, username, phone, password, address, email, birthday },
+            body: { name, username, phone, password, address, birthday, referralCode },
             fallback: 'مشكلة في عمل الحساب',
         });
     },

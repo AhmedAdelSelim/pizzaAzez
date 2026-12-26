@@ -124,10 +124,9 @@ class LoyaltyService {
     }
 
     /**
-     * Link a customer to whoever referred them and give the customer their
-     * points. Only once per account (the update needs referred_by still
-     * empty) and only before their first order; the referrer is paid later,
-     * when that first order is delivered.
+     * Link a customer to whoever referred them. Only once per account (the
+     * update needs referred_by still empty) and only before their first
+     * order. Both are paid when that first order is delivered.
      */
     async applyReferral(code, userId) {
         const referrer = await this.findReferrer(code);
@@ -138,23 +137,32 @@ class LoyaltyService {
 
         const { data, error } = await getDb()
             .from('users')
-            .update({ referred_by: referrer.id })
+            .update({ referred_by: referrer.id, referral_bonus_pending: true })
             .eq('id', userId)
             .is('referred_by', null)
             .select('id');
         if (error) throw new Error(error.message);
         if (!data?.length) throw new Error('إنت استخدمت كود إحالة قبل كده');
 
-        await this.addPoints(userId, this.REFERRAL_POINTS);
-        return { success: true, points_awarded: this.REFERRAL_POINTS };
+        return { success: true, points_pending: this.REFERRAL_POINTS };
     }
 
     /**
      * Called when an order is delivered: if it's the first delivered order of
-     * someone who signed up with a code, pay the referrer, once.
+     * someone who signed up with a code, pay them and their referrer, once
+     * each (each payment is claimed by flipping its flag atomically).
      */
     async rewardReferrer(userId) {
         if (!userId) return;
+        const { data: own, error: ownError } = await getDb()
+            .from('users')
+            .update({ referral_bonus_pending: false })
+            .eq('id', userId)
+            .eq('referral_bonus_pending', true)
+            .select('id');
+        if (ownError) throw new Error(ownError.message);
+        if (own?.length) await this.addPoints(userId, this.REFERRAL_POINTS);
+
         const { data, error } = await getDb()
             .from('users')
             .update({ referral_rewarded: true })
@@ -189,6 +197,8 @@ class LoyaltyService {
             referrals_waiting: waiting || 0,
             referral_points: this.REFERRAL_POINTS,
             referred: Boolean(user?.referred_by),
+            // Signed up with a code; their own points come with their first delivered order.
+            own_points_waiting: Boolean(user?.referral_bonus_pending),
         };
     }
 

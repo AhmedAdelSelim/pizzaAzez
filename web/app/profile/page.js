@@ -91,7 +91,7 @@ export default function ProfilePage() {
         setApplyingCode(true);
         try {
             await api.applyReferral(friendCode.trim(), token);
-            toast('🎉 خدت 500 نقطة! صاحبك هياخد نقطه لما أول طلب ليك يوصل', 'success');
+            toast('🎉 تمام! إنت وصاحبك هتاخدوا 500 نقطة لكل واحد أول ما أول طلب ليك يوصل', 'success');
             setFriendCode('');
             refreshProfile();
             api.getReferralStats(token).then(setReferralStats).catch(() => {});
@@ -106,7 +106,7 @@ export default function ProfilePage() {
     const handleShareReferral = async () => {
         if (!referralCode) return;
         const link = `${window.location.origin}/register?ref=${referralCode}`;
-        const message = `اعمل حساب على بيتزا عزيز بالكود بتاعي ${referralCode} وخد 500 نقطة ببلاش 🍕\n${link}`;
+        const message = `اعمل حساب على بيتزا عزيز بالكود بتاعي ${referralCode} وخد 500 نقطة مع أول طلب 🍕\n${link}`;
         // Browsers differ here: phones and Safari have a share sheet, desktop
         // Firefox does not, and some in-app browsers block the clipboard. Try
         // each in turn so every browser ends with something the customer sees.
@@ -299,8 +299,13 @@ export default function ProfilePage() {
                             <h2 className="text-base font-bold text-text">كود الإحالة</h2>
                         </div>
                         <p className="mb-3 text-xs leading-5 text-muted">
-                            صاحبك ياخد 500 نقطة أول ما يعمل حساب بكودك، وإنت تاخد 500 نقطة لما أول طلب ليه يوصل.
+                            لما صاحبك يعمل حساب بكودك وأول طلب ليه يوصل، كل واحد فيكم ياخد 500 نقطة.
                         </p>
+                        {referralStats?.own_points_waiting && (
+                            <p className="mb-3 rounded-xl bg-star/10 px-3 py-2 text-[11px] font-semibold text-star">
+                                🎁 عندك 500 نقطة مستنياك — هتنزل أول ما أول طلب ليك يوصل
+                            </p>
+                        )}
                         {referralStats?.referrals_waiting > 0 && (
                             <p className="mb-3 rounded-xl bg-star/10 px-3 py-2 text-[11px] font-semibold text-star">
                                 ⏳ {referralStats.referrals_waiting === 1 ? 'صاحب واحد' : `${referralStats.referrals_waiting} صحاب`} سجّلوا

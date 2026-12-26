@@ -166,6 +166,8 @@ class AuthService {
                 password: await hashPassword(userData.password),
                 referral_code: await loyaltyService.newReferralCode(),
                 referred_by: referrer?.id ?? null,
+                // Their welcome points wait for their first delivered order.
+                referral_bonus_pending: Boolean(referrer),
             });
         } catch (error) {
             // Lost a race with a sign-up sent at the same moment: the unique
@@ -178,14 +180,6 @@ class AuthService {
 
         if (savedUser.phone === (process.env.ADMIN_PHONE || '01021317616')) {
             savedUser.role = 'admin';
-        }
-        if (referrer) {
-            // The new customer's welcome points; the referrer's come with
-            // this customer's first delivered order.
-            await loyaltyService.addPoints(savedUser.id, loyaltyService.REFERRAL_POINTS).catch((e) =>
-                console.error('referral points:', e.message)
-            );
-            savedUser.loyalty_points = (Number(savedUser.loyalty_points) || 0) + loyaltyService.REFERRAL_POINTS;
         }
         return sanitizeUser(savedUser);
     }

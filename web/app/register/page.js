@@ -29,7 +29,6 @@ export default function RegisterPage() {
         name: '',
         username: '',
         phone: '',
-        email: '',
         address: '',
         birthday: '',
         password: '',
@@ -69,14 +68,13 @@ export default function RegisterPage() {
             autoComplete: 'tel',
             inputMode: 'numeric',
         },
-        { key: 'email', icon: 'mail-outline', placeholder: 'الإيميل (اختياري)', type: 'email', autoComplete: 'email' },
         { key: 'address', icon: 'location-outline', placeholder: 'عنوان التوصيل', type: 'text', autoComplete: 'street-address' },
         // A date input ignores `placeholder`, so it carries a visible label instead.
         { key: 'birthday', icon: 'gift-outline', label: 'تاريخ الميلاد (اختياري)', type: 'date' },
         {
             key: 'referralCode',
             icon: 'people-outline',
-            placeholder: 'كود صاحبك لو معاك (اختياري) — وخد 500 نقطة',
+            placeholder: 'كود صاحبك لو معاك (اختياري) — 500 نقطة مع أول طلب',
             type: 'text',
             autoComplete: 'off',
             dir: 'ltr',
@@ -105,7 +103,6 @@ export default function RegisterPage() {
             await register({
                 name: form.name.trim(),
                 username: form.username.trim(),
-                email: form.email.trim(),
                 password: form.password,
                 phone: form.phone.trim(),
                 address: form.address.trim(),
