@@ -57,7 +57,7 @@ const orderController = {
             const points_earned = await loyaltyService.awardPoints(request.user.id, order.total).catch(() => 0);
             return {
                 order,
-                estimatedTime: '٣٠-٤٥ دقيقة',
+                estimatedTime: order.estimated_time || '٣٠-٤٥ دقيقة',
                 points_earned,
             };
         } catch (error) {

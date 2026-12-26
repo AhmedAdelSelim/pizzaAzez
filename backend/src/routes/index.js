@@ -56,6 +56,9 @@ async function routes(fastify, options) {
     fastify.get('/api/stories', miscController.getStories);
     fastify.get('/api/flash-deals', flashDealController.getActiveDeals);
     fastify.get('/api/store-status', async () => require('../services/storeHoursService').getStatus());
+    fastify.get('/api/toppings', async () => ({ toppings: await require('../services/storeHoursService').getToppings() }));
+    // The browser needs the public key to subscribe; null when notifications are off.
+    fastify.get('/api/push/key', async () => ({ key: require('../services/pushService').webPublicKey() }));
 
     // Vercel Cron calls this daily; server.js runs the same job on a timer.
     fastify.get('/api/cron/cleanup', async (request, reply) => {
@@ -155,6 +158,22 @@ async function routes(fastify, options) {
         protectedFastify.put('/api/profile', profileController.updateProfile);
         protectedFastify.post('/api/profile/welcome-seen', profileController.markWelcomeSeen);
 
+        // Browser notifications for this account
+        protectedFastify.post('/api/push/subscribe', async (request, reply) => {
+            try {
+                return await require('../services/pushService').subscribe(request.user.id, request.body?.subscription);
+            } catch (error) {
+                return reply.status(400).send({ message: error.message });
+            }
+        });
+        protectedFastify.post('/api/push/unsubscribe', async (request, reply) => {
+            try {
+                return await require('../services/pushService').unsubscribe(request.user.id, request.body?.endpoint);
+            } catch (error) {
+                return reply.status(400).send({ message: error.message });
+            }
+        });
+
         // Coupons
         protectedFastify.post('/api/coupons/validate', couponController.validateCoupon);
 
@@ -198,6 +217,7 @@ async function routes(fastify, options) {
             adminFastify.put('/api/admin/theme', adminController.setTheme);
             adminFastify.get('/api/admin/printers', adminController.getPrinters);
             adminFastify.put('/api/admin/printers', adminController.setPrinters);
+            adminFastify.put('/api/admin/toppings', adminController.setToppings);
             adminFastify.put('/api/admin/users/:id/birthday', adminController.setUserBirthday);
             adminFastify.put('/api/admin/orders/:id/status', adminController.updateOrderStatus);
             adminFastify.get('/api/admin/menu', adminController.getMenuItems);

@@ -156,6 +156,12 @@ export default function OrdersPage() {
                                 </div>
 
                                 {active && <OrderJourneyTracker currentStatus={order.status} />}
+                                {active && order.estimated_time && (
+                                    <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted">
+                                        <Icon name="time-outline" size={14} />
+                                        وقت التوصيل المتوقع: {order.estimated_time}
+                                    </p>
+                                )}
 
                                 {order.status === 'cancelled' && order.rejection_reason && (
                                     <p className="mt-3 rounded-xl bg-error/10 px-3 py-2 text-xs leading-5 text-error">

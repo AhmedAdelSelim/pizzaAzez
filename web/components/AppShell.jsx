@@ -10,9 +10,11 @@ import NewOrderAlarm from './admin/NewOrderAlarm';
 import OrderStatusNotifier from './OrderStatusNotifier';
 import StoreClosedBanner from './StoreClosedBanner';
 import ThemeApplier from './ThemeApplier';
+import UpdateChecker from './UpdateChecker';
 import VipStatusNotifier from './VipStatusNotifier';
 import WelcomeGuide from './WelcomeGuide';
 import { useAuth } from '@/context/AuthContext';
+import { startPwa } from '@/lib/pwa';
 
 /** Routes reachable without a session. */
 const PUBLIC_ROUTES = ['/login', '/register'];
@@ -28,6 +30,11 @@ export default function AppShell({ children }) {
 
     const isPublic = PUBLIC_ROUTES.includes(pathname);
     const isAdminRoute = pathname.startsWith('/admin');
+
+    // Service worker (notifications) and the install prompt, once per visit.
+    useEffect(() => {
+        startPwa();
+    }, []);
 
     useEffect(() => {
         if (isInitialLoading) return;
@@ -67,6 +74,7 @@ export default function AppShell({ children }) {
     return (
         <>
             <NetworkGuard />
+            <UpdateChecker />
             {user?.role === 'admin' && <ActivityBar />}
             {showTabs && <div aria-hidden className="az-ambient" />}
             <div className={showTabs ? 'app-width flex min-h-dvh flex-col' : 'app-width flex min-h-dvh flex-col bg-background'}>

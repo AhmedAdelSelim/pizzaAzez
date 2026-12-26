@@ -11,6 +11,8 @@ import api from '@/lib/api';
 import { cx, egp } from '@/lib/utils';
 import { LOYALTY_POINTS_PER_POUND, VIP_MONTHLY_FEE } from '@/lib/restaurant';
 import { welcomeGuide } from '@/lib/welcomeGuide';
+import InstallApp from '@/components/InstallApp';
+import NotificationsToggle from '@/components/NotificationsToggle';
 
 /**
  * An entry either navigates (`href`) or explains itself (`note`).
@@ -423,6 +425,11 @@ export default function ProfilePage() {
                             </button>
                         );
                     })}
+                </section>
+
+                <section className="rounded-3xl border border-border bg-surface px-4">
+                    <NotificationsToggle audience="customer" className="border-b border-border" />
+                    <InstallApp variant="row" />
                 </section>
 
                 <button

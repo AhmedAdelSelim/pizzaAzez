@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useReducer } from 'react';
 import api from '@/lib/api';
 import { storage } from '@/lib/storage';
+import { loadToppings } from '@/lib/toppings';
 import { searchFilter } from '@/lib/utils';
 
 // The last menu seen, shown instantly on the next visit while a fresh copy loads.
@@ -71,6 +72,8 @@ export function MenuProvider({ children }) {
             dispatch({ type: 'SET_MENU', payload: cached });
         }
         fetchMenu();
+        // The admin's toppings and their prices, loaded alongside the menu.
+        loadToppings();
     }, [fetchMenu]);
 
     const getByCategory = (categoryId) =>

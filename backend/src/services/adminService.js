@@ -7,6 +7,19 @@ const { newId } = require('../utils/newId');
 const { newestFirst } = require('../utils/orders');
 const { validatePhone } = require('../utils/phone');
 const { deliveryFeeFor } = require('../utils/pricing');
+const { etaText, cleanEta } = require('../utils/eta');
+
+/** An area as the admin may set it: name, fee and delivery minutes. */
+function cleanZone(data = {}) {
+    const name = String(data.name ?? '').trim().slice(0, 60);
+    if (!name) throw new Error('اكتب اسم المنطقة');
+    const price = Number(data.price);
+    if (!(price >= 0 && price <= 1000)) throw new Error('سعر التوصيل مش مظبوط');
+    const eta_min = cleanEta(data.eta_min, 'أقل وقت');
+    const eta_max = cleanEta(data.eta_max, 'أقصى وقت');
+    if (eta_min && eta_max && eta_min > eta_max) throw new Error('أقل وقت لازم يكون أصغر من أقصى وقت');
+    return { name, price, eta_min, eta_max };
+}
 
 const MAX_REASON_LENGTH = 300;
 
@@ -87,6 +100,7 @@ class AdminService {
             phone,
             notes: clip(body.notes) || null,
             delivery_zone: zone?.name || null,
+            estimated_time: zone ? etaText(zone) : null,
             delivery_fee: deliveryFee,
             discount,
         });
@@ -168,11 +182,13 @@ class AdminService {
     async notifyOrderUser(order, status, { rejected = false } = {}) {
         if (!order.user_id) return;
         const user = await userRepository.findOne({ id: order.user_id });
-        if (!user?.push_token) return;
         const statusMessages = {
             preparing: { title: 'بيتحضّر 👨‍🍳', body: `طلبك #${order.id.slice(-6)} بيتحضّر دلوقتي!` },
             baking:    { title: 'في الفرن 🔥',        body: `طلبك #${order.id.slice(-6)} في الفرن دلوقتي!` },
-            shipping:  { title: 'في الطريق 🛵',        body: `طلبك #${order.id.slice(-6)} خرج للتوصيل!` },
+            shipping:  {
+                title: 'في الطريق 🛵',
+                body: `طلبك #${order.id.slice(-6)} خرج للتوصيل!${order.estimated_time ? ` هيوصلك خلال ${order.estimated_time}` : ''}`,
+            },
             delivered: { title: 'اتوصّل ✅',       body: `طلبك #${order.id.slice(-6)} وصل. بالهنا والشفا!` },
             cancelled: {
                 title: rejected ? 'طلبك اترفض ❌' : 'طلبك اتلغى ❌',
@@ -182,7 +198,14 @@ class AdminService {
         const msg = statusMessages[status];
         if (!msg) return;
         const pushService = require('./pushService');
-        await pushService.sendNotification([user.push_token], msg.title, msg.body, { orderId: order.id });
+        // The website's notifications (browsers the customer enabled)…
+        await pushService
+            .sendWeb([order.user_id], { ...msg, url: '/orders', tag: `order-${order.id}` })
+            .catch((e) => console.error('web push:', e.message));
+        // …and the old app's, if they still have it.
+        if (user?.push_token) {
+            await pushService.sendNotification([user.push_token], msg.title, msg.body, { orderId: order.id });
+        }
     }
 
     async getMenuItems(categoryId) {
@@ -312,11 +335,10 @@ class AdminService {
         return await deliveryZoneRepository.find({});
     }
     async addDeliveryZone(data) {
-        data.id = 'Zone_' + Date.now();
-        return await deliveryZoneRepository.create(data);
+        return await deliveryZoneRepository.create({ id: 'Zone_' + Date.now(), ...cleanZone(data) });
     }
     async updateDeliveryZone(id, updates) {
-        return await deliveryZoneRepository.update({ id }, updates);
+        return await deliveryZoneRepository.update({ id }, cleanZone(updates));
     }
     async deleteDeliveryZone(id) {
         return await deliveryZoneRepository.delete({ id });

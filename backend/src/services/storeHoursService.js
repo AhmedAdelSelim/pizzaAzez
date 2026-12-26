@@ -257,6 +257,23 @@ class StoreHoursService {
         return printers;
     }
 
+    /** The toppings in force: the admin's list, or the built-in one. */
+    async getToppings() {
+        const { effectiveToppings } = require('../utils/toppings');
+        const settings = await this.getSettings();
+        return effectiveToppings(settings.toppings);
+    }
+
+    async setToppings(input) {
+        const { normalizeToppings } = require('../utils/toppings');
+        const toppings = normalizeToppings(input);
+        const { error } = await getDb()
+            .from('app_settings')
+            .upsert({ id: 1, toppings, updated_at: new Date().toISOString() });
+        if (error) throw new Error(error.message);
+        return toppings;
+    }
+
     /** Throws the message a customer sees when ordering while closed. */
     async assertOpen() {
         const status = await this.getStatus();

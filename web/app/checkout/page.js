@@ -16,6 +16,7 @@ import api from '@/lib/api';
 import { LAST_ORDER_KEY } from '@/lib/storage';
 import { cx, egp } from '@/lib/utils';
 import { LOYALTY_POINTS_PER_POUND } from '@/lib/restaurant';
+import { etaText } from '@/lib/eta';
 
 /** Cash on delivery is the only method the restaurant accepts. */
 const PAYMENT_METHOD = {
@@ -198,6 +199,9 @@ export default function CheckoutPage() {
                                     )}
                                 >
                                     {zone.name} ({zone.price} ج.م)
+                                    {(zone.eta_min || zone.eta_max) && (
+                                        <span className="ms-1 opacity-80">· {etaText(zone)}</span>
+                                    )}
                                 </button>
                             );
                         })}
@@ -206,9 +210,7 @@ export default function CheckoutPage() {
                         <p className="mt-2.5 flex items-center gap-1.5 text-[11px] text-muted">
                             <Icon name="time-outline" size={14} />
                             الوقت المتوقع:{' '}
-                            {selectedZone.estimated_minutes
-                                ? `${selectedZone.estimated_minutes} دقيقة`
-                                : '٣٠-٤٥ دقيقة'}
+                            {etaText(deliveryZones.find((z) => z.id === selectedZone.id) || selectedZone)}
                         </p>
                     )}
                 </section>

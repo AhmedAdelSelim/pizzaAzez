@@ -181,6 +181,41 @@ const api = {
         return request('/store-status', { fallback: 'معرفناش نعرف مواعيد المطعم' });
     },
 
+    getToppings() {
+        return request('/toppings', { fallback: 'معرفناش نحمّل الإضافات' });
+    },
+
+    setAdminToppings(toppings, token) {
+        return request('/admin/toppings', {
+            method: 'PUT',
+            body: { toppings },
+            token,
+            fallback: 'معرفناش نحفظ الإضافات',
+        });
+    },
+
+    getPushKey() {
+        return request('/push/key', { fallback: 'الإشعارات مش متاحة' });
+    },
+
+    pushSubscribe(subscription, token) {
+        return request('/push/subscribe', {
+            method: 'POST',
+            body: { subscription },
+            token,
+            fallback: 'معرفناش نفعّل الإشعارات',
+        });
+    },
+
+    pushUnsubscribe(endpoint, token) {
+        return request('/push/unsubscribe', {
+            method: 'POST',
+            body: { endpoint },
+            token,
+            fallback: 'معرفناش نوقف الإشعارات',
+        });
+    },
+
     getStories() {
         return request('/stories', { fallback: 'معرفناش نحمّل القصص' });
     },

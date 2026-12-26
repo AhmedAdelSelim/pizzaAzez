@@ -17,6 +17,7 @@ import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
 import { usePrintPrompt } from '@/components/PrintPrompt';
 import { egp, newestFirst, searchFilter } from '@/lib/utils';
+import { whatsappReceiptLink } from '@/lib/whatsappReceipt';
 
 const STATUS_OPTIONS = [
     { label: 'استلمنا الطلب', value: 'pending', color: '#8B8FA3' },
@@ -316,6 +317,19 @@ export default function AdminOrdersPage() {
                                         <Icon name="print-outline" size={18} />
                                         طباعة
                                     </button>
+                                    {whatsappReceiptLink(order) && (
+                                        <a
+                                            href={whatsappReceiptLink(order)}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            title="ابعت ملخص الطلب للعميل على واتساب"
+                                            aria-label="ابعت الطلب على واتساب"
+                                            className="flex items-center gap-1.5 rounded-xl border border-[#25D366]/50 px-3 py-2.5 text-sm font-bold text-[#25D366] transition hover:bg-[#25D366]/10"
+                                        >
+                                            <Icon name="logo-whatsapp" size={18} />
+                                            واتساب
+                                        </a>
+                                    )}
                                 </div>
                             </article>
                         );

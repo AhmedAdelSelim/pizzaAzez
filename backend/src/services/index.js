@@ -19,6 +19,7 @@ const loyaltyService = require('./loyaltyService');
 const { validateUsername } = require('../utils/username');
 const { validatePhone } = require('../utils/phone');
 const { priceLines, couponDiscount, deliveryFeeFor, round2 } = require('../utils/pricing');
+const { etaText } = require('../utils/eta');
 
 /**
  * Case-insensitive username lookup.
@@ -228,7 +229,12 @@ class OrderService {
             'id',
             orderData.items.map((line) => String(line?.id ?? '')).filter((id) => !id.startsWith('combo-'))
         );
-        const { items, subtotal } = priceLines(orderData.items, new Map(menuRows.map((m) => [String(m.id), m])));
+        const toppings = await require('./storeHoursService').getToppings();
+        const { items, subtotal } = priceLines(
+            orderData.items,
+            new Map(menuRows.map((m) => [String(m.id), m])),
+            toppings
+        );
 
         const zone = orderData.deliveryZone
             ? await deliveryZoneRepository.findOne({ name: String(orderData.deliveryZone) })
@@ -301,6 +307,7 @@ class OrderService {
             phone: orderData.phone,
             notes: orderData.notes,
             delivery_zone: orderData.deliveryZone,
+            estimated_time: etaText(zone),
             delivery_fee: orderData.deliveryFee,
             discount: orderData.discount,
             coupon_code: orderData.couponCode,
@@ -339,10 +346,20 @@ class OrderService {
     async notifyAdmins(order) {
         try {
             const admins = await userRepository.find({ role: 'admin' });
-            const tokens = admins.filter(a => a.is_active !== false).map(admin => admin.push_token).filter(token => !!token);
-            
+            const active = admins.filter((a) => a.is_active !== false);
+            const tokens = active.map(admin => admin.push_token).filter(token => !!token);
+            const pushService = require('./pushService');
+            // Admin browsers that enabled notifications: rings even with the tab asleep.
+            await pushService
+                .sendWeb(active.map((a) => a.id), {
+                    title: 'طلب جديد! 🍕',
+                    body: `طلب #${order.id.slice(-6)} بـ ${order.total} ج.م — ${order.delivery_zone || ''}`.trim(),
+                    url: '/admin/orders',
+                    tag: `new-${order.id}`,
+                })
+                .catch((e) => console.error('web push:', e.message));
+
             if (tokens.length > 0) {
-                const pushService = require('./pushService');
                 await pushService.sendNotification(
                     tokens,
                     'طلب جديد! 🍕',

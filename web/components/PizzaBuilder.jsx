@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useMemo } from 'react';
-import { toppingById } from '@/lib/toppings';
+import { toppingById, useToppings } from '@/lib/toppings';
 
 /**
  * A top-down pizza or feteer drawn in SVG, with every selected topping
@@ -387,14 +387,19 @@ function FeteerBase({ sweet, uid }) {
 
 export default function PizzaBuilder({ base = 'pizza', toppings = [], scale = 1, className = '', animate = true }) {
     const uid = `pb${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+    // Redraw when the admin's toppings list arrives (new ones, new names).
+    const { toppings: toppingList } = useToppings();
     const radius = base === 'pizza' ? 70 : 74;
     const layers = useMemo(
         () =>
             toppings
                 .map(toppingById)
                 .filter(Boolean)
-                .map((t) => ({ ...t, pieces: layout(t.shape, radius) })),
-        [toppings, radius]
+                // Ones the admin added have no drawn shape: lay out their emoji.
+                .map((t) => ({ ...t, pieces: layout(t.shape || `emoji-${t.id}`, radius) })),
+        // toppingList: the lookup above reads the current list.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [toppings, radius, toppingList]
     );
     const label = layers.length ? `${base === 'pizza' ? 'بيتزا' : 'فطيرة'} عليها ${layers.map((t) => t.label).join('، ')}` : undefined;
 
@@ -481,7 +486,13 @@ export default function PizzaBuilder({ base = 'pizza', toppings = [], scale = 1,
                                     className={animate ? 'pz-drop' : undefined}
                                     style={animate ? { animationDelay: `${i * 45}ms` } : undefined}
                                 >
-                                    <Piece shape={t.shape} seed={p.seed} uid={uid} half={p.half} />
+                                    {t.shape ? (
+                                        <Piece shape={t.shape} seed={p.seed} uid={uid} half={p.half} />
+                                    ) : (
+                                        <text fontSize="13" textAnchor="middle" dominantBaseline="central">
+                                            {t.emoji || '✨'}
+                                        </text>
+                                    )}
                                 </g>
                             </g>
                         ))}

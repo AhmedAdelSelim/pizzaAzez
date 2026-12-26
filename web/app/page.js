@@ -20,6 +20,7 @@ import { useRecentlyViewed } from '@/hooks/useFavorites';
 import api from '@/lib/api';
 import { useClientSnapshot } from '@/lib/localStore';
 import { cx, itemEmoji } from '@/lib/utils';
+import InstallApp from '@/components/InstallApp';
 
 const BANNERS = [
     {
@@ -284,6 +285,8 @@ export default function HomePage() {
             </section>
 
             <LastOrderCard />
+
+            <InstallApp className="mx-6 mb-6" />
 
             {recentlyViewed.length > 0 && (
                 <section className="mb-6">

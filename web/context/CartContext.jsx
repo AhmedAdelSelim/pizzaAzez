@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useMenu } from '@/context/MenuContext';
 import { COMBO_OPTIONS, FREE_DELIVERY_OVER, VIP_FREE_DELIVERY_OVER, isVipActive } from '@/lib/restaurant';
 import { CART_STORAGE_KEY, storage } from '@/lib/storage';
-import { toppingsTotal } from '@/lib/toppings';
+import { toppingsTotal, useToppings } from '@/lib/toppings';
 
 /**
  * A cart line's price from the current menu, or null when the menu no longer
@@ -20,13 +20,15 @@ export function currentPrice(line, menuItems) {
     const item = menuItems.find((m) => String(m.id) === id);
     if (!item) return null;
     let base = Number(item.price) || 0;
+    let sizeName = null;
     if (item.sizes?.length) {
         const name = typeof line.selectedSize === 'object' ? line.selectedSize?.name : line.selectedSize;
         const size = item.sizes.find((s) => s.name === name);
         if (!size) return null;
         base = Number(size.price) || 0;
+        sizeName = size.name;
     }
-    return base + toppingsTotal(line.toppings || []);
+    return base + toppingsTotal(line.toppings || [], sizeName);
 }
 
 const CartContext = createContext(null);
@@ -97,6 +99,8 @@ export function CartProvider({ children }) {
     const [state, dispatch] = useReducer(cartReducer, initialState);
     const hydrated = useRef(false);
     const { menuItems, loaded: menuLoaded } = useMenu();
+    // Topping prices are the admin's; wait for them before repricing the cart.
+    const { toppings, loaded: toppingsReady } = useToppings();
     const { user } = useAuth();
     const isVip = isVipActive(user);
     const freeDeliveryThreshold = isVip ? VIP_FREE_DELIVERY_OVER : FREE_DELIVERY_OVER;
@@ -104,7 +108,7 @@ export function CartProvider({ children }) {
     // A cart saved days ago keeps the prices of that day; bring them up to
     // the current menu so the total shown is the total charged.
     useEffect(() => {
-        if (state.isLoading || !menuLoaded || !state.items.length) return;
+        if (state.isLoading || !menuLoaded || !toppingsReady || !state.items.length) return;
         let changed = false;
         const repriced = state.items.map((line) => {
             const price = currentPrice(line, menuItems);
@@ -113,7 +117,7 @@ export function CartProvider({ children }) {
             return { ...line, price };
         });
         if (changed) dispatch({ type: 'REPRICE', payload: repriced });
-    }, [state.isLoading, state.items, menuItems, menuLoaded]);
+    }, [state.isLoading, state.items, menuItems, menuLoaded, toppings, toppingsReady]);
 
     useEffect(() => {
         const stored = storage.getJSON(CART_STORAGE_KEY);

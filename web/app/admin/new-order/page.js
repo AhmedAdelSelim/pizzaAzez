@@ -17,7 +17,7 @@ import { useUI } from '@/context/UIContext';
 import api from '@/lib/api';
 import { usePrintPrompt } from '@/components/PrintPrompt';
 import { FREE_DELIVERY_OVER, VIP_FREE_DELIVERY_OVER, isVipActive, servesFor } from '@/lib/restaurant';
-import { builderFor, toppingById, toppingsTotal } from '@/lib/toppings';
+import { builderFor, toppingById, toppingPrice, toppingsTotal, useToppings } from '@/lib/toppings';
 import { cx, egp, englishDigits, itemEmoji, searchFilter } from '@/lib/utils';
 
 /**
@@ -36,6 +36,8 @@ function startingPrice(item) {
 export default function AdminNewOrderPage() {
     const router = useRouter();
     const [askToPrint, printPrompt] = usePrintPrompt();
+    // Redraw when the toppings list (and its prices) arrives.
+    useToppings();
     const { token } = useAuth();
     const { menuItems, categories, isLoading: menuLoading, error: menuError, fetchMenu } = useMenu();
     const { alert, toast, confirm } = useUI();
@@ -133,7 +135,8 @@ export default function AdminNewOrderPage() {
 
     const pickBuilder = picking ? builderFor(picking) : null;
     const pickBase = picking ? (picking.sizes?.length ? pickSize?.price : picking.price) : null;
-    const pickUnit = pickBase == null ? null : Number(pickBase) + toppingsTotal(pickToppings);
+    const pickToppingSize = picking?.sizes?.length ? pickSize?.name || null : null;
+    const pickUnit = pickBase == null ? null : Number(pickBase) + toppingsTotal(pickToppings, pickToppingSize);
 
     const confirmPick = () => {
         if (!picking || pickUnit == null) return;
@@ -514,7 +517,7 @@ export default function AdminNewOrderPage() {
                                             >
                                                 <span className="block text-base">{t.emoji}</span>
                                                 <span className="block truncate text-[10px] font-semibold">{t.label}</span>
-                                                <span className="block text-[10px] text-muted">+{t.price}</span>
+                                                <span className="block text-[10px] text-muted">+{toppingPrice(t, pickToppingSize)}</span>
                                             </button>
                                         );
                                     })}

@@ -11,6 +11,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
+import { DEFAULT_ETA, etaText } from '@/lib/eta';
 import { egp } from '@/lib/utils';
 
 export default function AdminDeliveryZonesPage() {
@@ -23,6 +24,8 @@ export default function AdminDeliveryZonesPage() {
 
     const [name, setName] = useState('');
     const [fee, setFee] = useState('');
+    const [etaMin, setEtaMin] = useState('');
+    const [etaMax, setEtaMax] = useState('');
 
     const fetchZones = useCallback(() => api.getAdminDeliveryZones(token), [token]);
     const {
@@ -38,6 +41,8 @@ export default function AdminDeliveryZonesPage() {
     const resetForm = () => {
         setName('');
         setFee('');
+        setEtaMin('');
+        setEtaMax('');
         setEditItem(null);
     };
 
@@ -54,7 +59,12 @@ export default function AdminDeliveryZonesPage() {
 
         try {
             setSubmitting(true);
-            const payload = { name: name.trim(), price: parseFloat(fee) };
+            const payload = {
+                name: name.trim(),
+                price: parseFloat(fee),
+                eta_min: etaMin === '' ? null : Number(etaMin),
+                eta_max: etaMax === '' ? null : Number(etaMax),
+            };
 
             if (editItem) await api.updateDeliveryZone(editItem.id, payload, token);
             else await api.addDeliveryZone(payload, token);
@@ -73,6 +83,8 @@ export default function AdminDeliveryZonesPage() {
         setEditItem(zone);
         setName(zone.name);
         setFee(String(zone.price));
+        setEtaMin(zone.eta_min ? String(zone.eta_min) : '');
+        setEtaMax(zone.eta_max ? String(zone.eta_max) : '');
         setModalOpen(true);
     };
 
@@ -131,6 +143,9 @@ export default function AdminDeliveryZonesPage() {
                             <div className="min-w-0 flex-1">
                                 <p className="text-sm font-bold text-text">{zone.name}</p>
                                 <p className="text-xs text-muted">سعر التوصيل: {egp(zone.price)}</p>
+                                <p className="text-xs text-muted">
+                                    وقت التوصيل: {zone.eta_min || zone.eta_max ? etaText(zone) : `${DEFAULT_ETA} (الافتراضي)`}
+                                </p>
                             </div>
                             <button
                                 type="button"
@@ -166,11 +181,35 @@ export default function AdminDeliveryZonesPage() {
                 />
                 <input
                     type="number"
-                    className="az-input mb-5"
+                    className="az-input mb-3"
                     placeholder="سعر التوصيل (ج.م)"
                     value={fee}
                     onChange={(e) => setFee(e.target.value)}
                 />
+                <p className="mb-1.5 text-xs font-semibold text-muted">
+                    الطلب بيوصل في قد إيه؟ (بالدقايق — سيبه فاضي ويبقى {DEFAULT_ETA})
+                </p>
+                <div className="mb-5 flex items-center gap-2">
+                    <input
+                        type="number"
+                        inputMode="numeric"
+                        className="az-input"
+                        placeholder="من (مثلاً 30)"
+                        aria-label="أقل وقت توصيل بالدقايق"
+                        value={etaMin}
+                        onChange={(e) => setEtaMin(e.target.value)}
+                    />
+                    <span className="text-muted">–</span>
+                    <input
+                        type="number"
+                        inputMode="numeric"
+                        className="az-input"
+                        placeholder="لـ (مثلاً 45)"
+                        aria-label="أقصى وقت توصيل بالدقايق"
+                        value={etaMax}
+                        onChange={(e) => setEtaMax(e.target.value)}
+                    />
+                </div>
                 <div className="flex gap-3">
                     <Button title="إلغاء" variant="secondary" onClick={closeModal} />
                     <Button

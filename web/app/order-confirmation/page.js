@@ -8,6 +8,7 @@ import Icon from '@/components/Icon';
 import PizzaLoader from '@/components/PizzaLoader';
 import { LAST_ORDER_KEY } from '@/lib/storage';
 import { egp } from '@/lib/utils';
+import NotificationsToggle from '@/components/NotificationsToggle';
 
 const PAYMENT_LABELS = {
     vodafone_cash: '📱 فودافون كاش',
@@ -94,6 +95,8 @@ export default function OrderConfirmationPage() {
                         </span>
                     </div>
                 )}
+
+                <NotificationsToggle audience="customer" variant="card" className="mt-4" />
 
                 <p className="mt-5 flex items-center justify-center gap-2 text-xs text-muted">
                     <Icon name="information-circle-outline" size={18} />

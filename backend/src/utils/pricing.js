@@ -4,37 +4,13 @@
  * change what the order costs.
  *
  * KEEP IN SYNC with the website:
- *   - toppings  → web/lib/toppings.js
+ *   - toppings  → edited by the admin; see utils/toppings.js
  *   - combos    → web/lib/restaurant.js (COMBO_OPTIONS)
  *   - free delivery thresholds → web/lib/restaurant.js
  *   - birthday percent → backend/src/services/loyaltyService.js
  */
 
-const SAVORY = {
-    cheese: { label: 'موتزاريلا زيادة', price: 20 },
-    cheddar: { label: 'شيدر', price: 20 },
-    pepperoni: { label: 'ببروني', price: 25 },
-    sausage: { label: 'سجق', price: 25 },
-    mushroom: { label: 'مشروم', price: 15 },
-    olive: { label: 'زيتون', price: 10 },
-    pepper: { label: 'فلفل ألوان', price: 10 },
-    tomato: { label: 'طماطم', price: 10 },
-    onion: { label: 'بصل', price: 5 },
-    corn: { label: 'ذرة', price: 10 },
-    jalapeno: { label: 'هالابينو', price: 10 },
-};
-
-const SWEET = {
-    nutella: { label: 'نوتيلا زيادة', price: 20 },
-    lotus: { label: 'لوتس', price: 20 },
-    nuts: { label: 'مكسرات', price: 25 },
-    honey: { label: 'عسل', price: 10 },
-    cream: { label: 'قشطة', price: 15 },
-    banana: { label: 'موز', price: 10 },
-};
-
-/** Category id → the toppings it may carry. */
-const TOPPINGS_BY_CATEGORY = { 6: SAVORY, 7: SAVORY, 8: SWEET };
+const { DEFAULT_TOPPINGS, toppingPrice, toppingsForCategory } = require('./toppings');
 
 /** "Complete your meal" add-ons, added to the cart as `combo-<id>`. */
 const COMBOS = {
@@ -56,9 +32,10 @@ const sizeName = (size) => (size && typeof size === 'object' ? size.name : size)
  * Re-prices every cart line from the menu.
  * @param {Array} lines   cart lines as the client sent them
  * @param {Map} menuById  menu item id → menu row
+ * @param {object} [toppings] the toppings list in force (admin-edited or built-in)
  * @returns {{ items: Array, subtotal: number }}
  */
-function priceLines(lines, menuById) {
+function priceLines(lines, menuById, toppings = DEFAULT_TOPPINGS) {
     if (!Array.isArray(lines) || lines.length === 0) throw new Error('مفيش أصناف في الطلب');
     if (lines.length > MAX_LINES) throw new Error('الطلب فيه أصناف كتير قوي');
 
@@ -87,15 +64,17 @@ function priceLines(lines, menuById) {
             base = Number(item.price) || 0;
         }
 
-        // Toppings for pizza and feteer, priced from the server's own list.
-        const allowed = TOPPINGS_BY_CATEGORY[item.category_id] || {};
-        const toppings = [...new Set(Array.isArray(line.toppings) ? line.toppings.map(String) : [])].filter(
-            (t) => allowed[t]
+        // Toppings for pizza and feteer, priced from the server's own list
+        // (per size where the admin set one). Unknown or hidden ones are dropped.
+        const allowed = toppingsForCategory(toppings, item.category_id);
+        const picked = [...new Set(Array.isArray(line.toppings) ? line.toppings.map(String) : [])].filter((t) =>
+            allowed.has(t)
         );
-        let extras = toppings.map((t) => allowed[t].label);
-        let extrasPrice = toppings.reduce((sum, t) => sum + allowed[t].price, 0);
+        const sizeForToppings = wantedSize && item.sizes?.length ? wantedSize : null;
+        let extras = picked.map((t) => allowed.get(t).label);
+        let extrasPrice = picked.reduce((sum, t) => sum + toppingPrice(allowed.get(t), sizeForToppings), 0);
         // Free extras configured on the item itself (no price).
-        if (toppings.length === 0 && Array.isArray(item.extras) && Array.isArray(line.selectedExtras)) {
+        if (picked.length === 0 && Array.isArray(item.extras) && Array.isArray(line.selectedExtras)) {
             extras = line.selectedExtras.filter((e) => item.extras.includes(e));
             extrasPrice = 0;
         }
@@ -107,7 +86,7 @@ function priceLines(lines, menuById) {
             quantity,
             selectedSize: wantedSize && item.sizes?.length ? wantedSize : null,
             selectedExtras: extras,
-            toppings,
+            toppings: picked,
             category_id: item.category_id,
             image: item.image || null,
         };
@@ -132,4 +111,4 @@ function deliveryFeeFor(zone, subtotal, { vip = false } = {}) {
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
-module.exports = { priceLines, couponDiscount, deliveryFeeFor, round2, COMBOS, TOPPINGS_BY_CATEGORY };
+module.exports = { priceLines, couponDiscount, deliveryFeeFor, round2, COMBOS };

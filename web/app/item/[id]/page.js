@@ -17,7 +17,7 @@ import api from '@/lib/api';
 import { flyToCart } from '@/lib/flyToCart';
 import { foodImage } from '@/lib/imageUrl';
 import { COMBO_OPTIONS, servesFor } from '@/lib/restaurant';
-import { builderFor, toppingById, toppingsTotal } from '@/lib/toppings';
+import { builderFor, toppingById, toppingPrice, toppingsTotal, useToppings } from '@/lib/toppings';
 import { cx, egp, itemEmoji } from '@/lib/utils';
 
 
@@ -29,6 +29,8 @@ export default function FoodDetailPage() {
     const { getItemById, isLoading: menuLoading } = useMenu();
     const { alert, toast } = useUI();
 
+    // Redraw when the admin's toppings list arrives.
+    useToppings();
     const [fetchedItem, setFetchedItem] = useState(null);
     const [notFound, setNotFound] = useState(false);
     const [loadError, setLoadError] = useState(null);
@@ -115,7 +117,9 @@ export default function FoodDetailPage() {
     const needsSize = item.sizes?.length > 0;
     const builder = builderFor(item);
     const basePrice = selectedSize?.price ?? (needsSize ? null : item.price);
-    const toppingsPrice = toppingsTotal(selectedToppings);
+    // A topping can cost more on a bigger size; until one is picked, show the base price.
+    const toppingSize = needsSize ? selectedSize?.name || null : null;
+    const toppingsPrice = toppingsTotal(selectedToppings, toppingSize);
     // One unit: the size's price plus every topping put on it.
     const currentPrice = basePrice == null ? null : basePrice + toppingsPrice;
     // A bigger size draws a bigger pie, so picking XL visibly grows it.
@@ -367,7 +371,7 @@ export default function FoodDetailPage() {
                                                 {topping.label}
                                             </span>
                                             <span className={cx('block text-[10px]', isSelected ? 'text-accent' : 'text-muted')}>
-                                                +{topping.price} ج.م
+                                                +{toppingPrice(topping, toppingSize)} ج.م
                                             </span>
                                             {isSelected && (
                                                 <span className="absolute -top-1.5 start-1/2 grid size-4 -translate-x-1/2 place-items-center rounded-full bg-accent animate-stamp">

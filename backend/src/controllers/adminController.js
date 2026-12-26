@@ -61,6 +61,14 @@ const adminController = {
         }
     },
 
+    async setToppings(request, reply) {
+        try {
+            return { toppings: await require('../services/storeHoursService').setToppings(request.body?.toppings) };
+        } catch (error) {
+            return reply.status(400).send({ message: error.message });
+        }
+    },
+
     async setUserBirthday(request, reply) {
         try {
             return await adminService.setUserBirthday(request.params.id, request.body?.birthday);

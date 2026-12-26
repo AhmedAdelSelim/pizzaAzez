@@ -64,6 +64,7 @@ the entry point and `backend/vercel.json` the config.
 | `JWT_SECRET` | `openssl rand -hex 32` |
 | `ADMIN_PHONE` | the master admin's phone |
 | `CRON_SECRET` | `openssl rand -hex 32`; authorises the daily story cleanup |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | browser notifications: `npx web-push generate-vapid-keys`. Without them the site just offers no notifications |
 
 How it differs from the VPS:
 
@@ -244,3 +245,10 @@ appearing and the ticket prints straight away. No code change.
   and the automatic Ramadan theme switch (without it saving opening hours
   fails, because the API now writes those columns).
   `017_printers.sql` stores the restaurant's printers (admin → الطابعات).
+  `018_welcome_seen.sql` remembers who has seen the welcome guide.
+  `019_referrals.sql` and `020_referral_bonus_pending.sql` add referral
+  codes; a referred customer's points wait for their first delivered order.
+  `021_eta_toppings_push.sql` adds delivery minutes per area (kept on each
+  order), the admin-edited toppings list, and the `push_subscriptions` table
+  for browser notifications. Run it before deploying the API that uses them
+  (orders fail without the `estimated_time` column).

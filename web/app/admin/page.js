@@ -11,6 +11,7 @@ import { useUI } from '@/context/UIContext';
 import { useApiResource } from '@/hooks/useApiResource';
 import api from '@/lib/api';
 import { egp } from '@/lib/utils';
+import NotificationsToggle from '@/components/NotificationsToggle';
 
 const SECTIONS = [
     {
@@ -31,6 +32,7 @@ const SECTIONS = [
         cards: [
             { title: 'إدارة القائمة', subtitle: 'إضافة، تعديل وحذف عناصر القائمة', icon: 'restaurant', href: '/admin/menu' },
             { title: 'إدارة الأقسام', subtitle: 'إدارة أقسام الأطعمة والمشروبات', icon: 'folder-open-outline', href: '/admin/categories' },
+            { title: 'الإضافات والأسعار', subtitle: 'إضافات البيتزا والفطير وسعرها لكل حجم', icon: 'pizza', href: '/admin/toppings' },
             { title: 'إدارة القصص', subtitle: 'إضافة وحذف وتعديل القصص', icon: 'images-outline', href: '/admin/stories' },
         ],
     },
@@ -41,7 +43,7 @@ const SECTIONS = [
             { title: 'ثيم الموقع', subtitle: 'اختار ألوان الموقع اللي العملاء بيشوفوها', icon: 'color-palette-outline', href: '/admin/theme' },
             { title: 'مواعيد العمل', subtitle: 'مواعيد الفتح والقفل وإيقاف الطلبات', icon: 'time-outline', href: '/admin/store-hours' },
             { title: 'الطابعات', subtitle: 'طابعات المطبخ والكاشير ونوع الورق', icon: 'print-outline', href: '/admin/printers' },
-            { title: 'مناطق التوصيل', subtitle: 'إدارة مناطق التوصيل وأسعار الشحن', icon: 'map-outline', href: '/admin/delivery-zones' },
+            { title: 'مناطق التوصيل', subtitle: 'المناطق وسعر التوصيل ووقته', icon: 'map-outline', href: '/admin/delivery-zones' },
         ],
     },
 ];
@@ -186,6 +188,9 @@ export default function AdminDashboardPage() {
                         loading={loading}
                     />
                 </div>
+
+                {/* A switch, so this device can be turned on and back off. */}
+                <NotificationsToggle audience="admin" className="mb-6 rounded-2xl border border-border bg-surface px-4" />
 
                 {SECTIONS.map((section) => (
                     <section key={section.title} className="mb-6">
