@@ -9,6 +9,7 @@ import Logo from '@/components/Logo';
 import { useAuth } from '@/context/AuthContext';
 import { useClientSnapshot } from '@/lib/localStore';
 import { MIN_BIRTHDAY, USERNAME_PATTERN, englishDigits, todayISO } from '@/lib/utils';
+import { checkPhone } from '@/lib/phone';
 
 function readRefParam() {
     try {
@@ -63,7 +64,7 @@ export default function RegisterPage() {
         {
             key: 'phone',
             icon: 'call-outline',
-            placeholder: 'رقم التليفون (أرقام إنجليزي)',
+            placeholder: 'رقم الموبايل (مثلاً 01012345678)',
             type: 'tel',
             autoComplete: 'tel',
             inputMode: 'numeric',
@@ -92,10 +93,9 @@ export default function RegisterPage() {
                 'اسم المستخدم من ٣ لـ٢٠ خانة: حروف (عربي أو إنجليزي) وأرقام و _ . بس'
             );
         }
-        if (!form.phone.trim()) return setLocalError('اكتب رقم التليفون');
-        if (!/^[0-9]{8,15}$/.test(form.phone)) {
-            return setLocalError('رقم التليفون لازم يكون أرقام إنجليزي بس (0-9)');
-        }
+        // An Egyptian mobile only (010 / 011 / 012 / 015).
+        const phoneCheck = checkPhone(form.phone);
+        if (!phoneCheck.ok) return setLocalError(phoneCheck.message);
         if (!form.password.trim()) return setLocalError('اكتب كلمة السر');
         if (form.password.length < 6) return setLocalError('كلمة السر لازم تكون ٦ حروف على الأقل');
 
@@ -104,7 +104,7 @@ export default function RegisterPage() {
                 name: form.name.trim(),
                 username: form.username.trim(),
                 password: form.password,
-                phone: form.phone.trim(),
+                phone: phoneCheck.value,
                 address: form.address.trim(),
                 birthday: form.birthday.trim() || null,
                 referralCode: referralCode.trim() || undefined,

@@ -8,7 +8,7 @@ test.afterAll(async () => {
 const ORDER = {
     items: [{ id: 'pz1', name: 'مارمريتا', price: 125, quantity: 1, selectedSize: 'L' }],
     address: 'الزرقا - اختبار',
-    phone: '01990000000',
+    phone: '01500000000',
     // 125 + 45 delivery − 12 (10% birthday off 125, rounded down).
     total: 158,
     deliveryZone: 'الجمال',

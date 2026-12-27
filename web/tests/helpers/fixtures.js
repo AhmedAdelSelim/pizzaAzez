@@ -4,7 +4,7 @@
  * These run against the real backend and the real database, so every row a test
  * creates is tagged and removed again in teardown:
  *
- *   - users  are named with NAME_PREFIX and use phone numbers in TEST_PHONE_RANGE
+ *   - users  are named with NAME_PREFIX and use phone numbers in the 0150… block
  *   - orders are deleted by user_id, so they go when their owner does
  *   - stories are deleted by user_id too
  *
@@ -59,8 +59,13 @@ export const NAME_PREFIX = `${SUITE_PREFIX}w${WORKER}_`;
 const SUITE_COUPON_PREFIX = 'PWTEST';
 export const COUPON_PREFIX = `${SUITE_COUPON_PREFIX}W${WORKER}X`;
 
-/** Reserved block of phone numbers; real customers are 010/011/012 numbers. */
-const TEST_PHONE_BASE = '0199';
+/**
+ * Test accounts need a valid Egyptian mobile now (the API refuses anything
+ * else), so they use the 0150… block: 0150 + worker + time + counter = 11
+ * digits. Cleanup still matches test rows by NAME, never by phone, so a real
+ * customer with a 0150 number is never touched.
+ */
+const TEST_PHONE_BASE = '0150';
 
 export const ADMIN = {
     phone: requireEnv('TEST_ADMIN_PHONE', 'Phone of the admin account to test with.'),
@@ -162,7 +167,7 @@ export async function placeOrder(token, overrides = {}) {
         body: {
             items: [{ id: 'pz1', name: 'مارمريتا', price: 125, quantity: 1, selectedSize: 'L' }],
             address: 'الزرقا - اختبار',
-            phone: '01990000000',
+            phone: '01500000000',
             // L (125) + delivery to الجمال (45). The server prices it itself.
             total: 170,
             deliveryZone: 'الجمال',

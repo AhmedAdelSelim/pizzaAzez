@@ -5,7 +5,7 @@ const { attachCustomerNames } = require('../utils/customerName');
 const { runInBackground } = require('../utils/background');
 const { newId } = require('../utils/newId');
 const { newestFirst } = require('../utils/orders');
-const { validatePhone } = require('../utils/phone');
+const { validatePhone, loginCandidates } = require('../utils/phone');
 const { deliveryFeeFor } = require('../utils/pricing');
 const { etaText, cleanEta } = require('../utils/eta');
 
@@ -38,7 +38,8 @@ class AdminService {
      */
     async placeOrder(adminId, body = {}) {
         const pickup = body.orderType === 'pickup';
-        const phoneCheck = validatePhone(body.phone);
+        // Phone orders may come from a landline.
+        const phoneCheck = validatePhone(body.phone, { landline: true });
         if (!phoneCheck.ok) throw new Error(phoneCheck.message);
         const phone = phoneCheck.value;
         const customerName = clip(body.customerName, 60);
@@ -79,7 +80,14 @@ class AdminService {
                 : null;
             if (!zone) throw new Error('اختار منطقة التوصيل');
         }
-        const customer = await userRepository.findOne({ phone });
+        // The account with this number, including older ones saved as 20… / +20….
+        const { data: matches } = await require('../config/db')
+            .getDb()
+            .from('users')
+            .select('*')
+            .in('phone', loginCandidates(phone))
+            .limit(1);
+        const customer = matches?.[0] || null;
         // Same free-delivery rules as a customer's own order, VIP included.
         const deliveryFee = deliveryFeeFor(zone, subtotal, {
             vip: require('./storyQuotaService').isVipActive(customer),

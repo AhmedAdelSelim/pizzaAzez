@@ -17,7 +17,7 @@ const { pickFields, REGISTER_FIELDS, PROFILE_FIELDS } = require('../utils/userFi
 const { newestFirst } = require('../utils/orders');
 const loyaltyService = require('./loyaltyService');
 const { validateUsername } = require('../utils/username');
-const { validatePhone } = require('../utils/phone');
+const { validatePhone, normalizeEgyptPhone, loginCandidates } = require('../utils/phone');
 const { priceLines, couponDiscount, deliveryFeeFor, round2 } = require('../utils/pricing');
 const { etaText } = require('../utils/eta');
 
@@ -98,8 +98,20 @@ async function claimLoginAttempt(user) {
 }
 
 class AuthService {
-    async login(phone, password) {
-        const user = await userRepository.findOne({ phone });
+    async login(rawPhone, password) {
+        // However the number is typed (+20…, spaces, Arabic digits), and for
+        // older accounts saved with the country code.
+        const candidates = loginCandidates(rawPhone);
+        if (!candidates.length) throw new Error('رقم التليفون أو كلمة السر غلط');
+        const { getDb } = require('../config/db');
+        const { data: found, error: findError } = await getDb()
+            .from('users')
+            .select('*')
+            .in('phone', candidates)
+            .limit(1);
+        if (findError) throw new Error(findError.message);
+        const user = found?.[0];
+        const phone = normalizeEgyptPhone(user?.phone) || user?.phone;
 
         // Same message whether the phone is unknown or the password is wrong,
         // so the response can't be used to enumerate registered numbers.
@@ -210,12 +222,15 @@ class OrderService {
         // nothing stopped one being created — the web form checked, but the API
         // did not, so any other client could omit these.
         const address = String(orderData.address || '').trim();
-        const phone = String(orderData.phone || '').trim();
         if (!Array.isArray(orderData.items) || orderData.items.length === 0) {
             throw new Error('مفيش أصناف في الطلب');
         }
         if (!address) throw new Error('لازم تكتب العنوان عشان تكمّل الطلب');
-        if (!phone) throw new Error('لازم تكتب رقم التليفون عشان تكمّل الطلب');
+        if (!String(orderData.phone || '').trim()) throw new Error('لازم تكتب رقم التليفون عشان تكمّل الطلب');
+        // The number the delivery calls: an Egyptian mobile or landline.
+        const phoneCheck = validatePhone(orderData.phone, { landline: true });
+        if (!phoneCheck.ok) throw new Error(phoneCheck.message);
+        const phone = phoneCheck.value;
         orderData.address = address;
         orderData.phone = phone;
 

@@ -17,6 +17,7 @@ import { LAST_ORDER_KEY } from '@/lib/storage';
 import { cx, egp } from '@/lib/utils';
 import { LOYALTY_POINTS_PER_POUND } from '@/lib/restaurant';
 import { etaText } from '@/lib/eta';
+import { checkPhone } from '@/lib/phone';
 
 /** Cash on delivery is the only method the restaurant accepts. */
 const PAYMENT_METHOD = {
@@ -124,6 +125,9 @@ export default function CheckoutPage() {
         if (!selectedZone) return alert('لازم تختار المنطقة', 'اختار منطقة التوصيل.');
         if (!address.trim()) return alert('لازم تكتب العنوان', 'اكتب عنوان التوصيل.');
         if (!phone.trim()) return alert('لازم تكتب رقم التليفون', 'اكتب رقم التليفون.');
+        // The number the delivery calls: Egyptian mobile or landline.
+        const phoneCheck = checkPhone(phone, { landline: true });
+        if (!phoneCheck.ok) return alert('رقم التليفون', phoneCheck.message);
 
         setLoading(true);
         try {
@@ -131,7 +135,7 @@ export default function CheckoutPage() {
                 {
                     items,
                     address: address.trim(),
-                    phone: phone.trim(),
+                    phone: phoneCheck.value,
                     notes: notes.trim(),
                     deliveryZone: selectedZone.name,
                     deliveryFee: getDeliveryFee(),
@@ -230,10 +234,13 @@ export default function CheckoutPage() {
                         />
                         <input
                             type="tel"
-                            className="az-input"
+                            inputMode="tel"
+                            autoComplete="tel"
+                            dir="ltr"
+                            className="az-input text-right"
                             placeholder="رقم التليفون"
                             value={phone}
-                            onChange={(e) => setPhone(e.target.value)}
+                            onChange={(e) => setPhone(e.target.value.replace(/[^\d٠-٩۰-۹+\s-]/g, ''))}
                         />
                     </div>
                 </section>

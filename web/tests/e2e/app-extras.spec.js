@@ -75,8 +75,8 @@ test('each order on the admin screen has a WhatsApp receipt for the customer', a
     const link = card.getByRole('link', { name: 'ابعت الطلب على واتساب' });
     await expect(link).toBeVisible();
     const href = await link.getAttribute('href');
-    // 01990000000 → 201990000000, with the order number in the message.
-    expect(href).toMatch(/^https:\/\/wa\.me\/201990000000\?text=/);
+    // 01500000000 → 201500000000, with the order number in the message.
+    expect(href).toMatch(/^https:\/\/wa\.me\/201500000000\?text=/);
     expect(decodeURIComponent(href.split('text=')[1])).toContain(order.id);
     await api(`/admin/orders/${order.id}/status`, {
         method: 'PUT',

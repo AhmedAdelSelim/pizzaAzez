@@ -19,6 +19,7 @@ import { usePrintPrompt } from '@/components/PrintPrompt';
 import { FREE_DELIVERY_OVER, VIP_FREE_DELIVERY_OVER, isVipActive, servesFor } from '@/lib/restaurant';
 import { builderFor, toppingById, toppingPrice, toppingsTotal, useToppings } from '@/lib/toppings';
 import { cx, egp, englishDigits, itemEmoji, searchFilter } from '@/lib/utils';
+import { checkPhone, normalizeEgyptPhone } from '@/lib/phone';
 
 /**
  * The admin takes an order by phone or at the counter: pick items (sizes and
@@ -74,7 +75,12 @@ export default function AdminNewOrderPage() {
 
     // A phone that belongs to an account: the order goes on that account.
     const knownCustomer = useMemo(
-        () => (phone.length >= 8 ? users.find((u) => u.phone === phone && u.role !== 'admin') : null),
+        () => {
+            const wanted = normalizeEgyptPhone(phone);
+            return wanted
+                ? users.find((u) => normalizeEgyptPhone(u.phone) === wanted && u.role !== 'admin') || null
+                : null;
+        },
         [users, phone]
     );
 
@@ -163,7 +169,8 @@ export default function AdminNewOrderPage() {
 
     const submit = async () => {
         if (!lines.length) return alert('تنبيه', 'ضيف أصناف للطلب الأول');
-        if (phone.length < 8) return alert('تنبيه', 'اكتب رقم تليفون العميل');
+        const phoneCheck = checkPhone(phone, { landline: true });
+        if (!phoneCheck.ok) return alert('رقم التليفون', phoneCheck.message);
         if (orderType === 'delivery' && !zone) return alert('تنبيه', 'اختار منطقة التوصيل');
         if (orderType === 'delivery' && !address.trim()) return alert('تنبيه', 'اكتب عنوان التوصيل');
 
@@ -177,7 +184,7 @@ export default function AdminNewOrderPage() {
             const order = await api.placeAdminOrder(
                 {
                     items: lines,
-                    phone,
+                    phone: phoneCheck.value,
                     customerName: customerName.trim(),
                     orderType,
                     deliveryZoneId: orderType === 'delivery' ? zone.id : null,

@@ -35,6 +35,7 @@ test.describe('order validation', () => {
         ['a blank address', { address: '   ' }],
         ['no phone', { phone: undefined }],
         ['a blank phone', { phone: '  ' }],
+        ['a phone that is not Egyptian', { phone: '+447911123456' }],
         ['no items', { items: [] }],
     ];
 
@@ -46,7 +47,7 @@ test.describe('order validation', () => {
                 body: {
                     items: [{ id: 'pz1', name: 'مارجريتا', price: 125, quantity: 1, selectedSize: 'L' }],
                     address: 'الزرقا - اختبار',
-                    phone: '01990000000',
+                    phone: '01500000000',
                     total: 170,
                     deliveryZone: 'الجمال',
                     ...overrides,
@@ -80,7 +81,7 @@ test.describe('order validation', () => {
             body: {
                 items: [{ id: 'pz1', name: 'مارجريتا', price: 1, quantity: 1, selectedSize: 'L' }],
                 address: 'الزرقا - اختبار',
-                phone: '01990000000',
+                phone: '01500000000',
                 deliveryZone: 'الجمال',
                 total: 46,
             },
@@ -92,10 +93,10 @@ test.describe('order validation', () => {
     test('trims the address and phone it stores', async () => {
         const order = await placeOrder(customer.token, {
             address: '  الزرقا - اختبار  ',
-            phone: ' 01990000000 ',
+            phone: ' 01500000000 ',
         });
         expect(order.address).toBe('الزرقا - اختبار');
-        expect(order.phone).toBe('01990000000');
+        expect(order.phone).toBe('01500000000');
     });
 });
 

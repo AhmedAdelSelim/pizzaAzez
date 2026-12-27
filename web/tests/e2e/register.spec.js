@@ -18,7 +18,7 @@ test('a new customer signs up through the form and lands signed in', async ({ pa
     await page.goto('/register', { waitUntil: 'domcontentloaded' });
     await page.getByPlaceholder('الاسم الكامل').fill(`${NAME_PREFIX}signup`);
     await page.getByPlaceholder('اسم المستخدم').fill(uniqueUsername());
-    await page.getByPlaceholder('رقم التليفون (أرقام إنجليزي)').fill(phone);
+    await page.getByPlaceholder('رقم الموبايل (مثلاً 01012345678)').fill(phone);
     await page.getByPlaceholder('عنوان التوصيل').fill('الزرقا - اختبار');
     await page.getByPlaceholder('كلمة السر (٦ حروف على الأقل)').fill('Test1234');
     await page.getByRole('button', { name: 'اعمل حساب' }).click();
@@ -49,7 +49,7 @@ test('signing up from a friend\'s link carries their code, and there is no email
     const phone = uniquePhone();
     await page.getByPlaceholder('الاسم الكامل').fill(`${NAME_PREFIX}linksignup`);
     await page.getByPlaceholder('اسم المستخدم').fill(uniqueUsername());
-    await page.getByPlaceholder('رقم التليفون (أرقام إنجليزي)').fill(phone);
+    await page.getByPlaceholder('رقم الموبايل (مثلاً 01012345678)').fill(phone);
     await page.getByPlaceholder('عنوان التوصيل').fill('الزرقا - اختبار');
     await page.getByPlaceholder('كلمة السر (٦ حروف على الأقل)').fill('Test1234');
     await page.getByRole('button', { name: 'اعمل حساب' }).click();

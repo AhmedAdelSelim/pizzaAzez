@@ -28,7 +28,7 @@ test.afterAll(async () => {
 const order = (body) =>
     as(customer, 'POST', '/orders', {
         address: 'الزرقا - اختبار',
-        phone: '01990000000',
+        phone: '01500000000',
         deliveryZone: 'الجمال',
         paymentMethod: 'cod',
         ...body,

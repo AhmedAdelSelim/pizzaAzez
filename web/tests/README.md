@@ -40,7 +40,7 @@ something unexpected.
 ⚠️ **These tests write to whatever database you point them at.** Production and
 development share one Supabase project, so a run creates real orders, moves real
 order statuses, and fires admin push notifications. Rows are prefix-tagged
-(`__pwtest__`, phone numbers under `0199…`) and removed in teardown, but the
+(`__pwtest__`, phone numbers under `0150…`) and removed in teardown, but the
 live admin screen will show them while a run is in progress. Prefer a separate
 Supabase project for testing if you can.
 
@@ -70,7 +70,7 @@ each. Install the engines once with `npx playwright install chromium firefox web
 These run against the **real** backend and database, so every row a test creates
 is tagged and removed afterwards:
 
-- users are named with `__pwtest__` and get phone numbers in the `0199…` block,
+- users are named with `__pwtest__` and get phone numbers in the `0150…` block,
   which no real customer uses
 - orders and stories are deleted with their owner
 

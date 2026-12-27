@@ -172,17 +172,45 @@ test.describe('username is not a credential', () => {
 });
 
 test.describe('phone at registration', () => {
+    // Accounts need an Egyptian mobile: 010 / 011 / 012 / 015 + 8 digits.
     for (const [label, phone] of [
-        ['in Arabic digits', '٠١٠١٢٣٤٥٦٧٨'],
         ['with letters', '0101abc4567'],
-        ['with a dash', '0101-234-567'],
+        ['too short', '0101234567'],
+        ['on a prefix Egypt does not use', '01312345678'],
+        ['from another country', '+447911123456'],
+        ['that is a landline', '0223456789'],
     ]) {
         test(`rejects a phone ${label}`, async () => {
             const { status, json } = await register(validBody({ phone }));
             expect(status).toBe(400);
-            expect(json.message).toContain('أرقام إنجليزي');
+            expect(json.message).toContain('موبايل مصري');
         });
     }
+
+    test('accepts Arabic digits, spaces and +20, and stores one form', async () => {
+        const plain = uniquePhone();
+        const arabic = plain.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+        const spaced = `+20 ${plain.slice(1, 4)} ${plain.slice(4, 7)} ${plain.slice(7)}`;
+        const ids = [];
+        try {
+            const a = await register(validBody({ phone: arabic }));
+            expect(a.status, a.json?.message).toBe(200);
+            ids.push(a.json.user.id);
+            expect(a.json.user.phone).toBe(plain);
+
+            // The same number spelled differently is the same account.
+            const b = await register(validBody({ phone: spaced }));
+            expect(b.status).toBe(400);
+            expect(b.json.message).toContain('متسجّل');
+
+            // And signing in works whichever way it is typed.
+            const login = await api('/auth/login', { method: 'POST', body: { phone: spaced, password: 'Test1234' } });
+            expect(login.status, login.json?.message).toBe(200);
+            expect(login.json.user.id).toBe(a.json.user.id);
+        } finally {
+            for (const id of ids) await deleteTestUser(id);
+        }
+    });
 
     test('refuses a phone another account already uses', async () => {
         const first = validBody();
