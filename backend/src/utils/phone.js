@@ -62,7 +62,8 @@ function loginCandidates(raw) {
         out.add(`+20${normal.slice(1)}`);
     }
     if (typed) out.add(typed);
-    return [...out];
+    // Only plain numbers go into the lookup, never other typed characters.
+    return [...out].filter((p) => /^\+?[0-9]{6,15}$/.test(p));
 }
 
 module.exports = { validatePhone, normalizeEgyptPhone, loginCandidates, MOBILE };
