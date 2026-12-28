@@ -12,6 +12,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import api from '@/lib/api';
+import { normalizeArabic } from '@/lib/utils';
 
 export const TOPPING_SIZES = ['S', 'M', 'L', 'XL'];
 
@@ -109,6 +110,31 @@ export function builderFor(item) {
     if (!setup) return null;
     const toppings = (current[setup.group] || []).filter((t) => t.available !== false);
     return { base: setup.base, title: setup.title, toppings };
+}
+
+// Words in a pizza's name, description or ingredients → toppings to draw on it.
+const SIGNATURE = [
+    [['ببروني', 'بيبروني'], ['pepperoni']],
+    [['لحوم', 'كفته', 'سجق', 'سوسيس'], ['sausage']],
+    [['خضروات', 'خضار'], ['pepper', 'olive', 'tomato']],
+    [['مارمريتا', 'مارجريتا', 'مارغريتا'], ['cheese', 'tomato']],
+    [['شيدر'], ['cheddar']],
+    [['مشروم'], ['mushroom']],
+    [['زيتون'], ['olive']],
+    [['فلفل'], ['pepper']],
+    [['بصل'], ['onion']],
+    [['ذره'], ['corn']],
+    [['هالابينو'], ['jalapeno']],
+];
+
+/**
+ * Toppings that make the drawn pizza look like this item. Only a picture:
+ * they are not selected, charged or sent with an order.
+ */
+export function signatureToppings(item) {
+    const text = normalizeArabic([item?.name, item?.description, item?.ingredients].flat().filter(Boolean).join(' '));
+    const ids = SIGNATURE.filter(([words]) => words.some((w) => text.includes(w))).flatMap(([, t]) => t);
+    return [...new Set(['cheese', ...ids])];
 }
 
 /** Any topping by id, hidden ones included (so old cart lines still read right). */

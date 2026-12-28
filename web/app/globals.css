@@ -950,6 +950,150 @@ body {
   animation: pz-drop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* The same piece falling from high above the pie; --fx/--fy point "up" in the
+   piece's own turned axes (fallFrom in components/PizzaBuilder). */
+@keyframes pz-rain {
+  0% {
+    opacity: 0;
+    transform: translate(var(--fx), var(--fy)) rotate(-140deg) scale(2.4);
+  }
+  20% {
+    opacity: 1;
+  }
+  72% {
+    transform: translate(0, 0) rotate(0deg) scale(0.88);
+  }
+  86% {
+    transform: translate(0, 0) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+.pz-rain {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pz-rain 0.7s cubic-bezier(0.45, 0.05, 0.55, 0.95) both;
+}
+
+/* Chevrons nudging toward the end of the slide-to-cart track. */
+@keyframes slide-hint {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateX(3px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateX(-3px);
+  }
+}
+.slide-hint {
+  animation: slide-hint 1.4s ease-in-out infinite;
+}
+
+/* ── Pizza box (components/PizzaBoxScene) ────────────────────────────────────
+ * The box lies flat and is tilted back 58deg, so its +Z points up. Each wall
+ * is hinged on a floor edge; the lid is hinged on top of the back wall. */
+.bx-scene {
+  --bx: min(62vw, 250px);
+  --bx-h: 34px;
+  width: var(--bx);
+  height: var(--bx);
+  perspective: 900px;
+}
+.bx-box,
+.bx-lid {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.bx-box {
+  transform: rotateX(58deg);
+}
+.bx-face {
+  position: absolute;
+  inset: 0;
+  background: #c89a68;
+}
+.bx-floor {
+  background: radial-gradient(circle, #a97a4a 45%, #c49461 75%);
+}
+.bx-wall {
+  inset: auto;
+}
+.bx-front,
+.bx-back {
+  left: 0;
+  width: 100%;
+  height: var(--bx-h);
+}
+.bx-left,
+.bx-right {
+  top: 0;
+  width: var(--bx-h);
+  height: 100%;
+}
+.bx-front {
+  top: 100%;
+  transform-origin: top;
+  transform: rotateX(90deg);
+  background: #b98552;
+}
+.bx-back {
+  bottom: 100%;
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+  background: #b58453;
+}
+.bx-left {
+  right: 100%;
+  transform-origin: right;
+  transform: rotateY(90deg);
+  background: #a87848;
+}
+.bx-right {
+  left: 100%;
+  transform-origin: left;
+  transform: rotateY(-90deg);
+  background: #a87848;
+}
+.bx-pizza {
+  position: absolute;
+  inset: 5%;
+}
+.bx-lid {
+  transform-origin: top;
+  transform: translateZ(36px) rotateX(105deg);
+}
+.bx-lid-in,
+.bx-lid-out {
+  backface-visibility: hidden;
+}
+.bx-lid-in {
+  transform: rotateY(180deg);
+  background: linear-gradient(#d3a673, #bd8c59);
+}
+.bx-lid-out {
+  display: grid;
+  place-items: center;
+  border: 3px solid #a87848;
+  background: repeating-linear-gradient(45deg, #cd9f6c 0 14px, #c69763 14px 28px);
+}
+.bx-stamp {
+  display: grid;
+  place-items: center;
+  width: 62%;
+  aspect-ratio: 1;
+  align-content: center;
+  border: 3px double #8c2f14;
+  border-radius: 9999px;
+  color: #8c2f14;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
 /* Admin loading bar (components/admin/ActivityBar): a segment sweeping across. */
 @keyframes az-activity {
   0% {

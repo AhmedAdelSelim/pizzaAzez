@@ -7,7 +7,10 @@ import Icon from '@/components/Icon';
 import ReviewItem from '@/components/ReviewItem';
 import LoadError from '@/components/LoadError';
 import PageLoading from '@/components/PageLoading';
+import PizzaBoard from '@/components/PizzaBoard';
+import PizzaBoxScene from '@/components/PizzaBoxScene';
 import PizzaBuilder from '@/components/PizzaBuilder';
+import SlideToCart from '@/components/SlideToCart';
 import { useAuth } from '@/context/AuthContext';
 import { useCart } from '@/context/CartContext';
 import { useMenu } from '@/context/MenuContext';
@@ -16,8 +19,9 @@ import { pushRecentlyViewed } from '@/hooks/useFavorites';
 import api from '@/lib/api';
 import { flyToCart } from '@/lib/flyToCart';
 import { foodImage } from '@/lib/imageUrl';
+import { reducedMotion } from '@/lib/motion';
 import { COMBO_OPTIONS, servesFor } from '@/lib/restaurant';
-import { builderFor, toppingById, toppingPrice, toppingsTotal, useToppings } from '@/lib/toppings';
+import { builderFor, signatureToppings, toppingById, toppingPrice, toppingsTotal, useToppings } from '@/lib/toppings';
 import { cx, egp, itemEmoji } from '@/lib/utils';
 
 
@@ -41,6 +45,8 @@ export default function FoodDetailPage() {
     const [selectedCombos, setSelectedCombos] = useState([]);
     const [quantity, setQuantity] = useState(1);
     const [isAdded, setIsAdded] = useState(false);
+    // The toppings being boxed while the add-to-cart animation plays, else null.
+    const [boxing, setBoxing] = useState(null);
 
     const [reviews, setReviews] = useState([]);
     const [reviewRating, setReviewRating] = useState(5);
@@ -116,6 +122,7 @@ export default function FoodDetailPage() {
 
     const needsSize = item.sizes?.length > 0;
     const builder = builderFor(item);
+    const heroToppings = builder?.base === 'pizza' ? signatureToppings(item) : [];
     const basePrice = selectedSize?.price ?? (needsSize ? null : item.price);
     // A topping can cost more on a bigger size; until one is picked, show the base price.
     const toppingSize = needsSize ? selectedSize?.name || null : null;
@@ -149,8 +156,12 @@ export default function FoodDetailPage() {
     const handleAddToCart = (e) => {
         if (needsSize && !selectedSize) return;
 
-        const photo = document.querySelector('[data-item-hero]');
-        flyToCart(e?.currentTarget, { image: photo?.currentSrc, emoji: itemEmoji(item) });
+        if (builder) {
+            if (!reducedMotion()) setBoxing(selectedToppings);
+        } else {
+            const photo = document.querySelector('[data-item-hero]');
+            flyToCart(e?.currentTarget, { image: photo?.currentSrc, emoji: itemEmoji(item) });
+        }
 
         addItem({
             ...item,
@@ -215,7 +226,14 @@ export default function FoodDetailPage() {
                     />
                 ) : (
                     <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_50%_45%,color-mix(in_srgb,var(--color-primary)_35%,transparent),var(--color-surface)_65%)] text-[110px]">
-                        <span className="animate-float drop-shadow-[0_18px_30px_rgba(0,0,0,0.5)]">{itemEmoji(item)}</span>
+                        {builder?.base === 'pizza' ? (
+                            // Picks up where the menu's pizza carousel zoomed in.
+                            <PizzaBoard className="w-56 animate-hero-zoom">
+                                <PizzaBuilder toppings={heroToppings} animate={false} className="size-full" />
+                            </PizzaBoard>
+                        ) : (
+                            <span className="animate-float drop-shadow-[0_18px_30px_rgba(0,0,0,0.5)]">{itemEmoji(item)}</span>
+                        )}
                     </div>
                 )}
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-30 bg-gradient-to-t from-background to-transparent" />
@@ -329,15 +347,17 @@ export default function FoodDetailPage() {
                                 </span>
                             )}
                         </div>
-                        <div className="overflow-hidden rounded-3xl border border-border bg-[radial-gradient(circle_at_50%_40%,color-mix(in_srgb,var(--color-primary)_18%,transparent),transparent_70%)] p-4">
-                            <div className="mx-auto mb-4 aspect-square w-full max-w-60">
+                        {/* Clipped at the sides only: toppings fall in from above it. */}
+                        <div className="overflow-x-clip rounded-3xl border border-border bg-[radial-gradient(circle_at_50%_40%,color-mix(in_srgb,var(--color-primary)_18%,transparent),transparent_70%)] p-4">
+                            <PizzaBoard className="pointer-events-none z-10 mx-auto mb-6 w-full max-w-60">
                                 <PizzaBuilder
                                     base={builder.base}
                                     toppings={selectedToppings}
                                     scale={pieScale}
+                                    rain
                                     className="size-full"
                                 />
-                            </div>
+                            </PizzaBoard>
                             <p className="mb-3 text-center text-xs text-muted">
                                 {selectedToppings.length
                                     ? `عليها: ${selectedToppings.map((t) => toppingById(t)?.label).join('، ')}`
@@ -567,23 +587,37 @@ export default function FoodDetailPage() {
                         )}
                     </div>
                     <div className="flex-1">
-                        <Button
-                            title={isAdded ? 'اتضاف ✅' : 'ضيف للسلة'}
-                            onClick={handleAddToCart}
-                            variant={isAdded ? 'secondary' : 'primary'}
-                            size="large"
-                            disabled={needsSize && !selectedSize}
-                            className={!isAdded && !(needsSize && !selectedSize) ? 'animate-breathe' : undefined}
-                            icon={
-                                <Icon
-                                    name={isAdded ? 'checkmark-circle' : 'cart-outline'}
-                                    size={20}
-                                />
-                            }
-                        />
+                        {builder ? (
+                            <SlideToCart
+                                title="ضيف للسلة"
+                                doneTitle="اتضاف ✅"
+                                done={isAdded}
+                                disabled={needsSize && !selectedSize}
+                                onComplete={handleAddToCart}
+                            />
+                        ) : (
+                            <Button
+                                title={isAdded ? 'اتضاف ✅' : 'ضيف للسلة'}
+                                onClick={handleAddToCart}
+                                variant={isAdded ? 'secondary' : 'primary'}
+                                size="large"
+                                disabled={needsSize && !selectedSize}
+                                className={!isAdded && !(needsSize && !selectedSize) ? 'animate-breathe' : undefined}
+                                icon={
+                                    <Icon
+                                        name={isAdded ? 'checkmark-circle' : 'cart-outline'}
+                                        size={20}
+                                    />
+                                }
+                            />
+                        )}
                     </div>
                 </div>
             </div>
+
+            {boxing && (
+                <PizzaBoxScene base={builder?.base} toppings={boxing} onDone={() => setBoxing(null)} />
+            )}
         </main>
     );
 }

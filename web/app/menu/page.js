@@ -9,6 +9,7 @@ import SearchBar from '@/components/SearchBar';
 import Spinner from '@/components/Spinner';
 import LoadError from '@/components/LoadError';
 import PageLoading from '@/components/PageLoading';
+import PizzaCarousel from '@/components/PizzaCarousel';
 import { useMenu } from '@/context/MenuContext';
 import { useAddToCart } from '@/hooks/useAddToCart';
 
@@ -68,11 +69,15 @@ function MenuContent() {
                     message="جرّب تغيّر البحث أو تختار قسم تاني."
                 />
             ) : (
-                <div className="grid grid-cols-2 gap-4 px-6 pb-10 sm:grid-cols-3 lg:grid-cols-4">
-                    {filteredItems.map((item) => (
-                        <FoodCard key={item.id} item={item} onAddToCart={addToCart} />
-                    ))}
-                </div>
+                <>
+                    {/* Shows itself only when the list has pizzas to swipe through. */}
+                    {!searchQuery && <PizzaCarousel items={filteredItems} />}
+                    <div className="grid grid-cols-2 gap-4 px-6 pb-10 sm:grid-cols-3 lg:grid-cols-4">
+                        {filteredItems.map((item) => (
+                            <FoodCard key={item.id} item={item} onAddToCart={addToCart} />
+                        ))}
+                    </div>
+                </>
             )}
         </main>
     );

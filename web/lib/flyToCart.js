@@ -8,11 +8,9 @@
  * nothing behind. Skipped entirely for people who ask for reduced motion.
  */
 
-const TOPPINGS = ['🍅', '🧀', '🌿', '🫒', '🍄', '🌶️', '🧅', '🥓'];
+import { reducedMotion } from '@/lib/motion';
 
-function reducedMotion() {
-    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-}
+const TOPPINGS = ['🍅', '🧀', '🌿', '🫒', '🍄', '🌶️', '🧅', '🥓'];
 
 function centerOf(el) {
     const r = el.getBoundingClientRect();
@@ -58,6 +56,27 @@ export function toppingBurst(x, y, count = 9) {
     }
 }
 
+/** The cart tab on screen (only one is shown; it carries data-cart-target). */
+export function cartTarget() {
+    return [...document.querySelectorAll('[data-cart-target]')].find((el) => el.getClientRects().length > 0);
+}
+
+/** The cart's little jump, and a few toppings, as something lands in it. */
+export function landInCart(target) {
+    const at = centerOf(target);
+    target.animate(
+        [
+            { transform: 'scale(1) rotate(0deg)' },
+            { transform: 'scale(1.35) rotate(-12deg)' },
+            { transform: 'scale(0.9) rotate(8deg)' },
+            { transform: 'scale(1.1) rotate(-4deg)' },
+            { transform: 'scale(1) rotate(0deg)' },
+        ],
+        { duration: 550, easing: 'ease-out' }
+    );
+    toppingBurst(at.x, at.y - 6, 5);
+}
+
 /**
  * @param {Element} fromEl  what was tapped (the card photo or the button)
  * @param {object}  dish
@@ -70,10 +89,7 @@ export function flyToCart(fromEl, { image, emoji = '🍕' } = {}) {
     const start = centerOf(fromEl);
     toppingBurst(start.x, start.y);
 
-    // Only one cart tab is shown; it carries data-cart-target.
-    const target = [...document.querySelectorAll('[data-cart-target]')].find(
-        (el) => el.getClientRects().length > 0
-    );
+    const target = cartTarget();
     if (!target) return;
     const end = centerOf(target);
     const dx = end.x - start.x;
@@ -115,17 +131,7 @@ export function flyToCart(fromEl, { image, emoji = '🍕' } = {}) {
         .finished.then(
             () => {
                 outer.remove();
-                target.animate(
-                    [
-                        { transform: 'scale(1) rotate(0deg)' },
-                        { transform: 'scale(1.35) rotate(-12deg)' },
-                        { transform: 'scale(0.9) rotate(8deg)' },
-                        { transform: 'scale(1.1) rotate(-4deg)' },
-                        { transform: 'scale(1) rotate(0deg)' },
-                    ],
-                    { duration: 550, easing: 'ease-out' }
-                );
-                toppingBurst(end.x, end.y - 6, 5);
+                landInCart(target);
             },
             () => outer.remove()
         );

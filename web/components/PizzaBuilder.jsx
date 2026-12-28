@@ -385,7 +385,18 @@ function FeteerBase({ sweet, uid }) {
     );
 }
 
-export default function PizzaBuilder({ base = 'pizza', toppings = [], scale = 1, className = '', animate = true }) {
+/**
+ * Where a falling piece starts, straight above its place on the pie. Each
+ * piece is already turned and scaled, so "up" is worked out in its own axes.
+ */
+function fallFrom(p) {
+    const a = (p.rotate * Math.PI) / 180;
+    const height = (190 + p.y) / (p.scale || 1);
+    return { '--fx': `${(-Math.sin(a) * height).toFixed(1)}px`, '--fy': `${(-Math.cos(a) * height).toFixed(1)}px` };
+}
+
+/** `rain`: new toppings fall from well above the pie, outside the drawing. */
+export default function PizzaBuilder({ base = 'pizza', toppings = [], scale = 1, className = '', animate = true, rain = false }) {
     const uid = `pb${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
     // Redraw when the admin's toppings list arrives (new ones, new names).
     const { toppings: toppingList } = useToppings();
@@ -410,7 +421,7 @@ export default function PizzaBuilder({ base = 'pizza', toppings = [], scale = 1,
             aria-label={label}
             aria-hidden={label ? undefined : true}
             className={className}
-            style={{ transform: `scale(${scale})`, transition: 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
+            style={{ overflow: rain ? 'visible' : undefined, transform: `scale(${scale})`, transition: 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1)' }}
         >
             <defs>
                 <radialGradient id={`${uid}-crust`}>
@@ -483,8 +494,8 @@ export default function PizzaBuilder({ base = 'pizza', toppings = [], scale = 1,
                                 }`}
                             >
                                 <g
-                                    className={animate ? 'pz-drop' : undefined}
-                                    style={animate ? { animationDelay: `${i * 45}ms` } : undefined}
+                                    className={animate ? (rain ? 'pz-rain' : 'pz-drop') : undefined}
+                                    style={animate ? { animationDelay: `${i * 45}ms`, ...(rain && fallFrom(p)) } : undefined}
                                 >
                                     {t.shape ? (
                                         <Piece shape={t.shape} seed={p.seed} uid={uid} half={p.half} />
