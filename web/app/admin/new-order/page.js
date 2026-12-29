@@ -452,7 +452,7 @@ export default function AdminNewOrderPage() {
                 </section>
             </div>
 
-            <div className="az-glass fixed inset-x-0 bottom-0 z-40 border-t border-white/5">
+            <div className="az-glass fixed inset-x-0 bottom-0 z-40 border-t border-white/5 lg:start-adminnav">
                 <div className="app-width px-5 py-4">
                     <Button
                         title={submitting ? 'بنبعت...' : `ابعت للمطبخ · ${egp(total)}`}

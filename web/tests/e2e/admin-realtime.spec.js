@@ -40,7 +40,7 @@ async function signIn(page, phone, password) {
 test('a new order appears on the admin dashboard without a reload', async ({ page }) => {
     await signIn(page, ADMIN.phone, ADMIN.password);
     await goto(page, '/admin/orders');
-    await expect(page.getByText('إدارة الطلبات')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'إدارة الطلبات' })).toBeVisible();
     await page.waitForTimeout(2500);
 
     const before = await page.locator('article').count();

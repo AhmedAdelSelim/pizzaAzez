@@ -15,6 +15,7 @@ import VipStatusNotifier from './VipStatusNotifier';
 import WelcomeGuide from './WelcomeGuide';
 import { useAuth } from '@/context/AuthContext';
 import { startPwa } from '@/lib/pwa';
+import { cx } from '@/lib/utils';
 
 /** Routes reachable without a session. */
 const PUBLIC_ROUTES = ['/login', '/register'];
@@ -70,6 +71,9 @@ export default function AppShell({ children }) {
     // Tabs stay visible on every customer-facing route. Full-screen views
     // (story viewer / composer) paint over them with their own z-50 overlay.
     const showTabs = Boolean(token) && user?.role !== 'admin';
+    // The admin area takes the whole window: its side menu sits at the edge and
+    // AdminShell sets the width of the screen beside it.
+    const fullWidth = isAdminRoute && user?.role === 'admin';
 
     return (
         <>
@@ -77,7 +81,7 @@ export default function AppShell({ children }) {
             <UpdateChecker />
             {user?.role === 'admin' && <ActivityBar />}
             {showTabs && <div aria-hidden className="az-ambient" />}
-            <div className={showTabs ? 'app-width flex min-h-dvh flex-col' : 'app-width flex min-h-dvh flex-col bg-background'}>
+            <div className={cx('flex min-h-dvh flex-col', !fullWidth && 'app-width', !showTabs && 'bg-background')}>
                 {/* First, so a theme's top decoration (Ramadan flags) sits above everything. */}
                 <ThemeApplier />
                 {/* In the page flow rather than fixed, so it never covers a control. */}

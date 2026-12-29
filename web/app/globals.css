@@ -40,6 +40,9 @@
      (cart / checkout / item CTAs) offsets by this so it stacks above the
      tabs instead of being covered by them. */
   --spacing-tabbar: 4.75rem;
+
+  /* Width of the admin side menu. Fixed bars on admin screens start after it. */
+  --spacing-adminnav: 16rem;
 }
 
 /* Colours cross-fade when the admin switches theme (lib/themes.js). */

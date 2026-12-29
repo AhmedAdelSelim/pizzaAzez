@@ -2,13 +2,19 @@
 
 import { useRouter } from 'next/navigation';
 import Icon from './Icon';
+import { useAdmin } from '@/context/AdminContext';
 import { cx } from '@/lib/utils';
 
 /**
  * Sticky screen header with the RTL back affordance the native stack provided.
+ *
+ * In the admin area it also opens the side menu on phones, and drops the back
+ * button on screens the menu itself leads to.
  */
 export default function PageHeader({ title, back = true, backHref, action, className }) {
     const router = useRouter();
+    const admin = useAdmin();
+    const showBack = back && !(admin && backHref === '/admin');
 
     const goBack = () => {
         if (backHref) router.push(backHref);
@@ -22,7 +28,17 @@ export default function PageHeader({ title, back = true, backHref, action, class
                 className
             )}
         >
-            {back && (
+            {admin && (
+                <button
+                    type="button"
+                    onClick={admin.openMenu}
+                    aria-label="افتح القائمة"
+                    className="grid size-10 shrink-0 place-items-center rounded-full border border-ink/10 bg-surface/80 text-text transition hover:border-primary/50 hover:text-primary active:scale-90 lg:hidden"
+                >
+                    <Icon name="menu-outline" size={22} />
+                </button>
+            )}
+            {showBack && (
                 <button
                     type="button"
                     onClick={goBack}

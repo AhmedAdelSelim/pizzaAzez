@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, StatusBar, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AdminMenuButton from '../../components/admin/AdminMenuButton';
 import { COLORS, FONTS, SIZES, SHADOWS } from '../../theme/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useSSE } from '../../context/SSEContext';
@@ -18,7 +19,7 @@ const STATUS_OPTIONS = [
     { label: 'ملغي', value: 'cancelled', color: COLORS.error },
 ];
 
-export default function AdminOrdersScreen({ navigation }) {
+export default function AdminOrdersScreen() {
     const { token } = useAuth();
     const sse = useSSE();
     const [orders, setOrders] = useState([]);
@@ -177,9 +178,7 @@ export default function AdminOrdersScreen({ navigation }) {
         <View style={styles.container}>
             <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
             <View style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <Ionicons name="chevron-forward" size={24} color={COLORS.text} />
-                </TouchableOpacity>
+                <AdminMenuButton />
                 <Text style={styles.title}>إدارة الطلبات</Text>
                 <View style={{ width: 40 }} />
             </View>
@@ -220,13 +219,6 @@ const styles = StyleSheet.create({
         paddingTop: 60,
         paddingBottom: SIZES.spacing_base,
         justifyContent: 'space-between'
-    },
-    backButton: {
-        width: 40, height: 40,
-        borderRadius: 20,
-        backgroundColor: COLORS.surface,
-        alignItems: 'center', justifyContent: 'center',
-        ...SHADOWS.small
     },
     title: { color: COLORS.text, fontSize: SIZES.xl, ...FONTS.bold },
     searchSection: {

@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
-    View, Text, StyleSheet, FlatList, TouchableOpacity,
+    View, Text, StyleSheet, FlatList,
     ActivityIndicator, StatusBar, RefreshControl, Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AdminMenuButton from '../../components/admin/AdminMenuButton';
 import { COLORS, FONTS, SIZES, SHADOWS } from '../../theme/theme';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
-export default function AdminActiveUsersScreen({ navigation }) {
+export default function AdminActiveUsersScreen() {
     const { token } = useAuth();
     const [activeUsers, setActiveUsers] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -59,12 +60,7 @@ export default function AdminActiveUsersScreen({ navigation }) {
         <View style={styles.container}>
             <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
             <View style={styles.header}>
-                <TouchableOpacity
-                    onPress={() => navigation.goBack()}
-                    style={styles.backButton}
-                >
-                    <Ionicons name="arrow-forward" size={24} color={COLORS.text} />
-                </TouchableOpacity>
+                <AdminMenuButton />
                 <Text style={styles.title}>العملاء الأكثر نشاطاً</Text>
                 <View style={{ width: 40 }} />
             </View>
@@ -110,15 +106,6 @@ const styles = StyleSheet.create({
         paddingHorizontal: SIZES.spacing_xl,
         paddingTop: 60,
         paddingBottom: SIZES.spacing_base,
-    },
-    backButton: {
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: COLORS.surface,
-        alignItems: 'center',
-        justifyContent: 'center',
-        ...SHADOWS.small,
     },
     title: {
         color: COLORS.text,

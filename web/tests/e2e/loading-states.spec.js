@@ -134,7 +134,7 @@ test('a live update refreshes the admin orders list without blanking it', async 
     await signInAs(page, { user: admin.user, token: admin.token });
     await goto(page, '/admin/orders');
     await expect(page.getByTestId('page-loading')).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.getByText('إدارة الطلبات')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'إدارة الطلبات' })).toBeVisible();
     // Let the live stream connect before anything happens.
     await page.waitForTimeout(2500);
 

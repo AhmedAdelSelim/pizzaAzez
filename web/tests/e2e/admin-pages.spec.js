@@ -20,6 +20,7 @@ const SCREENS = [
     ['/admin/stories/new', 'إضافة قصة جديدة'],
     ['/admin/suggestions', 'اقتراحات العملاء'],
     ['/admin/vip-requests', 'طلبات الـ VIP'],
+    ['/admin/broadcast', 'إشعار جماعي'],
 ];
 
 let session;
@@ -39,7 +40,7 @@ for (const [path, text] of SCREENS) {
             JSON.stringify({ user: session.user, token: session.token })
         );
         await page.goto(path, { waitUntil: 'domcontentloaded' });
-        await expect(page.getByText(text).first()).toBeVisible();
+        await expect(page.getByRole('main').getByText(text).first()).toBeVisible();
         await expect(page.locator('.animate-spin')).toHaveCount(0);
         await expect(page.getByText('حصلت مشكلة')).toHaveCount(0);
         expect(failures).toEqual([]);

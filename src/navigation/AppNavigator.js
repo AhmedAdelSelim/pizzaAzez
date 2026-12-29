@@ -46,6 +46,8 @@ import AdminOrderStatsScreen from '../screens/admin/AdminOrderStatsScreen';
 import AdminSuggestionsScreen from '../screens/admin/AdminSuggestionsScreen';
 import AdminActiveUsersScreen from '../screens/admin/AdminActiveUsersScreen';
 import AdminVipRequestsScreen from '../screens/admin/AdminVipRequestsScreen';
+import AdminBroadcastScreen from '../screens/admin/AdminBroadcastScreen';
+import AdminShell from '../components/admin/AdminShell';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -195,22 +197,31 @@ function MainStack() {
 
 function AdminStack() {
     return (
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} />
-            <Stack.Screen name="AdminOrders" component={AdminOrdersScreen} />
-            <Stack.Screen name="AdminMenu" component={AdminMenuScreen} />
-            <Stack.Screen name="AdminMenuForm" component={AdminMenuFormScreen} />
-            <Stack.Screen name="AdminStories" component={AdminStoriesScreen} />
-            <Stack.Screen name="AdminStoryForm" component={AdminStoryFormScreen} />
-            <Stack.Screen name="AdminUsers" component={AdminUsersScreen} />
-            <Stack.Screen name="AdminCategories" component={AdminCategoriesScreen} />
-            <Stack.Screen name="AdminCoupons" component={AdminCouponsScreen} />
-            <Stack.Screen name="AdminDeliveryZones" component={AdminDeliveryZonesScreen} />
-            <Stack.Screen name="AdminOrderStats" component={AdminOrderStatsScreen} />
-            <Stack.Screen name="AdminSuggestions" component={AdminSuggestionsScreen} />
-            <Stack.Screen name="AdminActiveUsers" component={AdminActiveUsersScreen} />
-            <Stack.Screen name="AdminVipRequests" component={AdminVipRequestsScreen} />
-        </Stack.Navigator>
+        <AdminShell>
+            {({ wide, screenListeners }) => (
+                <Stack.Navigator
+                    // Beside a fixed menu the screen swaps in place instead of sliding.
+                    screenOptions={{ headerShown: false, animation: wide ? 'none' : 'default' }}
+                    screenListeners={screenListeners}
+                >
+                    <Stack.Screen name="AdminDashboard" component={AdminDashboardScreen} />
+                    <Stack.Screen name="AdminOrders" component={AdminOrdersScreen} />
+                    <Stack.Screen name="AdminMenu" component={AdminMenuScreen} />
+                    <Stack.Screen name="AdminMenuForm" component={AdminMenuFormScreen} />
+                    <Stack.Screen name="AdminStories" component={AdminStoriesScreen} />
+                    <Stack.Screen name="AdminStoryForm" component={AdminStoryFormScreen} />
+                    <Stack.Screen name="AdminUsers" component={AdminUsersScreen} />
+                    <Stack.Screen name="AdminCategories" component={AdminCategoriesScreen} />
+                    <Stack.Screen name="AdminCoupons" component={AdminCouponsScreen} />
+                    <Stack.Screen name="AdminDeliveryZones" component={AdminDeliveryZonesScreen} />
+                    <Stack.Screen name="AdminOrderStats" component={AdminOrderStatsScreen} />
+                    <Stack.Screen name="AdminSuggestions" component={AdminSuggestionsScreen} />
+                    <Stack.Screen name="AdminActiveUsers" component={AdminActiveUsersScreen} />
+                    <Stack.Screen name="AdminVipRequests" component={AdminVipRequestsScreen} />
+                    <Stack.Screen name="AdminBroadcast" component={AdminBroadcastScreen} />
+                </Stack.Navigator>
+            )}
+        </AdminShell>
     );
 }
 

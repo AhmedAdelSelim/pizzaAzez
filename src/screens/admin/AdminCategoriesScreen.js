@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, StatusBar, Alert, TextInput, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import AdminMenuButton from '../../components/admin/AdminMenuButton';
 import { COLORS, FONTS, SIZES, SHADOWS } from '../../theme/theme';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
-export default function AdminCategoriesScreen({ navigation }) {
+export default function AdminCategoriesScreen() {
     const { token } = useAuth();
     const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -90,9 +91,7 @@ export default function AdminCategoriesScreen({ navigation }) {
         <View style={styles.container}>
             <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
             <View style={styles.header}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                    <Ionicons name="chevron-forward" size={24} color={COLORS.text} />
-                </TouchableOpacity>
+                <AdminMenuButton />
                 <Text style={styles.title}>إدارة الأقسام</Text>
                 <TouchableOpacity onPress={() => setModalVisible(true)} style={styles.addButton}>
                     <Ionicons name="add" size={24} color={COLORS.white} />
@@ -163,13 +162,6 @@ const styles = StyleSheet.create({
         paddingTop: 60,
         paddingBottom: SIZES.spacing_base,
         justifyContent: 'space-between'
-    },
-    backButton: {
-        width: 40, height: 40,
-        borderRadius: 20,
-        backgroundColor: COLORS.surface,
-        alignItems: 'center', justifyContent: 'center',
-        ...SHADOWS.small
     },
     title: { color: COLORS.text, fontSize: SIZES.xl, ...FONTS.bold },
     addButton: {
