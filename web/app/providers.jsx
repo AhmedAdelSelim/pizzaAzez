@@ -2,6 +2,7 @@
 
 import ReactDOM from 'react-dom';
 import AppShell from '@/components/AppShell';
+import SplashScreen from '@/components/SplashScreen';
 import { AuthProvider } from '@/context/AuthContext';
 import { CartProvider } from '@/context/CartContext';
 import { MenuProvider } from '@/context/MenuContext';
@@ -23,6 +24,7 @@ export default function Providers({ children }) {
     return (
         <UIProvider>
             <AuthProvider>
+                <SplashScreen />
                 <SSEProvider>
                     <MenuProvider>
                         <CartProvider>
